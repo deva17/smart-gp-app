@@ -1,2 +1,21 @@
 // For information on how to create your own theme, please refer to:
 // https://ionicframework.com/docs/theming/
+
+// Shared app design tokens
+:root {
+  --app-font-family: 'Segoe UI', Arial, sans-serif;
+  --app-primary: #2563eb;
+  --app-border-radius: 12px;
+}
+
+body,
+button,
+input,
+textarea,
+ion-app,
+ion-content,
+ion-button,
+ion-input,
+ion-item {
+  font-family: var(--app-font-family);
+}
