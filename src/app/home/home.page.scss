@@ -25,3 +25,32 @@
 #container a {
   text-decoration: none;
 }
+
+.home-content {
+  --padding-start: 20px;
+  --padding-end: 20px;
+}
+
+.preview-container {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.preview-actions {
+  width: min(320px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preview-actions ion-button {
+  --border-radius: 12px;
+  height: 52px;
+  width: 100%;
+  margin: 0;
+  font-family: var(--app-font-family);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: none;
+}

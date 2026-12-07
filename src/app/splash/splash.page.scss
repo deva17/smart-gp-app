@@ -1,0 +1,82 @@
+.splash-content {
+  --background: #f8fafc;
+}
+
+.splash-screen {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 52px;
+  padding: calc(env(safe-area-inset-top) + 32px) 24px calc(env(safe-area-inset-bottom) + 32px);
+  background:
+    radial-gradient(circle at 50% 38%, rgba(37, 99, 235, 0.12), transparent 34%),
+    #f8fafc;
+  text-align: center;
+}
+
+.brand-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: appear 700ms ease-out both;
+}
+
+.mark-icon {
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 22px;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: 0 18px 48px rgba(37, 99, 235, 0.18);
+  border: 1px solid rgba(37, 99, 235, 0.08);
+}
+
+.mark-icon svg { width: 100px; height: 100px; }
+
+.brand-copy h1 {
+  margin: 0;
+  color: #172554;
+  font-family: 'Noto Sans Devanagari', 'Segoe UI', sans-serif;
+  font-size: clamp(24px, 7vw, 34px);
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.brand-copy p {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.loading-line {
+  width: min(180px, 48vw);
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dbeafe;
+}
+
+.loading-line span {
+  display: block;
+  width: 44%;
+  height: 100%;
+  border-radius: inherit;
+  background: #2563eb;
+  animation: loading 1.2s ease-in-out infinite;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes loading {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(340%); }
+}

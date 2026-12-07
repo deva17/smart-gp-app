@@ -1,0 +1,45 @@
+<ion-content [fullscreen]="true" class="login-content">
+  <main class="login-screen">
+    <section class="brand-section">
+      <div class="brand-icon">
+        <ion-icon name="shield-checkmark-outline"></ion-icon>
+      </div>
+      <h1>स्मार्ट ग्राम पंचायत</h1>
+      <p>Digital Gram Panchayat Portal</p>
+    </section>
+
+    <section class="login-card">
+      <header>
+        <h2>Welcome Back</h2>
+        <p>Login to continue</p>
+      </header>
+
+      <form class="login-form" (submit)="onSubmit($event)">
+        <app-mobile-input
+          label="Mobile Number"
+          placeholder="Enter 10-digit number"
+          [(value)]="mobileNumber"
+        ></app-mobile-input>
+
+        <app-password-input
+          label="Password"
+          placeholder="Enter your password"
+          [(value)]="password"
+        ></app-password-input>
+
+        <button class="forgot-password" type="button">Forgot Password?</button>
+
+        <app-button type="submit" expand="block">Login</app-button>
+      </form>
+
+      <p class="support-text">
+        Need help? <button type="button">Contact Support</button>
+      </p>
+    </section>
+
+    <p class="secure-label">
+      <ion-icon name="shield-checkmark-outline"></ion-icon>
+      Secure & Trusted
+    </p>
+  </main>
+</ion-content>
