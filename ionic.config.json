@@ -1,0 +1,7 @@
+{
+  "name": "smart-gp-app",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
