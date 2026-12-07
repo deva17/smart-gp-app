@@ -1,0 +1,24 @@
+:host { display: block; }
+
+.mobile-field {
+  --background: transparent;
+  --border-color: var(--ion-color-medium);
+  --border-radius: 12px;
+  --border-style: solid;
+  --border-width: 1px;
+  --padding-start: 14px;
+  --inner-padding-end: 14px;
+  min-height: 56px;
+  border-radius: 12px;
+}
+
+.country-code {
+  align-self: center;
+  margin-right: 10px;
+  padding-right: 10px;
+  border-right: 1px solid var(--ion-color-medium);
+  font-family: var(--app-font-family);
+  font-weight: 700;
+}
+
+ion-input { font-family: var(--app-font-family); }

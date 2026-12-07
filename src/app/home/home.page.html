@@ -1,21 +1,124 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title> Blank </ion-title>
+    <ion-title>Home</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Blank</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content [fullscreen]="true" class="dashboard-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-emblem">
+          <ion-icon name="home-outline"></ion-icon>
+        </div>
+        <div>
+          <strong>Digital Gram Panchayat</strong>
+          <span>Citizen Dashboard</span>
+        </div>
+      </div>
 
-  <div id="container">
-    <strong>Ready to create an app?</strong>
-    <p>
-      Start with Ionic
-      <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components">UI Components</a>
-    </p>
-  </div>
+      <div class="top-actions">
+        <button type="button" class="icon-button" aria-label="Notifications">
+          <ion-icon name="notifications-outline"></ion-icon>
+          <ion-badge>3</ion-badge>
+        </button>
+        <button type="button" class="profile-button">
+          <ion-icon name="person-circle-outline"></ion-icon>
+          <span>Citizen</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-shell">
+    <section class="welcome-banner">
+      <div>
+        <p class="eyebrow">Good morning</p>
+        <h1>Welcome, Citizen</h1>
+        <p>Access your village services and updates in one place.</p>
+      </div>
+      <div class="village-chip">
+        <ion-icon name="location-outline"></ion-icon>
+        <span>Gram Panchayat</span>
+      </div>
+    </section>
+
+    <section class="notice-card">
+      <div class="notice-icon"><ion-icon name="megaphone-outline"></ion-icon></div>
+      <div class="notice-copy">
+        <span>Latest Announcement</span>
+        <strong>Gram Sabha meeting scheduled for Sunday</strong>
+      </div>
+      <button type="button" aria-label="View announcement">
+        <ion-icon name="arrow-forward-outline"></ion-icon>
+      </button>
+    </section>
+
+    <section class="summary-grid" aria-label="Dashboard summary">
+      <article>
+        <div class="summary-icon blue"><ion-icon name="megaphone-outline"></ion-icon></div>
+        <div><strong>12</strong><span>Active Notices</span></div>
+      </article>
+      <article>
+        <div class="summary-icon orange"><ion-icon name="chatbubble-ellipses-outline"></ion-icon></div>
+        <div><strong>3</strong><span>Open Grievances</span></div>
+      </article>
+      <article>
+        <div class="summary-icon green"><ion-icon name="document-text-outline"></ion-icon></div>
+        <div><strong>5</strong><span>Certificates</span></div>
+      </article>
+      <article>
+        <div class="summary-icon purple"><ion-icon name="people-outline"></ion-icon></div>
+        <div><strong>8</strong><span>Available Schemes</span></div>
+      </article>
+    </section>
+
+    <section class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Main Menu</p>
+          <h2>Village Services</h2>
+        </div>
+      </div>
+
+      <div class="service-grid">
+        @for (item of dashboardItems; track item.title) {
+          <button type="button" class="service-card">
+            <span class="service-icon" [class]="item.tone">
+              <ion-icon [name]="item.icon"></ion-icon>
+            </span>
+            <strong>{{ item.title }}</strong>
+            <ion-icon class="service-arrow" name="arrow-forward-outline"></ion-icon>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="dashboard-section quick-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Shortcuts</p>
+          <h2>Quick Actions</h2>
+        </div>
+      </div>
+
+      <div class="quick-grid">
+        @for (item of quickActions; track item.title) {
+          <button type="button" class="quick-card">
+            <span class="quick-icon" [class]="item.tone">
+              <ion-icon [name]="item.icon"></ion-icon>
+            </span>
+            <strong>{{ item.title }}</strong>
+          </button>
+        }
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <button type="button" class="active"><ion-icon name="grid-outline"></ion-icon><span>Home</span></button>
+    <button type="button"><ion-icon name="megaphone-outline"></ion-icon><span>Grievance</span></button>
+    <button type="button"><ion-icon name="chatbubble-ellipses-outline"></ion-icon><span>Chat</span></button>
+    <button type="button"><ion-icon name="person-circle-outline"></ion-icon><span>Profile</span></button>
+  </nav>
 </ion-content>

@@ -1,0 +1,11 @@
+:host { display: block; }
+
+ion-button {
+  --border-radius: 12px;
+  height: 52px;
+  margin: 0;
+  font-family: var(--app-font-family);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: none;
+}

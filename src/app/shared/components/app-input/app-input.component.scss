@@ -1,0 +1,9 @@
+:host { display: block; }
+
+.app-input {
+  --border-radius: 12px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  min-height: 56px;
+  font-family: var(--app-font-family);
+}
