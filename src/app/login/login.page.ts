@@ -32,6 +32,6 @@ export class LoginPage {
 
   onSubmit(event: SubmitEvent): void {
     event.preventDefault();
-    void this.router.navigateByUrl('/home', { replaceUrl: true });
+    void this.router.navigateByUrl('/role-selection', { replaceUrl: true });
   }
 }

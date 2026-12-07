@@ -1,0 +1,40 @@
+<ion-content [fullscreen]="true" class="role-content">
+  <main class="role-screen">
+    <header class="role-header">
+      <p class="eyebrow">Choose your role</p>
+      <h1>Who are you?</h1>
+      <p>Select the role that matches your account.</p>
+    </header>
+
+    <section class="role-list" aria-label="Available roles">
+      @for (role of roles; track role.id) {
+        <button
+          type="button"
+          class="role-card"
+          [class.selected]="selectedRole === role.id"
+          (click)="selectRole(role.id)"
+        >
+          <span class="role-icon">
+            <ion-icon [name]="role.icon"></ion-icon>
+          </span>
+          <span class="role-copy">
+            <strong>{{ role.title }}</strong>
+            <small>{{ role.description }}</small>
+          </span>
+          @if (selectedRole === role.id) {
+            <ion-icon class="selected-icon" name="checkmark-circle"></ion-icon>
+          }
+        </button>
+      }
+    </section>
+
+    <button
+      type="button"
+      class="continue-button"
+      [disabled]="!selectedRole"
+      (click)="continue()"
+    >
+      Continue
+    </button>
+  </main>
+</ion-content>
