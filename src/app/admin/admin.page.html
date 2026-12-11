@@ -1,0 +1,137 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>SmartGPO Admin</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="admin-page">
+  <main class="admin-shell">
+    <div class="admin-banner">
+      <div>
+        <p class="eyebrow">Admin portal</p>
+        <h1>Manage Panchayat websites</h1>
+        <p>Update the content and sections shown on each Panchayat subdomain.</p>
+      </div>
+      <span class="preview-badge">Frontend preview</span>
+    </div>
+
+    <section class="editor-card">
+      <app-section-heading
+        eyebrow="Choose a site"
+        title="Panchayat website"
+        description="Each site has its own content and section settings."
+      ></app-section-heading>
+
+      <ion-select
+        label="Panchayat"
+        labelPlacement="stacked"
+        interface="popover"
+        [ngModel]="selectedTenantSlug"
+        (ngModelChange)="loadTenant($event)"
+      >
+        @for (tenant of tenants; track tenant.slug) {
+        <ion-select-option [value]="tenant.slug"> {{ tenant.name }} ({{ tenant.slug }}.smartgpo.in) </ion-select-option>
+        }
+      </ion-select>
+    </section>
+
+    @if (config) {
+    <section class="editor-card">
+      <app-section-heading
+        eyebrow="Public website"
+        title="Branding and welcome content"
+        description="These values appear on the selected subdomain."
+      ></app-section-heading>
+
+      <div class="form-grid">
+        <ion-input label="Panchayat display name" labelPlacement="stacked" [(ngModel)]="config.name"></ion-input>
+        <ion-input label="Dashboard subtitle" labelPlacement="stacked" [(ngModel)]="config.subtitle"></ion-input>
+        <ion-input label="Village name" labelPlacement="stacked" [(ngModel)]="config.villageName"></ion-input>
+        <ion-input label="Welcome heading" labelPlacement="stacked" [(ngModel)]="config.welcomeTitle"></ion-input>
+        <ion-textarea
+          label="Welcome message"
+          labelPlacement="stacked"
+          autoGrow="true"
+          [(ngModel)]="config.welcomeMessage"
+        ></ion-textarea>
+      </div>
+
+      <div class="announcement-fields">
+        <h3>Announcement</h3>
+        <ion-input label="Label" labelPlacement="stacked" [(ngModel)]="config.announcement.label"></ion-input>
+        <ion-textarea
+          label="Announcement text"
+          labelPlacement="stacked"
+          autoGrow="true"
+          [(ngModel)]="config.announcement.title"
+        ></ion-textarea>
+      </div>
+    </section>
+
+    <section class="editor-card">
+      <app-section-heading
+        eyebrow="Page layout"
+        title="Dashboard sections"
+        description="Choose which sections appear and adjust their order and labels."
+      ></app-section-heading>
+
+      <div class="section-list">
+        @for (section of config.sections; track trackSection($index, section); let index = $index) {
+        <article class="section-editor">
+          <div class="section-editor-top">
+            <div>
+              <span class="section-type"> {{ section.type === 'services' ? 'Service grid' : 'Quick actions' }} </span>
+              <h3>{{ section.title }}</h3>
+            </div>
+            <div class="section-controls">
+              <ion-toggle label="Show section" labelPlacement="start" [(ngModel)]="section.enabled"></ion-toggle>
+              <button
+                type="button"
+                aria-label="Move section up"
+                [disabled]="index === 0"
+                (click)="moveSection(index, -1)"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                aria-label="Move section down"
+                [disabled]="index === config.sections.length - 1"
+                (click)="moveSection(index, 1)"
+              >
+                ↓
+              </button>
+            </div>
+          </div>
+
+          <div class="form-grid section-fields">
+            <ion-input label="Small heading" labelPlacement="stacked" [(ngModel)]="section.eyebrow"></ion-input>
+            <ion-input label="Section title" labelPlacement="stacked" [(ngModel)]="section.title"></ion-input>
+          </div>
+
+          <div class="item-fields">
+            @for (item of section.items; track $index) {
+            <ion-input label="Card title" labelPlacement="stacked" [(ngModel)]="item.title"></ion-input>
+            }
+          </div>
+        </article>
+        }
+      </div>
+    </section>
+
+    <div class="save-row">
+      @if (statusMessage) {
+      <p role="status">{{ statusMessage }}</p>
+      }
+      <app-button [loading]="saving" (pressed)="save()">Save preview</app-button>
+    </div>
+    } @else if (statusMessage) {
+    <p class="admin-status" role="alert">{{ statusMessage }}</p>
+    }
+
+    <p class="integration-notice">
+      Preview only: changes are held in memory and will reset on refresh. Sign-in, database persistence, and GET/POST
+      API integration will be connected later.
+    </p>
+  </main>
+</ion-content>

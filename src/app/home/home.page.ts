@@ -1,12 +1,6 @@
-import { Component } from '@angular/core';
-import {
-  IonContent,
-  IonIcon,
-  IonBadge,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-} from '@ionic/angular';
+import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import type { OnInit } from '@angular/core';
+import { IonContent, IonIcon, IonBadge, IonHeader, IonToolbar, IonTitle, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   personCircleOutline,
@@ -29,37 +23,38 @@ import {
   timeOutline,
 } from 'ionicons/icons';
 
-interface DashboardItem {
-  title: string;
-  icon: string;
-  tone: 'blue' | 'green' | 'orange' | 'purple' | 'red' | 'teal';
-}
+import type { TenantSiteConfig } from '../models/tenant-site-config';
+import { TenantContentService } from '../services/tenant-content.service';
+import { DashboardItemCardComponent, SectionHeadingComponent, SummaryCardComponent } from '../shared';
 
 @Component({
   selector: 'app-citizen-dashboard',
   standalone: true,
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
-  imports: [IonContent, IonIcon, IonBadge, IonHeader, IonToolbar, IonTitle],
+  imports: [
+    IonContent,
+    IonIcon,
+    IonBadge,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonSpinner,
+    DashboardItemCardComponent,
+    SectionHeadingComponent,
+    SummaryCardComponent,
+  ],
 })
-export class CitizenDashboardPage {
-  dashboardItems: DashboardItem[] = [
-    { title: 'Profile', icon: 'person-circle-outline', tone: 'blue' },
-    { title: 'Certificates', icon: 'document-text-outline', tone: 'green' },
-    { title: 'Grievances', icon: 'megaphone-outline', tone: 'orange' },
-    { title: 'Government Schemes', icon: 'people-outline', tone: 'purple' },
-    { title: 'Announcements', icon: 'newspaper-outline', tone: 'red' },
-    { title: 'Public Programs', icon: 'calendar-outline', tone: 'teal' },
-    { title: 'Village Details', icon: 'location-outline', tone: 'blue' },
-    { title: 'Emergency', icon: 'call-outline', tone: 'red' },
-  ];
+export class CitizenDashboardPage implements OnInit {
+  private readonly tenantContent = inject(TenantContentService);
 
-  quickActions: DashboardItem[] = [
-    { title: 'Submit Grievance', icon: 'chatbubble-ellipses-outline', tone: 'orange' },
-    { title: 'Search Schemes', icon: 'search-outline', tone: 'purple' },
-    { title: 'View Certificates', icon: 'document-text-outline', tone: 'green' },
-    { title: 'Public Programs', icon: 'calendar-outline', tone: 'teal' },
-  ];
+  @Input() tenantSlug = '';
+  @Input() allowTenantSwitch = false;
+  @Output() tenantSwitch = new EventEmitter<void>();
+
+  config: TenantSiteConfig | null = null;
+  loading = true;
+  loadError = '';
 
   constructor() {
     addIcons({
@@ -81,6 +76,19 @@ export class CitizenDashboardPage {
       searchOutline,
       pulseOutline,
       timeOutline,
+    });
+  }
+
+  ngOnInit(): void {
+    this.tenantContent.getTenantConfig(this.tenantSlug).subscribe({
+      next: (config) => {
+        this.config = config;
+        this.loading = false;
+      },
+      error: () => {
+        this.loadError = 'Unable to load this Panchayat website right now.';
+        this.loading = false;
+      },
     });
   }
 }

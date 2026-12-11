@@ -1,0 +1,16 @@
+.unknown-host {
+  display: grid;
+  min-height: 100vh;
+  align-content: center;
+  justify-items: center;
+  padding: 24px;
+  background: #f4f7fb;
+  color: #172554;
+  text-align: center;
+}
+
+.unknown-host p {
+  max-width: 520px;
+  color: #64748b;
+  line-height: 1.6;
+}

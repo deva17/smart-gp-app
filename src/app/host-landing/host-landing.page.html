@@ -1,0 +1,12 @@
+@switch (context.mode) { @case ('admin') {
+<app-admin-page></app-admin-page>
+} @case ('tenant') {
+<app-citizen-dashboard [tenantSlug]="context.tenantSlug"></app-citizen-dashboard>
+} @case ('mobile') {
+<app-mobile-tenant-page></app-mobile-tenant-page>
+} @default {
+<main class="unknown-host">
+  <h1>This domain is not configured</h1>
+  <p>The hostname <strong>{{ context.hostname }}</strong> is not linked to an admin portal or a Panchayat website.</p>
+</main>
+} }

@@ -1,0 +1,66 @@
+@if (activeTenantSlug()) {
+<app-citizen-dashboard
+  [tenantSlug]="activeTenantSlug()"
+  [allowTenantSwitch]="true"
+  (tenantSwitch)="changeTenant()"
+></app-citizen-dashboard>
+} @else {
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Choose your Panchayat</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="tenant-picker-page">
+  <main class="tenant-picker-shell">
+    @if (loading()) {
+    <div class="picker-state" role="status">
+      <ion-spinner name="crescent"></ion-spinner>
+      <span>Loading Panchayats...</span>
+    </div>
+    } @else {
+    <app-section-heading
+      eyebrow="Welcome to SmartGPO"
+      title="Choose your Panchayat"
+      description="Select your Gram Panchayat to see its services and updates."
+    ></app-section-heading>
+
+    @if (errorMessage()) {
+    <p class="picker-error" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <div class="tenant-options">
+      @for (tenant of tenants(); track tenant.slug) {
+      <button
+        type="button"
+        class="tenant-option"
+        [class.selected]="selectedTenantSlug() === tenant.slug"
+        [attr.aria-pressed]="selectedTenantSlug() === tenant.slug"
+        (click)="selectTenant(tenant.slug)"
+      >
+        <span class="tenant-icon"><ion-icon name="location-outline"></ion-icon></span>
+        <span class="tenant-copy">
+          <strong>{{ tenant.name }}</strong>
+          <small>{{ tenant.villageName }}</small>
+        </span>
+        @if (selectedTenantSlug() === tenant.slug) {
+        <ion-icon class="selected-icon" name="checkmark-circle-outline"></ion-icon>
+        }
+      </button>
+      } @empty {
+      <p class="picker-error" role="alert">No Panchayat websites are available yet.</p>
+      }
+    </div>
+
+    <app-button
+      expand="block"
+      [disabled]="!selectedTenantSlug()"
+      [loading]="saving()"
+      (pressed)="continueToDashboard()"
+    >
+      Continue
+    </app-button>
+    }
+  </main>
+</ion-content>
+}
