@@ -1,6 +1,7 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>SmartGPO Admin</ion-title>
+    <ion-title>{{ language.translate('adminTitle') }}</ion-title>
+    <app-language-selector slot="end"></app-language-selector>
   </ion-toolbar>
 </ion-header>
 
@@ -8,29 +9,31 @@
   <main class="admin-shell">
     <div class="admin-banner">
       <div>
-        <p class="eyebrow">Admin portal</p>
-        <h1>Manage Panchayat websites</h1>
-        <p>Update the content and sections shown on each Panchayat subdomain.</p>
+        <p class="eyebrow">{{ language.translate('adminPortal') }}</p>
+        <h1>{{ language.translate('managePanchayatWebsites') }}</h1>
+        <p>{{ language.translate('adminDescription') }}</p>
       </div>
-      <span class="preview-badge">Frontend preview</span>
+      <span class="preview-badge">{{ language.translate('frontendPreview') }}</span>
     </div>
 
     <section class="editor-card">
       <app-section-heading
-        eyebrow="Choose a site"
-        title="Panchayat website"
-        description="Each site has its own content and section settings."
+        [eyebrow]="language.translate('chooseSite')"
+        [title]="language.translate('panchayatWebsite')"
+        [description]="language.translate('siteSettingsDescription')"
       ></app-section-heading>
 
       <ion-select
-        label="Panchayat"
+        [label]="language.translate('panchayatField')"
         labelPlacement="stacked"
         interface="popover"
         [ngModel]="selectedTenantSlug"
         (ngModelChange)="loadTenant($event)"
       >
         @for (tenant of tenants; track tenant.slug) {
-        <ion-select-option [value]="tenant.slug"> {{ tenant.name }} ({{ tenant.slug }}.smartgpo.in) </ion-select-option>
+        <ion-select-option [value]="tenant.slug">
+          {{ language.localize(tenant.name) }} ({{ tenant.slug }}.smartgpo.in)
+        </ion-select-option>
         }
       </ion-select>
     </section>
@@ -38,41 +41,68 @@
     @if (config) {
     <section class="editor-card">
       <app-section-heading
-        eyebrow="Public website"
-        title="Branding and welcome content"
-        description="These values appear on the selected subdomain."
+        [eyebrow]="language.translate('publicWebsite')"
+        [title]="language.translate('brandingAndWelcome')"
+        [description]="language.translate('brandingDescription')"
       ></app-section-heading>
 
       <div class="form-grid">
-        <ion-input label="Panchayat display name" labelPlacement="stacked" [(ngModel)]="config.name"></ion-input>
-        <ion-input label="Dashboard subtitle" labelPlacement="stacked" [(ngModel)]="config.subtitle"></ion-input>
-        <ion-input label="Village name" labelPlacement="stacked" [(ngModel)]="config.villageName"></ion-input>
-        <ion-input label="Welcome heading" labelPlacement="stacked" [(ngModel)]="config.welcomeTitle"></ion-input>
+        <ion-input
+          [label]="language.translate('displayName')"
+          labelPlacement="stacked"
+          [ngModel]="language.localize(config.name)"
+          (ngModelChange)="config.name[language.currentLanguage()] = $event"
+        ></ion-input>
+        <ion-input
+          [label]="language.translate('dashboardSubtitle')"
+          labelPlacement="stacked"
+          [ngModel]="language.localize(config.subtitle)"
+          (ngModelChange)="config.subtitle[language.currentLanguage()] = $event"
+        ></ion-input>
+        <ion-input
+          [label]="language.translate('villageName')"
+          labelPlacement="stacked"
+          [ngModel]="language.localize(config.villageName)"
+          (ngModelChange)="config.villageName[language.currentLanguage()] = $event"
+        ></ion-input>
+        <ion-input
+          [label]="language.translate('welcomeHeading')"
+          labelPlacement="stacked"
+          [ngModel]="language.localize(config.welcomeTitle)"
+          (ngModelChange)="config.welcomeTitle[language.currentLanguage()] = $event"
+        ></ion-input>
         <ion-textarea
-          label="Welcome message"
+          [label]="language.translate('welcomeMessage')"
           labelPlacement="stacked"
           autoGrow="true"
-          [(ngModel)]="config.welcomeMessage"
+          [ngModel]="language.localize(config.welcomeMessage)"
+          (ngModelChange)="config.welcomeMessage[language.currentLanguage()] = $event"
         ></ion-textarea>
       </div>
 
       <div class="announcement-fields">
-        <h3>Announcement</h3>
-        <ion-input label="Label" labelPlacement="stacked" [(ngModel)]="config.announcement.label"></ion-input>
+        <h3>{{ language.translate('announcement') }}</h3>
+        <ion-input
+          [label]="language.translate('announcementLabel')"
+          labelPlacement="stacked"
+          [ngModel]="language.localize(config.announcement.label)"
+          (ngModelChange)="config.announcement.label[language.currentLanguage()] = $event"
+        ></ion-input>
         <ion-textarea
-          label="Announcement text"
+          [label]="language.translate('announcementText')"
           labelPlacement="stacked"
           autoGrow="true"
-          [(ngModel)]="config.announcement.title"
+          [ngModel]="language.localize(config.announcement.title)"
+          (ngModelChange)="config.announcement.title[language.currentLanguage()] = $event"
         ></ion-textarea>
       </div>
     </section>
 
     <section class="editor-card">
       <app-section-heading
-        eyebrow="Page layout"
-        title="Dashboard sections"
-        description="Choose which sections appear and adjust their order and labels."
+        [eyebrow]="language.translate('pageLayout')"
+        [title]="language.translate('dashboardSections')"
+        [description]="language.translate('sectionsDescription')"
       ></app-section-heading>
 
       <div class="section-list">
@@ -80,14 +110,21 @@
         <article class="section-editor">
           <div class="section-editor-top">
             <div>
-              <span class="section-type"> {{ section.type === 'services' ? 'Service grid' : 'Quick actions' }} </span>
-              <h3>{{ section.title }}</h3>
+              <span class="section-type">
+                {{ section.type === 'services' ? language.translate('serviceGrid') :
+                language.translate('quickActionsType') }}
+              </span>
+              <h3>{{ language.localize(section.title) }}</h3>
             </div>
             <div class="section-controls">
-              <ion-toggle label="Show section" labelPlacement="start" [(ngModel)]="section.enabled"></ion-toggle>
+              <ion-toggle
+                [attr.aria-label]="language.translate('showSection')"
+                labelPlacement="start"
+                [(ngModel)]="section.enabled"
+              ></ion-toggle>
               <button
                 type="button"
-                aria-label="Move section up"
+                [attr.aria-label]="language.translate('moveUp')"
                 [disabled]="index === 0"
                 (click)="moveSection(index, -1)"
               >
@@ -95,7 +132,7 @@
               </button>
               <button
                 type="button"
-                aria-label="Move section down"
+                [attr.aria-label]="language.translate('moveDown')"
                 [disabled]="index === config.sections.length - 1"
                 (click)="moveSection(index, 1)"
               >
@@ -105,13 +142,28 @@
           </div>
 
           <div class="form-grid section-fields">
-            <ion-input label="Small heading" labelPlacement="stacked" [(ngModel)]="section.eyebrow"></ion-input>
-            <ion-input label="Section title" labelPlacement="stacked" [(ngModel)]="section.title"></ion-input>
+            <ion-input
+              [label]="language.translate('smallHeading')"
+              labelPlacement="stacked"
+              [ngModel]="language.localize(section.eyebrow)"
+              (ngModelChange)="section.eyebrow[language.currentLanguage()] = $event"
+            ></ion-input>
+            <ion-input
+              [label]="language.translate('sectionTitle')"
+              labelPlacement="stacked"
+              [ngModel]="language.localize(section.title)"
+              (ngModelChange)="section.title[language.currentLanguage()] = $event"
+            ></ion-input>
           </div>
 
           <div class="item-fields">
             @for (item of section.items; track $index) {
-            <ion-input label="Card title" labelPlacement="stacked" [(ngModel)]="item.title"></ion-input>
+            <ion-input
+              [label]="language.translate('cardTitle')"
+              labelPlacement="stacked"
+              [ngModel]="language.localize(item.title)"
+              (ngModelChange)="item.title[language.currentLanguage()] = $event"
+            ></ion-input>
             }
           </div>
         </article>
@@ -123,15 +175,12 @@
       @if (statusMessage) {
       <p role="status">{{ statusMessage }}</p>
       }
-      <app-button [loading]="saving" (pressed)="save()">Save preview</app-button>
+      <app-button [loading]="saving" (pressed)="save()">{{ language.translate('savePreview') }}</app-button>
     </div>
     } @else if (statusMessage) {
     <p class="admin-status" role="alert">{{ statusMessage }}</p>
     }
 
-    <p class="integration-notice">
-      Preview only: changes are held in memory and will reset on refresh. Sign-in, database persistence, and GET/POST
-      API integration will be connected later.
-    </p>
+    <p class="integration-notice">{{ language.translate('previewNotice') }}</p>
   </main>
 </ion-content>

@@ -3,6 +3,7 @@
 }
 
 .splash-screen {
+  position: relative;
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -10,10 +11,14 @@
   justify-content: center;
   gap: 52px;
   padding: calc(env(safe-area-inset-top) + 32px) 24px calc(env(safe-area-inset-bottom) + 32px);
-  background:
-    radial-gradient(circle at 50% 38%, rgba(37, 99, 235, 0.12), transparent 34%),
-    #f8fafc;
+  background: radial-gradient(circle at 50% 38%, rgba(37, 99, 235, 0.12), transparent 34%), #f8fafc;
   text-align: center;
+}
+
+.splash-language {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
 }
 
 .brand-mark {
@@ -35,7 +40,10 @@
   border: 1px solid rgba(37, 99, 235, 0.08);
 }
 
-.mark-icon svg { width: 100px; height: 100px; }
+.mark-icon svg {
+  width: 100px;
+  height: 100px;
+}
 
 .brand-copy h1 {
   margin: 0;
@@ -72,11 +80,21 @@
 }
 
 @keyframes appear {
-  from { opacity: 0; transform: translateY(14px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes loading {
-  0% { transform: translateX(-110%); }
-  100% { transform: translateX(340%); }
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(340%);
+  }
 }

@@ -13,6 +13,12 @@
   font-family: var(--app-font-family);
 }
 
+.page-language {
+  width: min(420px, 100%);
+  justify-content: flex-end;
+  margin-bottom: -20px;
+}
+
 .brand-section {
   text-align: center;
 }

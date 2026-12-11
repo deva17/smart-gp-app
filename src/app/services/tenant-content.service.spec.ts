@@ -5,17 +5,17 @@ import { TenantContentService } from './tenant-content.service';
 describe('TenantContentService', () => {
   it('returns different mock configurations for each tenant', () => {
     const service = new TenantContentService();
-    let ghatborikoName = '';
-    let baudhnagarName = '';
+    let ghatborikoMarathiName = '';
+    let baudhnagarMarathiName = '';
 
     service.getTenantConfig('ghatboriko').subscribe((config) => {
-      ghatborikoName = config?.name ?? '';
+      ghatborikoMarathiName = config?.name.mr ?? '';
     });
     service.getTenantConfig('baudhnagar').subscribe((config) => {
-      baudhnagarName = config?.name ?? '';
+      baudhnagarMarathiName = config?.name.mr ?? '';
     });
 
-    expect(ghatborikoName).not.toBe(baudhnagarName);
+    expect(ghatborikoMarathiName).not.toBe(baudhnagarMarathiName);
   });
 
   it('returns null for an unconfigured tenant', () => {
@@ -35,12 +35,12 @@ describe('TenantContentService', () => {
 
     service.getTenantConfig('ghatboriko').subscribe((config) => {
       if (config) {
-        config.name = 'Updated Panchayat';
+        config.name.en = 'Updated Panchayat';
         service.saveTenantConfig(config).subscribe();
       }
     });
     service.getTenantConfig('ghatboriko').subscribe((config) => {
-      updatedName = config?.name ?? '';
+      updatedName = config?.name.en ?? '';
     });
 
     expect(updatedName).toBe('Updated Panchayat');

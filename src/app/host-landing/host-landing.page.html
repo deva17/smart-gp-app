@@ -6,7 +6,7 @@
 <app-mobile-tenant-page></app-mobile-tenant-page>
 } @default {
 <main class="unknown-host">
-  <h1>This domain is not configured</h1>
-  <p>The hostname <strong>{{ context.hostname }}</strong> is not linked to an admin portal or a Panchayat website.</p>
+  <h1>{{ language.translate('unconfiguredDomain') }}</h1>
+  <p>{{ language.translate('unconfiguredDomainMessage', { hostname: context.hostname }) }}</p>
 </main>
 } }

@@ -24,8 +24,14 @@ import {
 } from 'ionicons/icons';
 
 import type { TenantSiteConfig } from '../models/tenant-site-config';
+import { LanguageService } from '../services/language.service';
 import { TenantContentService } from '../services/tenant-content.service';
-import { DashboardItemCardComponent, SectionHeadingComponent, SummaryCardComponent } from '../shared';
+import {
+  DashboardItemCardComponent,
+  LanguageSelectorComponent,
+  SectionHeadingComponent,
+  SummaryCardComponent,
+} from '../shared';
 
 @Component({
   selector: 'app-citizen-dashboard',
@@ -41,12 +47,14 @@ import { DashboardItemCardComponent, SectionHeadingComponent, SummaryCardCompone
     IonTitle,
     IonSpinner,
     DashboardItemCardComponent,
+    LanguageSelectorComponent,
     SectionHeadingComponent,
     SummaryCardComponent,
   ],
 })
 export class CitizenDashboardPage implements OnInit {
   private readonly tenantContent = inject(TenantContentService);
+  readonly language = inject(LanguageService);
 
   @Input() tenantSlug = '';
   @Input() allowTenantSwitch = false;
@@ -54,7 +62,7 @@ export class CitizenDashboardPage implements OnInit {
 
   config: TenantSiteConfig | null = null;
   loading = true;
-  loadError = '';
+  loadError = false;
 
   constructor() {
     addIcons({
@@ -86,7 +94,7 @@ export class CitizenDashboardPage implements OnInit {
         this.loading = false;
       },
       error: () => {
-        this.loadError = 'Unable to load this Panchayat website right now.';
+        this.loadError = true;
         this.loading = false;
       },
     });

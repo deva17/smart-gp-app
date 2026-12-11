@@ -14,9 +14,10 @@ import {
 } from '@ionic/angular';
 
 import type { DashboardSection, TenantSiteConfig } from '../models/tenant-site-config';
+import { LanguageService } from '../services/language.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
-import { AppButtonComponent, SectionHeadingComponent } from '../shared';
+import { AppButtonComponent, LanguageSelectorComponent, SectionHeadingComponent } from '../shared';
 
 @Component({
   selector: 'app-admin-page',
@@ -35,11 +36,13 @@ import { AppButtonComponent, SectionHeadingComponent } from '../shared';
     IonToggle,
     IonToolbar,
     AppButtonComponent,
+    LanguageSelectorComponent,
     SectionHeadingComponent,
   ],
 })
 export class AdminPage implements OnInit {
   private readonly tenantContent = inject(TenantContentService);
+  readonly language = inject(LanguageService);
 
   tenants: TenantSummary[] = [];
   selectedTenantSlug = '';
@@ -56,7 +59,7 @@ export class AdminPage implements OnInit {
         }
       },
       error: () => {
-        this.statusMessage = 'Unable to load Panchayat previews.';
+        this.statusMessage = this.language.translate('loadSitesFailed');
       },
     });
   }
@@ -70,7 +73,7 @@ export class AdminPage implements OnInit {
       },
       error: () => {
         this.config = null;
-        this.statusMessage = 'Unable to load this Panchayat configuration.';
+        this.statusMessage = this.language.translate('loadSiteFailed');
       },
     });
   }
@@ -98,12 +101,11 @@ export class AdminPage implements OnInit {
     this.statusMessage = '';
     this.tenantContent.saveTenantConfig(this.config).subscribe({
       next: () => {
-        this.statusMessage =
-          'Preview saved in memory for this session. Database and API integration are not connected yet.';
+        this.statusMessage = this.language.translate('previewSaved');
         this.saving = false;
       },
       error: () => {
-        this.statusMessage = 'Unable to save this preview.';
+        this.statusMessage = this.language.translate('previewSaveFailed');
         this.saving = false;
       },
     });

@@ -7,7 +7,8 @@
 } @else {
 <ion-header>
   <ion-toolbar>
-    <ion-title>Choose your Panchayat</ion-title>
+    <ion-title>{{ language.translate('choosePanchayat') }}</ion-title>
+    <app-language-selector slot="end"></app-language-selector>
   </ion-toolbar>
 </ion-header>
 
@@ -16,13 +17,13 @@
     @if (loading()) {
     <div class="picker-state" role="status">
       <ion-spinner name="crescent"></ion-spinner>
-      <span>Loading Panchayats...</span>
+      <span>{{ language.translate('loadingPanchayats') }}</span>
     </div>
     } @else {
     <app-section-heading
-      eyebrow="Welcome to SmartGPO"
-      title="Choose your Panchayat"
-      description="Select your Gram Panchayat to see its services and updates."
+      [eyebrow]="language.translate('welcomeSmartGpo')"
+      [title]="language.translate('choosePanchayat')"
+      [description]="language.translate('choosePanchayatDescription')"
     ></app-section-heading>
 
     @if (errorMessage()) {
@@ -40,15 +41,15 @@
       >
         <span class="tenant-icon"><ion-icon name="location-outline"></ion-icon></span>
         <span class="tenant-copy">
-          <strong>{{ tenant.name }}</strong>
-          <small>{{ tenant.villageName }}</small>
+          <strong>{{ language.localize(tenant.name) }}</strong>
+          <small>{{ language.localize(tenant.villageName) }}</small>
         </span>
         @if (selectedTenantSlug() === tenant.slug) {
         <ion-icon class="selected-icon" name="checkmark-circle-outline"></ion-icon>
         }
       </button>
       } @empty {
-      <p class="picker-error" role="alert">No Panchayat websites are available yet.</p>
+      <p class="picker-error" role="alert">{{ language.translate('noPanchayats') }}</p>
       }
     </div>
 
@@ -58,7 +59,7 @@
       [loading]="saving()"
       (pressed)="continueToDashboard()"
     >
-      Continue
+      {{ language.translate('continue') }}
     </app-button>
     }
   </main>

@@ -10,11 +10,27 @@ export type TenantSummary = Pick<TenantSiteConfig, 'slug' | 'name' | 'villageNam
 function cloneConfig(config: TenantSiteConfig): TenantSiteConfig {
   return {
     ...config,
-    announcement: { ...config.announcement },
-    summaryCards: config.summaryCards.map((card) => ({ ...card })),
+    name: { ...config.name },
+    subtitle: { ...config.subtitle },
+    villageName: { ...config.villageName },
+    welcomeTitle: { ...config.welcomeTitle },
+    welcomeMessage: { ...config.welcomeMessage },
+    announcement: {
+      label: { ...config.announcement.label },
+      title: { ...config.announcement.title },
+    },
+    summaryCards: config.summaryCards.map((card) => ({
+      ...card,
+      label: { ...card.label },
+    })),
     sections: config.sections.map((section) => ({
       ...section,
-      items: section.items.map((item) => ({ ...item })),
+      eyebrow: { ...section.eyebrow },
+      title: { ...section.title },
+      items: section.items.map((item) => ({
+        ...item,
+        title: { ...item.title },
+      })),
     })),
   };
 }

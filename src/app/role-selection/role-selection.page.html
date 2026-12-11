@@ -1,40 +1,31 @@
 <ion-content [fullscreen]="true" class="role-content">
   <main class="role-screen">
+    <app-language-selector class="page-language"></app-language-selector>
     <header class="role-header">
-      <p class="eyebrow">Choose your role</p>
-      <h1>Who are you?</h1>
-      <p>Select the role that matches your account.</p>
+      <p class="eyebrow">{{ language.translate('chooseRole') }}</p>
+      <h1>{{ language.translate('whoAreYou') }}</h1>
+      <p>{{ language.translate('roleDescription') }}</p>
     </header>
 
-    <section class="role-list" aria-label="Available roles">
+    <section class="role-list" [attr.aria-label]="language.translate('availableRoles')">
       @for (role of roles; track role.id) {
-        <button
-          type="button"
-          class="role-card"
-          [class.selected]="selectedRole === role.id"
-          (click)="selectRole(role.id)"
-        >
-          <span class="role-icon">
-            <ion-icon [name]="role.icon"></ion-icon>
-          </span>
-          <span class="role-copy">
-            <strong>{{ role.title }}</strong>
-            <small>{{ role.description }}</small>
-          </span>
-          @if (selectedRole === role.id) {
-            <ion-icon class="selected-icon" name="checkmark-circle"></ion-icon>
-          }
-        </button>
+      <button type="button" class="role-card" [class.selected]="selectedRole === role.id" (click)="selectRole(role.id)">
+        <span class="role-icon">
+          <ion-icon [name]="role.icon"></ion-icon>
+        </span>
+        <span class="role-copy">
+          <strong>{{ language.translate(role.titleKey) }}</strong>
+          <small>{{ language.translate(role.descriptionKey) }}</small>
+        </span>
+        @if (selectedRole === role.id) {
+        <ion-icon class="selected-icon" name="checkmark-circle"></ion-icon>
+        }
+      </button>
       }
     </section>
 
-    <button
-      type="button"
-      class="continue-button"
-      [disabled]="!selectedRole"
-      (click)="continue()"
-    >
-      Continue
+    <button type="button" class="continue-button" [disabled]="!selectedRole" (click)="continue()">
+      {{ language.translate('continue') }}
     </button>
   </main>
 </ion-content>

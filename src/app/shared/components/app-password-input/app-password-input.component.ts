@@ -20,7 +20,7 @@ import { eye, eyeOff } from 'ionicons/icons';
       fill="outline"
       (ionInput)="onInput($event)"
     >
-      <ion-button fill="clear" slot="end" type="button" aria-label="Toggle password" (click)="visible = !visible">
+      <ion-button fill="clear" slot="end" type="button" [attr.aria-label]="toggleLabel" (click)="visible = !visible">
         <ion-icon [name]="visible ? 'eye-off' : 'eye'"></ion-icon>
       </ion-button>
     </ion-input>
@@ -30,6 +30,7 @@ import { eye, eyeOff } from 'ionicons/icons';
 export class AppPasswordInputComponent {
   @Input() label = 'Password';
   @Input() placeholder = 'Enter password';
+  @Input() toggleLabel = 'Toggle password visibility';
   @Input() value = '';
   @Input() disabled = false;
   @Output() valueChange = new EventEmitter<string>();
@@ -40,7 +41,7 @@ export class AppPasswordInputComponent {
     addIcons({ eye, eyeOff });
   }
 
-  onInput(event: CustomEvent) {
+  onInput(event: CustomEvent): void {
     const nextValue = (event.target as HTMLIonInputElement).value?.toString() ?? '';
     this.value = nextValue;
     this.valueChange.emit(nextValue);

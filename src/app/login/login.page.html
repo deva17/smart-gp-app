@@ -1,45 +1,48 @@
 <ion-content [fullscreen]="true" class="login-content">
   <main class="login-screen">
+    <app-language-selector class="page-language"></app-language-selector>
     <section class="brand-section">
       <div class="brand-icon">
         <ion-icon name="shield-checkmark-outline"></ion-icon>
       </div>
-      <h1>स्मार्ट ग्राम पंचायत</h1>
-      <p>Digital Gram Panchayat Portal</p>
+      <h1>{{ language.translate('appName') }}</h1>
+      <p>{{ language.translate('digitalPanchayatPortal') }}</p>
     </section>
 
     <section class="login-card">
       <header>
-        <h2>Welcome Back</h2>
-        <p>Login to continue</p>
+        <h2>{{ language.translate('welcomeBack') }}</h2>
+        <p>{{ language.translate('loginContinue') }}</p>
       </header>
 
       <form class="login-form" (submit)="onSubmit($event)">
         <app-mobile-input
-          label="Mobile Number"
-          placeholder="Enter 10-digit number"
+          [label]="language.translate('mobileNumber')"
+          [placeholder]="language.translate('enterMobileNumber')"
           [(value)]="mobileNumber"
         ></app-mobile-input>
 
         <app-password-input
-          label="Password"
-          placeholder="Enter your password"
+          [label]="language.translate('password')"
+          [placeholder]="language.translate('enterPassword')"
+          [toggleLabel]="language.translate('togglePassword')"
           [(value)]="password"
         ></app-password-input>
 
-        <button class="forgot-password" type="button">Forgot Password?</button>
+        <button class="forgot-password" type="button">{{ language.translate('forgotPassword') }}</button>
 
-        <app-button type="submit" expand="block">Login</app-button>
+        <app-button type="submit" expand="block">{{ language.translate('login') }}</app-button>
       </form>
 
       <p class="support-text">
-        Need help? <button type="button">Contact Support</button>
+        {{ language.translate('needHelp') }}
+        <button type="button">{{ language.translate('contactSupport') }}</button>
       </p>
     </section>
 
     <p class="secure-label">
       <ion-icon name="shield-checkmark-outline"></ion-icon>
-      Secure & Trusted
+      {{ language.translate('secureTrusted') }}
     </p>
   </main>
 </ion-content>

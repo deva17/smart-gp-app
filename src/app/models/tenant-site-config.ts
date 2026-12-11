@@ -1,13 +1,15 @@
+import type { LocalizedText } from './language';
+
 export type DashboardTone = 'blue' | 'green' | 'orange' | 'purple' | 'red' | 'teal';
 
 export interface DashboardItem {
-  title: string;
+  title: LocalizedText;
   icon: string;
   tone: DashboardTone;
 }
 
 export interface SummaryCard {
-  label: string;
+  label: LocalizedText;
   value: string;
   icon: string;
   tone: DashboardTone;
@@ -16,22 +18,22 @@ export interface SummaryCard {
 export interface DashboardSection {
   id: string;
   type: 'services' | 'quick-actions';
-  eyebrow: string;
-  title: string;
+  eyebrow: LocalizedText;
+  title: LocalizedText;
   enabled: boolean;
   items: DashboardItem[];
 }
 
 export interface TenantSiteConfig {
   slug: string;
-  name: string;
-  subtitle: string;
-  villageName: string;
-  welcomeTitle: string;
-  welcomeMessage: string;
+  name: LocalizedText;
+  subtitle: LocalizedText;
+  villageName: LocalizedText;
+  welcomeTitle: LocalizedText;
+  welcomeMessage: LocalizedText;
   announcement: {
-    label: string;
-    title: string;
+    label: LocalizedText;
+    title: LocalizedText;
   };
   summaryCards: SummaryCard[];
   sections: DashboardSection[];

@@ -1,6 +1,9 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title>{{ config?.name ?? 'Panchayat' }}</ion-title>
+    <ion-title>{{ config ? language.localize(config.name) : language.translate('panchayat') }}</ion-title>
+    @if (allowTenantSwitch) {
+    <app-language-selector slot="end"></app-language-selector>
+    }
   </ion-toolbar>
 </ion-header>
 
@@ -8,14 +11,14 @@
   @if (loading) {
   <div class="page-state" role="status">
     <ion-spinner name="crescent"></ion-spinner>
-    <span>Loading Panchayat website...</span>
+    <span>{{ language.translate('loadingSite') }}</span>
   </div>
   } @else if (loadError) {
-  <div class="page-state page-error" role="alert">{{ loadError }}</div>
+  <div class="page-state page-error" role="alert">{{ language.translate('siteLoadError') }}</div>
   } @else if (!config) {
   <div class="page-state page-error" role="alert">
-    <strong>This Panchayat website is not set up yet.</strong>
-    <span>Please check the subdomain or contact the administrator.</span>
+    <strong>{{ language.translate('siteNotReadyTitle') }}</strong>
+    <span>{{ language.translate('siteNotReadyMessage') }}</span>
   </div>
   } @else {
   <header class="topbar">
@@ -25,23 +28,27 @@
           <ion-icon name="home-outline"></ion-icon>
         </div>
         <div>
-          <strong>{{ config.name }}</strong>
-          <span>{{ config.subtitle }}</span>
+          <strong>{{ language.localize(config.name) }}</strong>
+          <span>{{ language.localize(config.subtitle) }}</span>
         </div>
       </div>
 
       <div class="top-actions">
         @if (allowTenantSwitch) {
-        <button type="button" class="switch-panchayat" (click)="tenantSwitch.emit()">Change Panchayat</button>
-        }
-        <button type="button" class="icon-button" aria-label="Notifications">
+        <button type="button" class="switch-panchayat" (click)="tenantSwitch.emit()">
+          {{ language.translate('changePanchayat') }}
+        </button>
+        } @if (!allowTenantSwitch) {
+        <app-language-selector></app-language-selector>
+        <button type="button" class="icon-button" [attr.aria-label]="language.translate('notifications')">
           <ion-icon name="notifications-outline"></ion-icon>
           <ion-badge>3</ion-badge>
         </button>
         <button type="button" class="profile-button">
           <ion-icon name="person-circle-outline"></ion-icon>
-          <span>Citizen</span>
+          <span>{{ language.translate('citizen') }}</span>
         </button>
+        }
       </div>
     </div>
   </header>
@@ -49,36 +56,39 @@
   <main class="dashboard-shell">
     <section class="welcome-banner">
       <div>
-        <p class="eyebrow">Good morning</p>
-        <h1>{{ config.welcomeTitle }}</h1>
-        <p>{{ config.welcomeMessage }}</p>
+        <p class="eyebrow">{{ language.translate('goodMorning') }}</p>
+        <h1>{{ language.localize(config.welcomeTitle) }}</h1>
+        <p>{{ language.localize(config.welcomeMessage) }}</p>
       </div>
       <div class="village-chip">
         <ion-icon name="location-outline"></ion-icon>
-        <span>{{ config.villageName }}</span>
+        <span>{{ language.localize(config.villageName) }}</span>
       </div>
     </section>
 
     <section class="notice-card">
       <div class="notice-icon"><ion-icon name="megaphone-outline"></ion-icon></div>
       <div class="notice-copy">
-        <span>{{ config.announcement.label }}</span>
-        <strong>{{ config.announcement.title }}</strong>
+        <span>{{ language.localize(config.announcement.label) }}</span>
+        <strong>{{ language.localize(config.announcement.title) }}</strong>
       </div>
-      <button type="button" aria-label="View announcement">
+      <button type="button" [attr.aria-label]="language.translate('viewAnnouncement')">
         <ion-icon name="arrow-forward-outline"></ion-icon>
       </button>
     </section>
 
-    <section class="summary-grid" aria-label="Dashboard summary">
-      @for (card of config.summaryCards; track card.label) {
+    <section class="summary-grid" [attr.aria-label]="language.translate('dashboardSummary')">
+      @for (card of config.summaryCards; track $index) {
       <app-summary-card [card]="card"></app-summary-card>
       }
     </section>
 
     @for (section of config.sections; track section.id) { @if (section.enabled) {
     <section class="dashboard-section">
-      <app-section-heading [eyebrow]="section.eyebrow" [title]="section.title"> </app-section-heading>
+      <app-section-heading
+        [eyebrow]="language.localize(section.eyebrow)"
+        [title]="language.localize(section.title)"
+      ></app-section-heading>
 
       <div [class]="section.type === 'services' ? 'service-grid' : 'quick-grid'">
         @for (item of section.items; track $index) {
@@ -92,11 +102,19 @@
     } }
   </main>
 
-  <nav class="bottom-nav" aria-label="Primary navigation">
-    <button type="button" class="active"><ion-icon name="grid-outline"></ion-icon><span>Home</span></button>
-    <button type="button"><ion-icon name="megaphone-outline"></ion-icon><span>Grievance</span></button>
-    <button type="button"><ion-icon name="chatbubble-ellipses-outline"></ion-icon><span>Chat</span></button>
-    <button type="button"><ion-icon name="person-circle-outline"></ion-icon><span>Profile</span></button>
+  <nav class="bottom-nav" [attr.aria-label]="language.translate('home')">
+    <button type="button" class="active">
+      <ion-icon name="grid-outline"></ion-icon><span>{{ language.translate('home') }}</span>
+    </button>
+    <button type="button">
+      <ion-icon name="megaphone-outline"></ion-icon><span>{{ language.translate('grievance') }}</span>
+    </button>
+    <button type="button">
+      <ion-icon name="chatbubble-ellipses-outline"></ion-icon><span>{{ language.translate('chat') }}</span>
+    </button>
+    <button type="button">
+      <ion-icon name="person-circle-outline"></ion-icon><span>{{ language.translate('profile') }}</span>
+    </button>
   </nav>
   }
 </ion-content>

@@ -4,6 +4,7 @@ import { AdminPage } from '../admin/admin.page';
 import { CitizenDashboardPage } from '../home/home.page';
 import { MobileTenantPage } from '../mobile-tenant/mobile-tenant.page';
 import { HostContextService } from '../services/host-context.service';
+import { LanguageService } from '../services/language.service';
 
 @Component({
   selector: 'app-host-landing-page',
@@ -14,4 +15,5 @@ import { HostContextService } from '../services/host-context.service';
 })
 export class HostLandingPage {
   readonly context = inject(HostContextService).context;
+  readonly language = inject(LanguageService);
 }

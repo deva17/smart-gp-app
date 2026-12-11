@@ -6,10 +6,11 @@ import { checkmarkCircleOutline, locationOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 
 import { CitizenDashboardPage } from '../home/home.page';
+import { LanguageService } from '../services/language.service';
 import { MobileTenantPreferenceService } from '../services/mobile-tenant-preference.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
-import { AppButtonComponent, SectionHeadingComponent } from '../shared';
+import { AppButtonComponent, LanguageSelectorComponent, SectionHeadingComponent } from '../shared';
 
 @Component({
   selector: 'app-mobile-tenant-page',
@@ -25,12 +26,14 @@ import { AppButtonComponent, SectionHeadingComponent } from '../shared';
     IonSpinner,
     IonTitle,
     IonToolbar,
+    LanguageSelectorComponent,
     SectionHeadingComponent,
   ],
 })
 export class MobileTenantPage implements OnInit {
   private readonly tenantContent = inject(TenantContentService);
   private readonly tenantPreference = inject(MobileTenantPreferenceService);
+  readonly language = inject(LanguageService);
 
   readonly tenants = signal<TenantSummary[]>([]);
   readonly selectedTenantSlug = signal('');
@@ -53,10 +56,10 @@ export class MobileTenantPage implements OnInit {
         this.activeTenantSlug.set(savedTenantSlug);
         this.selectedTenantSlug.set(savedTenantSlug);
       } else if (savedTenantSlug) {
-        this.errorMessage.set('Your saved Panchayat is no longer available. Please choose another one.');
+        this.errorMessage.set(this.language.translate('savedSiteUnavailable'));
       }
     } catch {
-      this.errorMessage.set('Could not load your saved Panchayat. Please try again.');
+      this.errorMessage.set(this.language.translate('loadPreferenceFailed'));
     } finally {
       this.loading.set(false);
     }
@@ -70,7 +73,7 @@ export class MobileTenantPage implements OnInit {
   async continueToDashboard(): Promise<void> {
     const selectedTenantSlug = this.selectedTenantSlug();
     if (!this.tenants().some((tenant) => tenant.slug === selectedTenantSlug)) {
-      this.errorMessage.set('Choose a Panchayat to continue.');
+      this.errorMessage.set(this.language.translate('chooseBeforeContinue'));
       return;
     }
 
@@ -80,7 +83,7 @@ export class MobileTenantPage implements OnInit {
       await this.tenantPreference.saveSelectedTenant(selectedTenantSlug);
       this.activeTenantSlug.set(selectedTenantSlug);
     } catch {
-      this.errorMessage.set('Could not save your Panchayat selection. Please try again.');
+      this.errorMessage.set(this.language.translate('savePreferenceFailed'));
     } finally {
       this.saving.set(false);
     }
