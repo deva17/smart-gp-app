@@ -33,20 +33,24 @@ describe('TenantContentService', () => {
     const service = new TenantContentService();
     let updatedName = '';
     let updatedBannerTitle = '';
+    let updatedDistrict = '';
 
     service.getTenantConfig('ghatboriko').subscribe((config) => {
       if (config) {
         config.name.en = 'Updated Panchayat';
+        config.district.en = 'Satara';
         config.banner.slides[0].title.en = 'Updated banner';
         service.saveTenantConfig(config).subscribe();
       }
     });
     service.getTenantConfig('ghatboriko').subscribe((config) => {
       updatedName = config?.name.en ?? '';
+      updatedDistrict = config?.district.en ?? '';
       updatedBannerTitle = config?.banner.slides[0].title.en ?? '';
     });
 
     expect(updatedName).toBe('Updated Panchayat');
+    expect(updatedDistrict).toBe('Satara');
     expect(updatedBannerTitle).toBe('Updated banner');
   });
 });

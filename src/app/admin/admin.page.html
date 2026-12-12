@@ -66,6 +66,24 @@
           (ngModelChange)="config.villageName[language.currentLanguage()] = $event"
         ></ion-input>
         <ion-input
+          [label]="language.translate('panchayatSamiti')"
+          labelPlacement="stacked"
+          [ngModel]="language.localize(config.panchayatSamiti)"
+          (ngModelChange)="config.panchayatSamiti[language.currentLanguage()] = $event"
+        ></ion-input>
+        <ion-input
+          [label]="language.translate('district')"
+          labelPlacement="stacked"
+          [ngModel]="language.localize(config.district)"
+          (ngModelChange)="config.district[language.currentLanguage()] = $event"
+        ></ion-input>
+        <ion-input
+          [label]="language.translate('state')"
+          labelPlacement="stacked"
+          [ngModel]="language.localize(config.state)"
+          (ngModelChange)="config.state[language.currentLanguage()] = $event"
+        ></ion-input>
+        <ion-input
           [label]="language.translate('welcomeHeading')"
           labelPlacement="stacked"
           [ngModel]="language.localize(config.welcomeTitle)"

@@ -6,10 +6,13 @@ const localized = (mr: string, hi: string, en: string): LocalizedText => ({ mr, 
 export const MOCK_TENANT_CONFIGS: TenantSiteConfig[] = [
   {
     slug: 'ghatboriko',
-    name: localized('घाटबोरिको ग्रामपंचायत', 'घाटबोरिको ग्राम पंचायत', 'Ghatboriko Gram Panchayat'),
+    name: localized('घाटबोरी कोहळी ग्रामपंचायत', 'घाटबोरी कोहळी ग्राम पंचायत', 'Ghatboriko Gram Panchayat'),
     subtitle: localized('नागरिक डॅशबोर्ड', 'नागरिक डैशबोर्ड', 'Citizen Dashboard'),
-    villageName: localized('घाटबोरिको', 'घाटबोरिको', 'Ghatboriko'),
-    welcomeTitle: localized('घाटबोरिकोमध्ये स्वागत आहे', 'घाटबोरिको में आपका स्वागत है', 'Welcome to Ghatboriko'),
+    villageName: localized('घाटबोरी कोहळी', 'घाटबोरी कोहळी', 'Ghatboriko'),
+    panchayatSamiti: localized('', '', ''),
+    district: localized('', '', ''),
+    state: localized('', '', ''),
+    welcomeTitle: localized('घाटबोरी कोहळीमध्ये स्वागत आहे', 'घाटबोरी कोहळी में आपका स्वागत है', 'Welcome to Ghatboriko'),
     welcomeMessage: localized(
       'गावातील सेवा आणि ताज्या घडामोडी एकाच ठिकाणी पाहा.',
       'गाँव की सेवाएँ और ताज़ा अपडेट एक ही जगह देखें।',
@@ -175,6 +178,9 @@ export const MOCK_TENANT_CONFIGS: TenantSiteConfig[] = [
     name: localized('बौद्धनगर ग्रामपंचायत', 'बौद्धनगर ग्राम पंचायत', 'Baudhnagar Gram Panchayat'),
     subtitle: localized('नागरिक डॅशबोर्ड', 'नागरिक डैशबोर्ड', 'Citizen Dashboard'),
     villageName: localized('बौद्धनगर', 'बौद्धनगर', 'Baudhnagar'),
+    panchayatSamiti: localized('', '', ''),
+    district: localized('', '', ''),
+    state: localized('', '', ''),
     welcomeTitle: localized('बौद्धनगरमध्ये स्वागत आहे', 'बौद्धनगर में आपका स्वागत है', 'Welcome to Baudhnagar'),
     welcomeMessage: localized(
       'स्थानिक सेवा, सूचना आणि सामुदायिक घडामोडी जाणून घ्या.',

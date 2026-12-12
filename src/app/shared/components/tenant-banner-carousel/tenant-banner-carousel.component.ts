@@ -17,6 +17,10 @@ import { LanguageService } from '../../../services/language.service';
 export class TenantBannerCarouselComponent implements AfterViewInit, OnDestroy {
   @Input() slides: TenantBannerSlide[] = [];
   @Input() villageName = '';
+  @Input() panchayatName = '';
+  @Input() panchayatSamiti = '';
+  @Input() district = '';
+  @Input() state = '';
 
   @ViewChild('swiperContainer') private swiperContainer!: ElementRef<HTMLDivElement>;
   @ViewChild('previousButton') private previousButton?: ElementRef<HTMLButtonElement>;
@@ -30,6 +34,22 @@ export class TenantBannerCarouselComponent implements AfterViewInit, OnDestroy {
 
   get sharedSlide(): TenantBannerSlide | null {
     return this.slides[0] ?? null;
+  }
+
+  get administrativeLocation(): string {
+    const parts: string[] = [];
+
+    if (this.panchayatSamiti.trim()) {
+      parts.push(`${this.language.translate('panchayatSamiti')}: ${this.panchayatSamiti.trim()}`);
+    }
+    if (this.district.trim()) {
+      parts.push(`${this.language.translate('district')}: ${this.district.trim()}`);
+    }
+    if (this.state.trim()) {
+      parts.push(`${this.language.translate('state')}: ${this.state.trim()}`);
+    }
+
+    return parts.join(' • ');
   }
 
   ngAfterViewInit(): void {

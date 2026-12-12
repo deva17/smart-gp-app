@@ -40,6 +40,9 @@ export interface TenantSiteConfig {
   name: LocalizedText;
   subtitle: LocalizedText;
   villageName: LocalizedText;
+  panchayatSamiti: LocalizedText;
+  district: LocalizedText;
+  state: LocalizedText;
   welcomeTitle: LocalizedText;
   welcomeMessage: LocalizedText;
   banner: TenantBanner;

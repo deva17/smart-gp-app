@@ -13,6 +13,9 @@ function cloneConfig(config: TenantSiteConfig): TenantSiteConfig {
     name: { ...config.name },
     subtitle: { ...config.subtitle },
     villageName: { ...config.villageName },
+    panchayatSamiti: { ...config.panchayatSamiti },
+    district: { ...config.district },
+    state: { ...config.state },
     welcomeTitle: { ...config.welcomeTitle },
     welcomeMessage: { ...config.welcomeMessage },
     banner: {

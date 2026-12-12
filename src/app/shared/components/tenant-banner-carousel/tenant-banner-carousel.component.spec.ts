@@ -32,5 +32,45 @@ describe('TenantBannerCarouselComponent', () => {
 
     expect(fixture.nativeElement.querySelectorAll('.slide-copy h2')).toHaveLength(1);
     expect(fixture.nativeElement.querySelectorAll('.slide-copy > p:not(.slide-kicker)')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelectorAll('.slide-indicator')).toHaveLength(2);
+  });
+
+  it('shows one indicator for one slide', () => {
+    fixture.componentInstance.slides = [
+      {
+        imageUrl: 'only-slide.jpg',
+        title: { mr: 'ग्रामपंचायत', hi: 'ग्राम पंचायत', en: 'Gram Panchayat' },
+        message: { mr: 'संदेश', hi: 'संदेश', en: 'Message' },
+      },
+    ];
+
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.slide-indicator')).toHaveLength(1);
+  });
+
+  it('shows the configured Panchayat name and administrative hierarchy', () => {
+    fixture.componentInstance.slides = [
+      {
+        imageUrl: 'only-slide.jpg',
+        title: { mr: 'ग्रामपंचायत', hi: 'ग्राम पंचायत', en: 'Gram Panchayat' },
+        message: { mr: 'संदेश', hi: 'संदेश', en: 'Message' },
+      },
+    ];
+    fixture.componentInstance.villageName = 'Aandhali';
+    fixture.componentInstance.panchayatName = 'Aandhali Gram Panchayat';
+    fixture.componentInstance.panchayatSamiti = 'Man';
+    fixture.componentInstance.district = 'Satara';
+    fixture.componentInstance.state = 'Maharashtra';
+
+    fixture.detectChanges();
+
+    const heading = fixture.nativeElement.querySelector('.slide-copy h2');
+    const administrativeDetails = fixture.nativeElement.querySelector('.administrative-details');
+
+    expect(heading?.textContent).toContain('Aandhali');
+    expect(administrativeDetails?.textContent).toContain('Man');
+    expect(administrativeDetails?.textContent).toContain('Satara');
+    expect(administrativeDetails?.textContent).toContain('Maharashtra');
   });
 });
