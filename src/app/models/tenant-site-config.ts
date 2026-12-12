@@ -35,6 +35,46 @@ export interface TenantBanner {
   slides: TenantBannerSlide[];
 }
 
+export interface TenantStatisticCard {
+  id: string;
+  label: LocalizedText;
+  value: string;
+  imageUrl: string;
+  icon: string;
+}
+
+export interface TenantStatistics {
+  enabled: boolean;
+  title: LocalizedText;
+  source: string;
+  cards: TenantStatisticCard[];
+}
+
+export interface CertificateService {
+  id: string;
+  title: string;
+  icon: string;
+  timeline: string;
+  fee: string;
+  documents: string[];
+  portalUrl: string;
+}
+
+export interface CitizenProfile {
+  id: string;
+  name: string;
+  role: string;
+  photoUrl: string;
+  phone: string;
+}
+
+export interface CitizenPortalContent {
+  certificateServices: CertificateService[];
+  administrativeOfficials: CitizenProfile[];
+  panchayatOfficials: CitizenProfile[];
+  staff: CitizenProfile[];
+}
+
 export interface TenantSiteConfig {
   slug: string;
   name: LocalizedText;
@@ -46,6 +86,8 @@ export interface TenantSiteConfig {
   welcomeTitle: LocalizedText;
   welcomeMessage: LocalizedText;
   banner: TenantBanner;
+  statistics: TenantStatistics;
+  citizenPortal: CitizenPortalContent;
   announcement: {
     label: LocalizedText;
     title: LocalizedText;

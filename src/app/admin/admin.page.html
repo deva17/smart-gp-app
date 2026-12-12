@@ -188,6 +188,147 @@
     </section>
 
     <section class="editor-card">
+      <div class="statistics-editor-heading">
+        <app-section-heading
+          [eyebrow]="language.translate('pageLayout')"
+          [title]="language.translate('villageStatistics')"
+          [description]="language.translate('villageStatisticsDescription')"
+        ></app-section-heading>
+        <ion-toggle
+          [attr.aria-label]="language.translate('statisticsEnabled')"
+          labelPlacement="start"
+          [(ngModel)]="config.statistics.enabled"
+        ></ion-toggle>
+      </div>
+
+      <div class="form-grid statistics-settings">
+        <ion-input
+          [label]="language.translate('statisticsTitle')"
+          labelPlacement="stacked"
+          [ngModel]="language.localize(config.statistics.title)"
+          (ngModelChange)="config.statistics.title[language.currentLanguage()] = $event"
+        ></ion-input>
+        <ion-input
+          [label]="language.translate('statisticsDataSource')"
+          labelPlacement="stacked"
+          [(ngModel)]="config.statistics.source"
+        ></ion-input>
+      </div>
+
+      <div class="statistics-card-list">
+        @for (card of config.statistics.cards; track card.id; let index = $index) {
+        <article class="statistics-card-editor">
+          <h3>{{ language.translate('statisticsCardNumber', { number: (index + 1).toString() }) }}</h3>
+          <div class="form-grid">
+            <ion-input
+              [label]="language.translate('statisticsLabel')"
+              labelPlacement="stacked"
+              [ngModel]="language.localize(card.label)"
+              (ngModelChange)="card.label[language.currentLanguage()] = $event"
+            ></ion-input>
+            <ion-input
+              [label]="language.translate('statisticsValue')"
+              labelPlacement="stacked"
+              [(ngModel)]="card.value"
+            ></ion-input>
+            <ion-input
+              [label]="language.translate('statisticsImageUrl')"
+              [helperText]="language.translate('statisticsImageUrlHint')"
+              labelPlacement="stacked"
+              [(ngModel)]="card.imageUrl"
+            ></ion-input>
+            @if (card.imageUrl.trim()) {
+            <img class="statistics-image-preview" [src]="card.imageUrl" [alt]="language.localize(card.label)" />
+            }
+          </div>
+        </article>
+        }
+      </div>
+    </section>
+
+    <section class="editor-card citizen-portal-editor">
+      <h2>नागरिक सेवा व दाखले</h2>
+      <p class="portal-editor-description">नागरिक पोर्टलवरील दाखले, अधिकारी आणि कर्मचारी यांची माहिती येथे बदला.</p>
+
+      <div class="portal-editor-group">
+        <h3>दाखले व प्रमाणपत्रे</h3>
+        <div class="portal-editor-list">
+          @for (service of config.citizenPortal.certificateServices; track service.id) {
+          <article class="portal-editor-item">
+            <h4>{{ service.title }}</h4>
+            <div class="form-grid">
+              <ion-input label="दाखल्याचे नाव" labelPlacement="stacked" [(ngModel)]="service.title"></ion-input>
+              <ion-input label="आयकॉन नाव" labelPlacement="stacked" [(ngModel)]="service.icon"></ion-input>
+              <ion-input label="कालावधी" labelPlacement="stacked" [(ngModel)]="service.timeline"></ion-input>
+              <ion-input label="शासन शुल्क" labelPlacement="stacked" [(ngModel)]="service.fee"></ion-input>
+              <ion-input
+                label="आपले सरकार पोर्टल URL"
+                labelPlacement="stacked"
+                [(ngModel)]="service.portalUrl"
+              ></ion-input>
+              <ion-textarea
+                label="आवश्यक कागदपत्रे (प्रत्येकी एका ओळीत)"
+                labelPlacement="stacked"
+                autoGrow="true"
+                [ngModel]="service.documents.join('\n')"
+                (ngModelChange)="service.documents = parseDocumentList($event)"
+              ></ion-textarea>
+            </div>
+          </article>
+          }
+        </div>
+      </div>
+
+      <div class="portal-editor-group">
+        <h3>पदाधिकारी व प्रशासकीय अधिकारी</h3>
+        <div class="portal-editor-list">
+          @for (profile of config.citizenPortal.administrativeOfficials; track profile.id) {
+          <article class="portal-editor-item">
+            <div class="form-grid">
+              <ion-input label="अधिकाऱ्याचे नाव" labelPlacement="stacked" [(ngModel)]="profile.name"></ion-input>
+              <ion-input label="पद" labelPlacement="stacked" [(ngModel)]="profile.role"></ion-input>
+              <ion-input label="छायाचित्र URL" labelPlacement="stacked" [(ngModel)]="profile.photoUrl"></ion-input>
+              <ion-input label="संपर्क क्रमांक" labelPlacement="stacked" [(ngModel)]="profile.phone"></ion-input>
+            </div>
+          </article>
+          }
+        </div>
+      </div>
+
+      <div class="portal-editor-group">
+        <h3>ग्रामपंचायत पदाधिकारी</h3>
+        <div class="portal-editor-list">
+          @for (profile of config.citizenPortal.panchayatOfficials; track profile.id) {
+          <article class="portal-editor-item">
+            <div class="form-grid">
+              <ion-input label="नाव" labelPlacement="stacked" [(ngModel)]="profile.name"></ion-input>
+              <ion-input label="पद" labelPlacement="stacked" [(ngModel)]="profile.role"></ion-input>
+              <ion-input label="छायाचित्र URL" labelPlacement="stacked" [(ngModel)]="profile.photoUrl"></ion-input>
+              <ion-input label="संपर्क क्रमांक" labelPlacement="stacked" [(ngModel)]="profile.phone"></ion-input>
+            </div>
+          </article>
+          }
+        </div>
+      </div>
+
+      <div class="portal-editor-group">
+        <h3>ग्रामपंचायत कर्मचारी</h3>
+        <div class="portal-editor-list">
+          @for (profile of config.citizenPortal.staff; track profile.id) {
+          <article class="portal-editor-item">
+            <div class="form-grid">
+              <ion-input label="कर्मचाऱ्याचे नाव" labelPlacement="stacked" [(ngModel)]="profile.name"></ion-input>
+              <ion-input label="पद" labelPlacement="stacked" [(ngModel)]="profile.role"></ion-input>
+              <ion-input label="छायाचित्र URL" labelPlacement="stacked" [(ngModel)]="profile.photoUrl"></ion-input>
+              <ion-input label="संपर्क क्रमांक" labelPlacement="stacked" [(ngModel)]="profile.phone"></ion-input>
+            </div>
+          </article>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="editor-card">
       <app-section-heading
         [eyebrow]="language.translate('pageLayout')"
         [title]="language.translate('dashboardSections')"

@@ -3,6 +3,202 @@ import type { TenantSiteConfig } from '../models/tenant-site-config';
 
 const localized = (mr: string, hi: string, en: string): LocalizedText => ({ mr, hi, en });
 
+const villageStatistics = () => ({
+  enabled: true,
+  title: localized('ग्रामपंचायत एका नजरेत', 'ग्राम पंचायत एक नज़र में', 'Village at a glance'),
+  source: 'DEMO DATA — replace with official figures',
+  cards: [
+    {
+      id: 'population',
+      label: localized('एकूण लोकसंख्या', 'कुल जनसंख्या', 'Total population'),
+      value: '2,450',
+      imageUrl: '',
+      icon: 'people-outline',
+    },
+    {
+      id: 'households',
+      label: localized('एकूण कुटुंबे', 'कुल परिवार', 'Total households'),
+      value: '625',
+      imageUrl: '',
+      icon: 'home-outline',
+    },
+    {
+      id: 'villages',
+      label: localized('एकूण गावे / वाड्या', 'कुल गाँव / बस्तियाँ', 'Villages / hamlets'),
+      value: '3',
+      imageUrl: '',
+      icon: 'location-outline',
+    },
+    {
+      id: 'wards',
+      label: localized('एकूण वार्ड', 'कुल वार्ड', 'Total wards'),
+      value: '8',
+      imageUrl: '',
+      icon: 'grid-outline',
+    },
+  ],
+});
+
+const citizenPortalContent = () => ({
+  certificateServices: [
+    {
+      id: 'birth-certificate',
+      title: 'जन्म दाखला',
+      icon: 'document-text-outline',
+      timeline: '७ कार्यदिवस',
+      fee: '₹ २०',
+      documents: ['रुग्णालयाचा जन्म अहवाल', 'पालकांचे ओळखपत्र', 'रहिवासी पुरावा'],
+      portalUrl: 'https://aaplesarkar.mahaonline.gov.in/',
+    },
+    {
+      id: 'death-certificate',
+      title: 'मृत्यू दाखला',
+      icon: 'heart-outline',
+      timeline: '७ कार्यदिवस',
+      fee: '₹ २०',
+      documents: ['रुग्णालयाचा मृत्यू अहवाल', 'मृत व्यक्तीचे ओळखपत्र', 'अर्जदाराचे ओळखपत्र'],
+      portalUrl: 'https://aaplesarkar.mahaonline.gov.in/',
+    },
+    {
+      id: 'marriage-registration',
+      title: 'विवाह नोंदणी दाखला',
+      icon: 'ribbon-outline',
+      timeline: '७ कार्यदिवस',
+      fee: '₹ २०',
+      documents: ['वधू-वरांचे वयाचा पुरावा', 'वधू-वरांचे ओळखपत्र', 'विवाहाचा फोटो किंवा निमंत्रणपत्रिका'],
+      portalUrl: 'https://aaplesarkar.mahaonline.gov.in/',
+    },
+    {
+      id: 'no-marriage-record',
+      title: 'विवाह नोंद नसल्याचा दाखला',
+      icon: 'document-text-outline',
+      timeline: '७ कार्यदिवस',
+      fee: '₹ २०',
+      documents: ['अर्जदाराचे ओळखपत्र', 'रहिवासी पुरावा', 'स्वयंघोषणापत्र'],
+      portalUrl: 'https://aaplesarkar.mahaonline.gov.in/',
+    },
+    {
+      id: 'residence-certificate',
+      title: 'रहिवासी दाखला',
+      icon: 'person-outline',
+      timeline: '७ कार्यदिवस',
+      fee: '₹ २०',
+      documents: ['आधार कार्ड', 'रेशन कार्ड किंवा वीजबिल', 'पासपोर्ट आकाराचा फोटो'],
+      portalUrl: 'https://aaplesarkar.mahaonline.gov.in/',
+    },
+    {
+      id: 'income-certificate',
+      title: 'उत्पन्नाचा दाखला',
+      icon: 'cash-outline',
+      timeline: '७ कार्यदिवस',
+      fee: '₹ २०',
+      documents: ['आधार कार्ड', 'रेशन कार्ड', 'उत्पन्नाचा पुरावा किंवा स्वयंघोषणापत्र'],
+      portalUrl: 'https://aaplesarkar.mahaonline.gov.in/',
+    },
+    {
+      id: 'property-extract',
+      title: 'नमुना ८ अ उतारा',
+      icon: 'card-outline',
+      timeline: '७ कार्यदिवस',
+      fee: '₹ २०',
+      documents: ['मालमत्ता क्रमांक', 'मालकाचे ओळखपत्र', 'मागील कर पावती'],
+      portalUrl: 'https://aaplesarkar.mahaonline.gov.in/',
+    },
+    {
+      id: 'no-objection-certificate',
+      title: 'ना हरकत प्रमाणपत्र',
+      icon: 'shield-checkmark-outline',
+      timeline: '७ कार्यदिवस',
+      fee: '₹ २०',
+      documents: ['कारण नमूद केलेला अर्ज', 'मालमत्तेचा पुरावा', 'मालकाचे ओळखपत्र'],
+      portalUrl: 'https://aaplesarkar.mahaonline.gov.in/',
+    },
+    {
+      id: 'bpl-certificate',
+      title: 'दारिद्र्यरेषेखालील (BPL) दाखला',
+      icon: 'alert-circle-outline',
+      timeline: '७ कार्यदिवस',
+      fee: '₹ २०',
+      documents: ['रेशन कार्ड', 'आधार कार्ड', 'उत्पन्नाचा किंवा BPL यादीतील नोंदीचा पुरावा'],
+      portalUrl: 'https://aaplesarkar.mahaonline.gov.in/',
+    },
+    {
+      id: 'life-certificate',
+      title: 'हयातीचा दाखला',
+      icon: 'checkmark-circle-outline',
+      timeline: '७ कार्यदिवस',
+      fee: '₹ २०',
+      documents: ['आधार कार्ड', 'लाभार्थी किंवा पेन्शन ओळखपत्र', 'अर्जदाराचा अलीकडील फोटो'],
+      portalUrl: 'https://aaplesarkar.mahaonline.gov.in/',
+    },
+  ],
+  administrativeOfficials: [
+    {
+      id: 'chief-executive-officer',
+      name: 'अधिकारी नाव —',
+      role: 'मुख्य कार्यकारी अधिकारी (नमुना पद)',
+      photoUrl: 'assets/placeholders/senior-1.jpg',
+      phone: '',
+    },
+    {
+      id: 'additional-chief-executive-officer',
+      name: 'अधिकारी नाव —',
+      role: 'अतिरिक्त मुख्य कार्यकारी अधिकारी (नमुना पद)',
+      photoUrl: 'assets/placeholders/senior-2.jpg',
+      phone: '',
+    },
+    {
+      id: 'deputy-chief-executive-officer',
+      name: 'अधिकारी नाव —',
+      role: 'उपमुख्य कार्यकारी अधिकारी (नमुना पद)',
+      photoUrl: 'assets/placeholders/senior-3.jpg',
+      phone: '',
+    },
+    {
+      id: 'block-development-officer',
+      name: 'अधिकारी नाव —',
+      role: 'गट विकास अधिकारी (नमुना पद)',
+      photoUrl: 'assets/placeholders/senior-4.jpg',
+      phone: '',
+    },
+  ],
+  panchayatOfficials: [
+    { id: 'sarpanch', name: '—', role: 'सरपंच', photoUrl: '', phone: '' },
+    { id: 'deputy-sarpanch', name: '—', role: 'उपसरपंच', photoUrl: '', phone: '' },
+    { id: 'gram-sevak', name: '—', role: 'ग्रामपंचायत अधिकारी', photoUrl: '', phone: '' },
+  ],
+  staff: [
+    {
+      id: 'attendant',
+      name: 'कर्मचारी नाव —',
+      role: 'परिचर',
+      photoUrl: 'assets/placeholders/staff-1.jpg',
+      phone: '',
+    },
+    {
+      id: 'water-supply-worker',
+      name: 'कर्मचारी नाव —',
+      role: 'पाणीपुरवठा कर्मचारी',
+      photoUrl: 'assets/placeholders/staff-2.jpg',
+      phone: '',
+    },
+    {
+      id: 'computer-operator',
+      name: 'कर्मचारी नाव —',
+      role: 'संगणक परिचालक',
+      photoUrl: 'assets/placeholders/staff-3.jpg',
+      phone: '',
+    },
+    {
+      id: 'employment-assistant',
+      name: 'कर्मचारी नाव —',
+      role: 'ग्राम रोजगार सेवक',
+      photoUrl: 'assets/placeholders/staff-4.jpg',
+      phone: '',
+    },
+  ],
+});
+
 export const MOCK_TENANT_CONFIGS: TenantSiteConfig[] = [
   {
     slug: 'ghatboriko',
@@ -58,6 +254,8 @@ export const MOCK_TENANT_CONFIGS: TenantSiteConfig[] = [
         },
       ],
     },
+    statistics: villageStatistics(),
+    citizenPortal: citizenPortalContent(),
     announcement: {
       label: localized('नवीनतम घोषणा', 'ताज़ा घोषणा', 'Latest Announcement'),
       title: localized(
@@ -214,6 +412,8 @@ export const MOCK_TENANT_CONFIGS: TenantSiteConfig[] = [
         },
       ],
     },
+    statistics: villageStatistics(),
+    citizenPortal: citizenPortalContent(),
     announcement: {
       label: localized('गावाची सूचना', 'गाँव की सूचना', 'Village Update'),
       title: localized(

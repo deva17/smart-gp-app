@@ -1,0 +1,608 @@
+:host {
+  display: block;
+}
+
+.citizen-portal-shell {
+  padding: 8px 0 28px;
+  background: #f4f7f5;
+  color: #173a30;
+  font-family: 'Noto Sans Devanagari', 'Noto Sans', system-ui, sans-serif;
+}
+
+.portal-section {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto 20px;
+  padding: 20px;
+  border: 1px solid #e1ebe4;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(15, 76, 58, 0.045);
+}
+
+.portal-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.portal-section-heading h2,
+.local-leadership-heading h3 {
+  margin: 0;
+  color: #0f4c3a;
+  font-size: clamp(18px, 2.5vw, 22px);
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.portal-section-heading p,
+.local-leadership-heading p {
+  margin: 4px 0 0;
+  color: #60766d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.portal-section-heading > ion-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  padding: 10px;
+  box-sizing: content-box;
+  border-radius: 14px;
+  background: #eaf3ee;
+  color: #0f4c3a;
+}
+
+.certificate-grid,
+.profile-grid {
+  padding: 0;
+}
+
+.certificate-grid ion-col,
+.profile-grid ion-col {
+  padding: 6px;
+}
+
+.certificate-card {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #e4eee8;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgba(15, 76, 58, 0.055);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.certificate-card-content {
+  min-height: 104px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+}
+
+.certificate-card:active {
+  transform: scale(0.98);
+}
+
+.certificate-card:hover {
+  border-color: #b7d8c6;
+  box-shadow: 0 10px 22px rgba(15, 76, 58, 0.1);
+}
+
+.certificate-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #eaf3ee;
+  color: #0f4c3a;
+}
+
+.certificate-icon ion-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.certificate-title {
+  color: #173a30;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.certificate-arrow {
+  width: 16px;
+  height: 16px;
+  color: #ea580c;
+}
+
+.show-certificates-button,
+.sample-chip {
+  min-height: 44px;
+  --color: #0f4c3a;
+  font-weight: 700;
+}
+
+.show-certificates-button {
+  margin: 4px 0 0;
+}
+
+.status-card,
+.tax-card {
+  margin: 0;
+  padding: 18px;
+  border: 1px solid #e1ebe4;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.compact-heading {
+  margin-bottom: 8px;
+}
+
+.status-form,
+.tax-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.portal-input {
+  min-height: 56px;
+  flex: 1 1 auto;
+  --background: #f4f7f5;
+  --border-radius: 12px;
+  --padding-start: 14px;
+  --inner-padding-end: 14px;
+}
+
+.primary-button,
+.contact-button {
+  min-height: 44px;
+  --background: #0f4c3a;
+  --background-activated: #0b3b2d;
+  --background-hover: #17634e;
+  --border-radius: 12px;
+  --color: #fff;
+  font-weight: 700;
+}
+
+.status-result {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid #ea580c;
+  border-radius: 10px;
+  background: #eaf3ee;
+}
+
+.status-result ion-badge {
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.status-result p,
+.tax-result > p {
+  margin: 7px 0 0;
+  color: #60766d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.sample-chip {
+  margin: 3px 0 0;
+  --color: #0f4c3a;
+  font-size: 12px;
+  text-transform: none;
+}
+
+.tax-card > .portal-input {
+  margin-bottom: 10px;
+}
+
+.tax-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.tax-actions .primary-button {
+  flex: 0 1 auto;
+}
+
+.tax-result {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #d9e9df;
+  border-radius: 14px;
+  background: #f4f7f5;
+}
+
+.tax-result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #0f4c3a;
+  font-size: 13px;
+}
+
+.tax-amount-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.tax-amount-grid > div {
+  min-height: 70px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tax-amount-grid span {
+  color: #60766d;
+  font-size: 12px;
+}
+
+.tax-amount-grid strong {
+  color: #0f4c3a;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.local-leadership-heading {
+  margin: 18px 6px 8px;
+  padding-top: 16px;
+  border-top: 1px solid #e7eee9;
+}
+
+.profile-card {
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid #e4eee8;
+  border-radius: 999px 999px 16px 16px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(15, 76, 58, 0.07);
+}
+
+.arch-profile-card {
+  position: relative;
+  height: 100%;
+  padding-bottom: 4px;
+}
+
+.arch-profile-card::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: #ea580c;
+  content: '';
+}
+
+.arch-photo {
+  height: 132px;
+  overflow: hidden;
+  background: #eaf3ee;
+}
+
+.arch-photo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 24%;
+}
+
+.profile-copy {
+  padding: 12px 10px 14px;
+  text-align: center;
+}
+
+.profile-copy h3 {
+  margin: 0;
+  color: #173a30;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+.profile-copy p {
+  margin: 5px 0 0;
+  color: #60766d;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.panchayat-leader-list {
+  display: grid;
+  gap: 10px;
+}
+
+.panchayat-leader-card {
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e4eee8;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgba(15, 76, 58, 0.05);
+}
+
+.leader-avatar {
+  width: 52px;
+  height: 60px;
+  flex: 0 0 52px;
+  border-radius: 999px 999px 12px 12px;
+  background: #eaf3ee;
+  object-fit: cover;
+}
+
+.leader-copy {
+  min-width: 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.leader-copy span {
+  color: #60766d;
+  font-size: 11px;
+}
+
+.leader-copy strong {
+  overflow: hidden;
+  color: #173a30;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.leader-copy small {
+  color: #71847b;
+  font-size: 11px;
+}
+
+.contact-button {
+  flex: 0 0 auto;
+  margin: 0;
+  --padding-start: 10px;
+  --padding-end: 10px;
+  font-size: 12px;
+}
+
+.staff-profile-card {
+  border-radius: 22px;
+}
+
+.certificate-modal {
+  --background: #fff;
+  --border-radius: 24px 24px 0 0;
+  --ion-font-family: 'Noto Sans Devanagari', 'Noto Sans', system-ui, sans-serif;
+}
+
+.certificate-sheet-content {
+  --background: #fff;
+}
+
+.certificate-sheet {
+  padding: 24px 20px calc(28px + env(safe-area-inset-bottom));
+  color: #173a30;
+  font-family: 'Noto Sans Devanagari', 'Noto Sans', system-ui, sans-serif;
+}
+
+.sheet-eyebrow {
+  margin: 0 0 5px;
+  color: #ea580c;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.certificate-sheet h2 {
+  margin: 0;
+  color: #0f4c3a;
+  font-size: 22px;
+  line-height: 1.45;
+}
+
+.certificate-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 22px;
+}
+
+.certificate-badges ion-badge {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.certificate-sheet h3 {
+  margin: 0 0 9px;
+  color: #0f4c3a;
+  font-size: 15px;
+}
+
+.document-checklist {
+  margin-bottom: 18px;
+}
+
+.document-checklist ion-item {
+  --background: #f4f7f5;
+  --border-radius: 10px;
+  --min-height: 44px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+
+.document-checklist ion-icon {
+  color: #0f4c3a;
+}
+
+.portal-apply-button,
+.download-button {
+  min-height: 48px;
+  margin: 10px 0 0;
+  --border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.download-button {
+  --border-color: #0f4c3a;
+  --color: #0f4c3a;
+}
+
+ion-toast {
+  --background: #0f4c3a;
+  --color: #fff;
+  --border-radius: 12px;
+  font-family: 'Noto Sans Devanagari', 'Noto Sans', system-ui, sans-serif;
+}
+
+@media (max-width: 520px) {
+  .portal-section {
+    width: calc(100% - 20px);
+    margin-bottom: 14px;
+    padding: 15px 12px;
+    border-radius: 16px;
+  }
+
+  .portal-section-heading {
+    gap: 8px;
+  }
+
+  .portal-section-heading h2,
+  .local-leadership-heading h3 {
+    font-size: 17px;
+  }
+
+  .portal-section-heading p,
+  .local-leadership-heading p {
+    font-size: 12px;
+  }
+
+  .portal-section-heading > ion-icon {
+    width: 18px;
+    height: 18px;
+    padding: 8px;
+  }
+
+  .certificate-grid ion-col,
+  .profile-grid ion-col {
+    padding: 4px;
+  }
+
+  .certificate-card {
+    border-radius: 13px;
+  }
+
+  .certificate-card-content {
+    min-height: 94px;
+    grid-template-columns: 34px minmax(0, 1fr) 13px;
+    gap: 7px;
+    padding: 10px 8px;
+  }
+
+  .certificate-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+  }
+
+  .certificate-icon ion-icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .certificate-title {
+    font-size: 11px;
+  }
+
+  .certificate-arrow {
+    width: 13px;
+    height: 13px;
+  }
+
+  .status-card,
+  .tax-card {
+    padding: 13px 11px;
+  }
+
+  .status-form {
+    align-items: stretch;
+  }
+
+  .status-form .primary-button {
+    min-width: 74px;
+  }
+
+  .tax-actions {
+    align-items: stretch;
+  }
+
+  .tax-actions .primary-button {
+    flex: 1 1 100%;
+  }
+
+  .arch-photo {
+    height: 112px;
+  }
+
+  .profile-copy {
+    padding: 10px 7px 13px;
+  }
+
+  .profile-copy h3 {
+    font-size: 12px;
+  }
+
+  .profile-copy p {
+    font-size: 10px;
+  }
+
+  .panchayat-leader-card {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .leader-avatar {
+    width: 44px;
+    height: 52px;
+    flex-basis: 44px;
+  }
+
+  .contact-button {
+    --padding-start: 7px;
+    --padding-end: 7px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .certificate-card {
+    transition: none;
+  }
+}

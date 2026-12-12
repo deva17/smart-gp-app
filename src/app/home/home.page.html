@@ -24,6 +24,7 @@
         </div>
       </div>
 
+      @if (!tenantLanding) {
       <nav
         class="site-navigation"
         [class.mobile-open]="menuOpen"
@@ -34,6 +35,7 @@
         <a href="#announcements" (click)="closeMenu()">{{ language.translate('noticesNav') }}</a>
         <a href="#about" (click)="closeMenu()">{{ language.translate('aboutNav') }}</a>
       </nav>
+      }
 
       <div class="top-actions">
         @if (allowTenantSwitch) {
@@ -42,6 +44,7 @@
         </button>
         }
         <app-language-selector></app-language-selector>
+        @if (!tenantLanding) {
         <button
           type="button"
           class="menu-toggle"
@@ -51,6 +54,7 @@
         >
           <span aria-hidden="true">{{ menuOpen ? '×' : '☰' }}</span>
         </button>
+        }
       </div>
     </div>
   </header>
@@ -66,8 +70,44 @@
       [district]="language.localize(config.district)"
       [state]="language.localize(config.state)"
     ></app-tenant-banner-carousel>
+    } @if (config.statistics.enabled) {
+    <section
+      #statisticsSection
+      id="graminfo"
+      class="village-statistics"
+      [class.is-visible]="statisticsVisible()"
+      aria-labelledby="village-statistics-title"
+    >
+      <header class="village-statistics-heading">
+        <h2 id="village-statistics-title">{{ language.localize(config.statistics.title) }}</h2>
+        @if (config.statistics.source) {
+        <p>{{ language.translate('statisticsDataSource') }}: {{ config.statistics.source }}</p>
+        }
+      </header>
+      <div class="village-statistics-grid">
+        @for (card of config.statistics.cards; track card.id) {
+        <article class="village-statistic-card">
+          @if (card.imageUrl.trim()) {
+          <img
+            class="village-statistic-image"
+            [src]="card.imageUrl"
+            [alt]="language.localize(card.label)"
+            loading="lazy"
+          />
+          } @else {
+          <span class="village-statistic-icon">
+            <ion-icon [name]="card.icon" aria-hidden="true"></ion-icon>
+          </span>
+          }
+          <span class="village-statistic-label">{{ language.localize(card.label) }}</span>
+          <strong class="village-statistic-value">{{ statisticDisplayValue(card) }}</strong>
+        </article>
+        }
+      </div>
+    </section>
     }
-
+    <app-citizen-portal-sections [content]="config.citizenPortal"></app-citizen-portal-sections>
+    @if (!tenantLanding) {
     <div class="dashboard-content">
       <section id="about" class="welcome-banner">
         <div>
@@ -116,8 +156,10 @@
       </section>
       } }
     </div>
+    }
   </main>
 
+  @if (!tenantLanding) {
   <nav class="bottom-nav" [attr.aria-label]="language.translate('home')">
     <button type="button" class="active">
       <ion-icon name="grid-outline"></ion-icon><span>{{ language.translate('home') }}</span>
@@ -132,5 +174,5 @@
       <ion-icon name="person-circle-outline"></ion-icon><span>{{ language.translate('profile') }}</span>
     </button>
   </nav>
-  }
+  } }
 </ion-content>

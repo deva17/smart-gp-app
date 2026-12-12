@@ -118,6 +118,13 @@ export class AdminPage implements OnInit {
     }
   }
 
+  parseDocumentList(value: string): string[] {
+    return value
+      .split(/\r?\n/)
+      .map((document) => document.trim())
+      .filter(Boolean);
+  }
+
   save(): void {
     if (!this.config) {
       return;

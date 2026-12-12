@@ -91,6 +91,91 @@
   margin-bottom: 18px;
 }
 
+.statistics-editor-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.statistics-editor-heading ion-toggle {
+  flex: 0 0 auto;
+  --track-background-checked: #2563eb;
+}
+
+.statistics-settings {
+  margin-bottom: 18px;
+}
+
+.statistics-card-list {
+  display: grid;
+  gap: 12px;
+}
+
+.statistics-card-editor {
+  padding: 16px;
+  border: 1px solid #e5eaf1;
+  border-radius: 14px;
+  background: #fbfdff;
+}
+
+.statistics-card-editor h3 {
+  margin: 0 0 12px;
+  color: #172554;
+  font-size: 15px;
+}
+
+.statistics-image-preview {
+  grid-column: 1 / -1;
+  width: min(100%, 220px);
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.citizen-portal-editor > h2 {
+  margin: 0;
+  color: #172554;
+  font-size: 20px;
+}
+
+.portal-editor-description {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.portal-editor-group {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #e5eaf1;
+}
+
+.portal-editor-group > h3 {
+  margin: 0 0 12px;
+  color: #172554;
+  font-size: 16px;
+}
+
+.portal-editor-list {
+  display: grid;
+  gap: 12px;
+}
+
+.portal-editor-item {
+  padding: 14px;
+  border: 1px solid #e5eaf1;
+  border-radius: 14px;
+  background: #fbfdff;
+}
+
+.portal-editor-item h4 {
+  margin: 0 0 12px;
+  color: #334155;
+  font-size: 14px;
+}
+
 .banner-editor-heading ion-toggle {
   flex: 0 0 auto;
   --track-background-checked: #2563eb;
@@ -298,6 +383,10 @@
   }
 
   .banner-editor-heading {
+    flex-direction: column;
+  }
+
+  .statistics-editor-heading {
     flex-direction: column;
   }
 
