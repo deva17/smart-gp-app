@@ -92,6 +92,32 @@ export class AdminPage implements OnInit {
     this.config.sections.splice(targetIndex, 0, section);
   }
 
+  addBannerSlide(): void {
+    if (!this.config) {
+      return;
+    }
+
+    const sharedSlide = this.config.banner.slides[0];
+    const emptyText = { mr: '', hi: '', en: '' };
+    this.config.banner.slides.push({
+      imageUrl: '',
+      title: sharedSlide ? { ...sharedSlide.title } : { ...emptyText },
+      message: sharedSlide ? { ...sharedSlide.message } : { ...emptyText },
+    });
+  }
+
+  removeBannerSlide(index: number): void {
+    if (!this.config || this.config.banner.slides.length <= 1) {
+      return;
+    }
+
+    const [removedSlide] = this.config.banner.slides.splice(index, 1);
+    if (index === 0 && removedSlide && this.config.banner.slides[0]) {
+      this.config.banner.slides[0].title = { ...removedSlide.title };
+      this.config.banner.slides[0].message = { ...removedSlide.message };
+    }
+  }
+
   save(): void {
     if (!this.config) {
       return;
@@ -113,5 +139,9 @@ export class AdminPage implements OnInit {
 
   trackSection(_index: number, section: DashboardSection): string {
     return section.id;
+  }
+
+  trackBannerSlide(index: number): number {
+    return index;
   }
 }

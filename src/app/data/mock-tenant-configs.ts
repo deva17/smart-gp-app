@@ -15,6 +15,46 @@ export const MOCK_TENANT_CONFIGS: TenantSiteConfig[] = [
       'गाँव की सेवाएँ और ताज़ा अपडेट एक ही जगह देखें।',
       'Access your village services and updates in one place.',
     ),
+    banner: {
+      enabled: true,
+      slides: [
+        {
+          imageUrl: '',
+          title: localized(
+            'आपल्या गावाच्या प्रगतीसाठी एकत्र',
+            'अपने गाँव की प्रगति के लिए साथ आएँ',
+            'Building a better village together',
+          ),
+          message: localized(
+            'ग्रामपंचायतीच्या सेवा, उपक्रम आणि ताज्या बातम्या येथे पाहा.',
+            'ग्राम पंचायत की सेवाएँ, पहल और ताज़ा खबरें यहाँ देखें।',
+            'Explore Panchayat services, community initiatives and the latest updates.',
+          ),
+        },
+        {
+          imageUrl: '',
+          title: localized('ग्रामसभेत सहभागी व्हा', 'ग्राम सभा में भाग लें', 'Be part of the Gram Sabha'),
+          message: localized(
+            'आपला सहभाग गावाच्या विकासाला नवी दिशा देतो.',
+            'आपकी भागीदारी गाँव के विकास को नई दिशा देती है।',
+            'Your participation helps shape the future of our village.',
+          ),
+        },
+        {
+          imageUrl: '',
+          title: localized(
+            'ग्रामपंचायतीच्या सेवा आता ऑनलाइन',
+            'ग्राम पंचायत की सेवाएँ अब ऑनलाइन',
+            'Panchayat services, now online',
+          ),
+          message: localized(
+            'महत्त्वाची माहिती आणि सेवा आपल्या मोबाईलवर मिळवा.',
+            'ज़रूरी जानकारी और सेवाएँ अपने मोबाइल पर पाएँ।',
+            'Find essential information and services right from your phone.',
+          ),
+        },
+      ],
+    },
     announcement: {
       label: localized('नवीनतम घोषणा', 'ताज़ा घोषणा', 'Latest Announcement'),
       title: localized(
@@ -141,6 +181,33 @@ export const MOCK_TENANT_CONFIGS: TenantSiteConfig[] = [
       'स्थानीय सेवाएँ, सूचनाएँ और सामुदायिक अपडेट जानें।',
       'Find local services, notices and community updates.',
     ),
+    banner: {
+      enabled: true,
+      slides: [
+        {
+          imageUrl: '',
+          title: localized(
+            'एकत्रितपणे घडवूया समृद्ध गाव',
+            'मिलकर बनाएँ एक खुशहाल गाँव',
+            'Together, let us shape a thriving village',
+          ),
+          message: localized(
+            'गावाच्या विकासासाठी आवश्यक माहिती आणि सेवा एका ठिकाणी.',
+            'गाँव के विकास की जानकारी और सेवाएँ एक ही जगह।',
+            'Find the information and services that support our village.',
+          ),
+        },
+        {
+          imageUrl: '',
+          title: localized('ग्रामसभेत सहभागी व्हा', 'ग्राम सभा में भाग लें', 'Be part of the Gram Sabha'),
+          message: localized(
+            'आपले प्रश्न मांडा आणि गावाच्या प्रगतीत योगदान द्या.',
+            'अपने सुझाव दें और गाँव की प्रगति में योगदान करें।',
+            'Share your views and help move the village forward.',
+          ),
+        },
+      ],
+    },
     announcement: {
       label: localized('गावाची सूचना', 'गाँव की सूचना', 'Village Update'),
       title: localized(

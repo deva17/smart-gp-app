@@ -99,6 +99,77 @@
     </section>
 
     <section class="editor-card">
+      <div class="banner-editor-heading">
+        <app-section-heading
+          [eyebrow]="language.translate('pageLayout')"
+          [title]="language.translate('homepageBanner')"
+          [description]="language.translate('homepageBannerDescription')"
+        ></app-section-heading>
+        <ion-toggle
+          [attr.aria-label]="language.translate('showBanner')"
+          labelPlacement="start"
+          [(ngModel)]="config.banner.enabled"
+        ></ion-toggle>
+      </div>
+
+      @if (config.banner.slides[0]; as bannerCopy) {
+      <div class="banner-copy-editor">
+        <h3>{{ language.translate('bannerCopyHeading') }}</h3>
+        <p>{{ language.translate('bannerCopyDescription') }}</p>
+        <div class="form-grid">
+          <ion-input
+            [label]="language.translate('bannerCopyTitle')"
+            labelPlacement="stacked"
+            [ngModel]="language.localize(bannerCopy.title)"
+            (ngModelChange)="bannerCopy.title[language.currentLanguage()] = $event"
+          ></ion-input>
+          <ion-textarea
+            [label]="language.translate('bannerCopyMessage')"
+            labelPlacement="stacked"
+            autoGrow="true"
+            [ngModel]="language.localize(bannerCopy.message)"
+            (ngModelChange)="bannerCopy.message[language.currentLanguage()] = $event"
+          ></ion-textarea>
+        </div>
+      </div>
+      }
+
+      <div class="banner-slide-list">
+        @for (slide of config.banner.slides; track trackBannerSlide($index); let index = $index) {
+        <article class="banner-slide-editor">
+          <div class="banner-slide-editor-heading">
+            <h3>{{ language.translate('bannerSlideNumber', { number: (index + 1).toString(), }) }}</h3>
+            <button
+              type="button"
+              class="remove-slide-button"
+              [attr.aria-label]="
+                language.translate('removeBannerSlide', {
+                  number: (index + 1).toString(),
+                })
+              "
+              [disabled]="config.banner.slides.length <= 1"
+              (click)="removeBannerSlide(index)"
+            >
+              ×
+            </button>
+          </div>
+          <div class="form-grid">
+            <ion-input
+              [label]="language.translate('bannerSlideImage')"
+              [helperText]="language.translate('bannerSlideImageHint')"
+              labelPlacement="stacked"
+              [(ngModel)]="slide.imageUrl"
+            ></ion-input>
+          </div>
+        </article>
+        }
+      </div>
+      <button type="button" class="add-slide-button" (click)="addBannerSlide()">
+        + {{ language.translate('addBannerSlide') }}
+      </button>
+    </section>
+
+    <section class="editor-card">
       <app-section-heading
         [eyebrow]="language.translate('pageLayout')"
         [title]="language.translate('dashboardSections')"

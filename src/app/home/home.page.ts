@@ -1,10 +1,9 @@
 import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import type { OnInit } from '@angular/core';
-import { IonContent, IonIcon, IonBadge, IonHeader, IonToolbar, IonTitle, IonSpinner } from '@ionic/angular';
+import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   personCircleOutline,
-  notificationsOutline,
   megaphoneOutline,
   homeOutline,
   documentTextOutline,
@@ -31,6 +30,7 @@ import {
   LanguageSelectorComponent,
   SectionHeadingComponent,
   SummaryCardComponent,
+  TenantBannerCarouselComponent,
 } from '../shared';
 
 @Component({
@@ -41,15 +41,12 @@ import {
   imports: [
     IonContent,
     IonIcon,
-    IonBadge,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
     IonSpinner,
     DashboardItemCardComponent,
     LanguageSelectorComponent,
     SectionHeadingComponent,
     SummaryCardComponent,
+    TenantBannerCarouselComponent,
   ],
 })
 export class CitizenDashboardPage implements OnInit {
@@ -63,11 +60,11 @@ export class CitizenDashboardPage implements OnInit {
   config: TenantSiteConfig | null = null;
   loading = true;
   loadError = false;
+  menuOpen = false;
 
   constructor() {
     addIcons({
       personCircleOutline,
-      notificationsOutline,
       megaphoneOutline,
       homeOutline,
       documentTextOutline,
@@ -85,6 +82,14 @@ export class CitizenDashboardPage implements OnInit {
       pulseOutline,
       timeOutline,
     });
+  }
+
+  toggleMenu(): void {
+    this.menuOpen = !this.menuOpen;
+  }
+
+  closeMenu(): void {
+    this.menuOpen = false;
   }
 
   ngOnInit(): void {

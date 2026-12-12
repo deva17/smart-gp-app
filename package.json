@@ -38,6 +38,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "ionicons": "^8.1.0",
     "rxjs": "~7.8.0",
+    "swiper": "^14.5.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {

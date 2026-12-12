@@ -24,6 +24,17 @@ export interface DashboardSection {
   items: DashboardItem[];
 }
 
+export interface TenantBannerSlide {
+  imageUrl: string;
+  title: LocalizedText;
+  message: LocalizedText;
+}
+
+export interface TenantBanner {
+  enabled: boolean;
+  slides: TenantBannerSlide[];
+}
+
 export interface TenantSiteConfig {
   slug: string;
   name: LocalizedText;
@@ -31,6 +42,7 @@ export interface TenantSiteConfig {
   villageName: LocalizedText;
   welcomeTitle: LocalizedText;
   welcomeMessage: LocalizedText;
+  banner: TenantBanner;
   announcement: {
     label: LocalizedText;
     title: LocalizedText;

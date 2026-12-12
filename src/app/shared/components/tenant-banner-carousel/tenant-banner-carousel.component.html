@@ -1,0 +1,99 @@
+<section
+  class="slide-carousel"
+  role="region"
+  [attr.aria-label]="language.translate('homepageBanner')"
+  [attr.aria-roledescription]="language.translate('carousel')"
+>
+  <div #swiperContainer class="swiper slide-swiper">
+    <div class="swiper-wrapper">
+      @for (slide of slides; track $index) {
+        <article
+          class="swiper-slide"
+          [class.slide-tone-one]="$index % 3 === 0"
+          [class.slide-tone-two]="$index % 3 === 1"
+          [class.slide-tone-three]="$index % 3 === 2"
+          role="group"
+          [attr.aria-roledescription]="language.translate('slide')"
+          [attr.aria-label]="
+            language.translate('slidePosition', {
+              current: ($index + 1).toString(),
+              total: slides.length.toString(),
+            })
+          "
+        >
+          @if (slide.imageUrl) {
+            <img
+              class="slide-image"
+              [src]="slide.imageUrl"
+              alt=""
+              [attr.fetchpriority]="$index === 0 ? 'high' : null"
+            />
+          }
+          <div class="slide-shade"></div>
+        </article>
+      }
+    </div>
+
+    @if (sharedSlide; as bannerCopy) {
+      <div class="slide-copy">
+        @if (villageName) {
+          <p class="slide-kicker"><span></span>{{ villageName }}</p>
+        }
+        <h2>{{ language.localize(bannerCopy.title) }}</h2>
+        <p>{{ language.localize(bannerCopy.message) }}</p>
+        <div class="slide-actions">
+          <a class="slide-action-primary" href="#about"
+            >{{ language.translate('exploreVillage') }} <span aria-hidden="true">→</span></a
+          >
+          <a class="slide-action-secondary" href="#dashboard-services">{{ language.translate('viewServices') }}</a>
+        </div>
+      </div>
+    }
+
+    @if (slides.length > 1) {
+      <button
+        #previousButton
+        type="button"
+        class="slide-arrow slide-previous"
+        [attr.aria-label]="language.translate('previousSlide')"
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+      <button
+        #nextButton
+        type="button"
+        class="slide-arrow slide-next"
+        [attr.aria-label]="language.translate('nextSlide')"
+      >
+        <span aria-hidden="true">›</span>
+      </button>
+
+      <div class="slide-controls">
+        <button
+          type="button"
+          class="slide-play-toggle"
+          [attr.aria-label]="language.translate(autoPlayEnabled() ? 'pauseSlides' : 'resumeSlides')"
+          (click)="toggleAutoPlay()"
+        >
+          <span aria-hidden="true">{{ autoPlayEnabled() ? 'Ⅱ' : '▶' }}</span>
+        </button>
+        <div class="slide-indicators" [attr.aria-label]="language.translate('slideNavigation')">
+          @for (slide of slides; track $index) {
+            <button
+              type="button"
+              class="slide-indicator"
+              [class.active]="currentIndex() === $index"
+              [attr.aria-label]="
+                language.translate('goToSlide', {
+                  number: ($index + 1).toString(),
+                })
+              "
+              [attr.aria-current]="currentIndex() === $index ? 'true' : null"
+              (click)="selectSlide($index)"
+            ></button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>

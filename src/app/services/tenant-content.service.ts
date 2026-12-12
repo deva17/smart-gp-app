@@ -15,6 +15,14 @@ function cloneConfig(config: TenantSiteConfig): TenantSiteConfig {
     villageName: { ...config.villageName },
     welcomeTitle: { ...config.welcomeTitle },
     welcomeMessage: { ...config.welcomeMessage },
+    banner: {
+      ...config.banner,
+      slides: config.banner.slides.map((slide) => ({
+        ...slide,
+        title: { ...slide.title },
+        message: { ...slide.message },
+      })),
+    },
     announcement: {
       label: { ...config.announcement.label },
       title: { ...config.announcement.title },

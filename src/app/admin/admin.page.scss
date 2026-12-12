@@ -83,6 +83,92 @@
   grid-column: 1 / -1;
 }
 
+.banner-editor-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.banner-editor-heading ion-toggle {
+  flex: 0 0 auto;
+  --track-background-checked: #2563eb;
+}
+
+.banner-slide-list {
+  display: grid;
+  gap: 12px;
+}
+
+.banner-copy-editor {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  background: #f8fbff;
+}
+
+.banner-copy-editor h3 {
+  margin: 0 0 4px;
+  color: #172554;
+  font-size: 15px;
+}
+
+.banner-copy-editor p {
+  margin: 0 0 14px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.banner-slide-editor {
+  padding: 16px;
+  border: 1px solid #e5eaf1;
+  border-radius: 14px;
+  background: #fbfdff;
+}
+
+.banner-slide-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.banner-slide-editor-heading h3 {
+  margin: 0;
+  color: #172554;
+  font-size: 15px;
+}
+
+.remove-slide-button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fff;
+  color: #b91c1c;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.remove-slide-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.add-slide-button {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .announcement-fields {
   display: grid;
   grid-template-columns: 1fr 2fr;
@@ -209,6 +295,10 @@
   .announcement-fields,
   .item-fields {
     grid-template-columns: 1fr;
+  }
+
+  .banner-editor-heading {
+    flex-direction: column;
   }
 
   .form-grid ion-textarea,

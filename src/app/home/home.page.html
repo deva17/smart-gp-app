@@ -1,12 +1,3 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>{{ config ? language.localize(config.name) : language.translate('panchayat') }}</ion-title>
-    @if (allowTenantSwitch) {
-    <app-language-selector slot="end"></app-language-selector>
-    }
-  </ion-toolbar>
-</ion-header>
-
 <ion-content [fullscreen]="true" class="dashboard-page">
   @if (loading) {
   <div class="page-state" role="status">
@@ -33,73 +24,94 @@
         </div>
       </div>
 
+      <nav
+        class="site-navigation"
+        [class.mobile-open]="menuOpen"
+        [attr.aria-label]="language.translate('siteNavigation')"
+      >
+        <a href="#site-home" (click)="closeMenu()">{{ language.translate('home') }}</a>
+        <a href="#dashboard-services" (click)="closeMenu()">{{ language.translate('servicesNav') }}</a>
+        <a href="#announcements" (click)="closeMenu()">{{ language.translate('noticesNav') }}</a>
+        <a href="#about" (click)="closeMenu()">{{ language.translate('aboutNav') }}</a>
+      </nav>
+
       <div class="top-actions">
         @if (allowTenantSwitch) {
         <button type="button" class="switch-panchayat" (click)="tenantSwitch.emit()">
           {{ language.translate('changePanchayat') }}
         </button>
-        } @if (!allowTenantSwitch) {
-        <app-language-selector></app-language-selector>
-        <button type="button" class="icon-button" [attr.aria-label]="language.translate('notifications')">
-          <ion-icon name="notifications-outline"></ion-icon>
-          <ion-badge>3</ion-badge>
-        </button>
-        <button type="button" class="profile-button">
-          <ion-icon name="person-circle-outline"></ion-icon>
-          <span>{{ language.translate('citizen') }}</span>
-        </button>
         }
+        <app-language-selector></app-language-selector>
+        <button
+          type="button"
+          class="menu-toggle"
+          [attr.aria-label]="language.translate(menuOpen ? 'closeMenu' : 'openMenu')"
+          [attr.aria-expanded]="menuOpen"
+          (click)="toggleMenu()"
+        >
+          <span aria-hidden="true">{{ menuOpen ? '×' : '☰' }}</span>
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="dashboard-shell">
-    <section class="welcome-banner">
-      <div>
-        <p class="eyebrow">{{ language.translate('goodMorning') }}</p>
-        <h1>{{ language.localize(config.welcomeTitle) }}</h1>
-        <p>{{ language.localize(config.welcomeMessage) }}</p>
-      </div>
-      <div class="village-chip">
-        <ion-icon name="location-outline"></ion-icon>
-        <span>{{ language.localize(config.villageName) }}</span>
-      </div>
-    </section>
+  <main class="dashboard-shell" [class.banner-hidden]="!config.banner.enabled">
+    @if (config.banner.enabled) {
+    <app-tenant-banner-carousel
+      id="site-home"
+      [slides]="config.banner.slides"
+      [villageName]="language.localize(config.villageName)"
+    ></app-tenant-banner-carousel>
+    }
 
-    <section class="notice-card">
-      <div class="notice-icon"><ion-icon name="megaphone-outline"></ion-icon></div>
-      <div class="notice-copy">
-        <span>{{ language.localize(config.announcement.label) }}</span>
-        <strong>{{ language.localize(config.announcement.title) }}</strong>
-      </div>
-      <button type="button" [attr.aria-label]="language.translate('viewAnnouncement')">
-        <ion-icon name="arrow-forward-outline"></ion-icon>
-      </button>
-    </section>
+    <div class="dashboard-content">
+      <section id="about" class="welcome-banner">
+        <div>
+          <p class="eyebrow">{{ language.translate('goodMorning') }}</p>
+          <h1>{{ language.localize(config.welcomeTitle) }}</h1>
+          <p>{{ language.localize(config.welcomeMessage) }}</p>
+        </div>
+        <div class="village-chip">
+          <ion-icon name="location-outline"></ion-icon>
+          <span>{{ language.localize(config.villageName) }}</span>
+        </div>
+      </section>
 
-    <section class="summary-grid" [attr.aria-label]="language.translate('dashboardSummary')">
-      @for (card of config.summaryCards; track $index) {
-      <app-summary-card [card]="card"></app-summary-card>
-      }
-    </section>
+      <section id="announcements" class="notice-card">
+        <div class="notice-icon"><ion-icon name="megaphone-outline"></ion-icon></div>
+        <div class="notice-copy">
+          <span>{{ language.localize(config.announcement.label) }}</span>
+          <strong>{{ language.localize(config.announcement.title) }}</strong>
+        </div>
+        <button type="button" [attr.aria-label]="language.translate('viewAnnouncement')">
+          <ion-icon name="arrow-forward-outline"></ion-icon>
+        </button>
+      </section>
 
-    @for (section of config.sections; track section.id) { @if (section.enabled) {
-    <section class="dashboard-section">
-      <app-section-heading
-        [eyebrow]="language.localize(section.eyebrow)"
-        [title]="language.localize(section.title)"
-      ></app-section-heading>
-
-      <div [class]="section.type === 'services' ? 'service-grid' : 'quick-grid'">
-        @for (item of section.items; track $index) {
-        <app-dashboard-item-card
-          [item]="item"
-          [variant]="section.type === 'services' ? 'service' : 'quick-action'"
-        ></app-dashboard-item-card>
+      <section class="summary-grid" [attr.aria-label]="language.translate('dashboardSummary')">
+        @for (card of config.summaryCards; track $index) {
+        <app-summary-card [card]="card"></app-summary-card>
         }
-      </div>
-    </section>
-    } }
+      </section>
+
+      @for (section of config.sections; track section.id) { @if (section.enabled) {
+      <section class="dashboard-section" [id]="section.type === 'services' ? 'dashboard-services' : section.id">
+        <app-section-heading
+          [eyebrow]="language.localize(section.eyebrow)"
+          [title]="language.localize(section.title)"
+        ></app-section-heading>
+
+        <div [class]="section.type === 'services' ? 'service-grid' : 'quick-grid'">
+          @for (item of section.items; track $index) {
+          <app-dashboard-item-card
+            [item]="item"
+            [variant]="section.type === 'services' ? 'service' : 'quick-action'"
+          ></app-dashboard-item-card>
+          }
+        </div>
+      </section>
+      } }
+    </div>
   </main>
 
   <nav class="bottom-nav" [attr.aria-label]="language.translate('home')">

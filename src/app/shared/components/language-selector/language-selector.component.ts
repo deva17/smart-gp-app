@@ -47,6 +47,13 @@ import { LanguageService } from '../../../services/language.service';
       pointer-events: none;
     }
 
+    @media (max-width: 480px) {
+      .language-select {
+        min-width: 72px;
+        font-size: 11px;
+      }
+    }
+
     .language-error {
       max-width: 180px;
       color: #b91c1c;
