@@ -16,11 +16,12 @@
       </header>
 
       <form class="login-form" (submit)="onSubmit($event)">
-        <app-mobile-input
-          [label]="language.translate('mobileNumber')"
-          [placeholder]="language.translate('enterMobileNumber')"
-          [(value)]="mobileNumber"
-        ></app-mobile-input>
+        <app-input
+          label="Email"
+          placeholder="operator@smartgpo.in"
+          type="email"
+          [(value)]="email"
+        ></app-input>
 
         <app-password-input
           [label]="language.translate('password')"
@@ -29,9 +30,13 @@
           [(value)]="password"
         ></app-password-input>
 
+        @if (errorMessage()) {
+        <p class="login-error" role="alert">{{ errorMessage() }}</p>
+        }
+
         <button class="forgot-password" type="button">{{ language.translate('forgotPassword') }}</button>
 
-        <app-button type="submit" expand="block">{{ language.translate('login') }}</app-button>
+        <app-button type="submit" expand="block" [loading]="loading()">{{ language.translate('login') }}</app-button>
       </form>
 
       <p class="support-text">
