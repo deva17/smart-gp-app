@@ -6,7 +6,7 @@ import { shieldCheckmarkOutline } from 'ionicons/icons';
 import { AuthService } from '../services/auth.service';
 import { LanguageService } from '../services/language.service';
 import { AppButtonComponent } from '../shared/components/app-button/app-button.component';
-import { AppMobileInputComponent } from '../shared/components/app-mobile-input/app-mobile-input.component';
+import { AppInputComponent } from '../shared/components/app-input/app-input.component';
 import { AppPasswordInputComponent } from '../shared/components/app-password-input/app-password-input.component';
 import { LanguageSelectorComponent } from '../shared/components/language-selector/language-selector.component';
 
@@ -17,7 +17,7 @@ import { LanguageSelectorComponent } from '../shared/components/language-selecto
     IonContent,
     IonIcon,
     LanguageSelectorComponent,
-    AppMobileInputComponent,
+    AppInputComponent,
     AppPasswordInputComponent,
     AppButtonComponent,
   ],
@@ -28,7 +28,7 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   readonly language = inject(LanguageService);
 
-  mobileNumber = '';
+  email = '';
   password = '';
   readonly loading = signal(false);
   readonly errorMessage = signal('');
@@ -39,15 +39,16 @@ export class LoginPage {
 
   async onSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (!/^\d{10}$/.test(this.mobileNumber.trim()) || !this.password) {
-      this.errorMessage.set('Please enter a valid 10-digit mobile number and password.');
+    const email = this.email.trim();
+    if (!email || !email.includes('@') || !this.password) {
+      this.errorMessage.set('Please enter a valid email address and password.');
       return;
     }
 
     this.loading.set(true);
     this.errorMessage.set('');
     try {
-      await this.auth.signInWithPhone(`+91${this.mobileNumber.trim()}`, this.password);
+      await this.auth.signIn(email, this.password);
     } catch (err) {
       this.errorMessage.set(err instanceof Error ? err.message : 'Invalid login credentials.');
     } finally {
