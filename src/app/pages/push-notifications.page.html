@@ -1,0 +1,115 @@
+<ion-content class="page-content">
+  <main class="notifications-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">नागरिक संवाद</p>
+        <h1>पुश नोटिफिकेशन</h1>
+        <p>निवडलेल्या ग्रामपंचायतीसाठी सूचना पाठवा आणि स्वयंचलित alerts नियंत्रित करा.</p>
+      </div>
+      <span class="scope-chip">{{ scope()?.gram_panchayat_id || 'ग्रामपंचायत scope नाही' }}</span>
+    </header>
+
+    <div class="content-grid">
+      <section class="panel compose-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">नवीन संदेश</p>
+            <h2>नागरिकांना सूचना पाठवा</h2>
+          </div>
+          <ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>
+        </div>
+        <form class="compose-form" (ngSubmit)="sendNotification($event)">
+          <label class="field">
+            <span>शीर्षक</span>
+            <input [ngModel]="title()" (ngModelChange)="title.set($event)" name="title" maxlength="120" required />
+          </label>
+          <label class="field">
+            <span>संदेश</span>
+            <textarea
+              rows="6"
+              [ngModel]="message()"
+              (ngModelChange)="message.set($event)"
+              name="message"
+              maxlength="2000"
+              required
+            ></textarea>
+          </label>
+          <p class="form-note">
+            ही सूचना केवळ निवडलेल्या Gram Panchayat scope साठी backend notification service कडे पाठवली जाईल.
+          </p>
+          <ion-button type="submit" [disabled]="isSending() || !scope()">
+            <ion-icon slot="start" name="send-outline"></ion-icon>
+            {{ isSending() ? 'पाठवत आहे…' : 'सूचना पाठवा' }}
+          </ion-button>
+        </form>
+      </section>
+
+      <section class="panel preference-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">स्वयंचलित सूचना</p>
+            <h2>Alerts सेटिंग्ज</h2>
+          </div>
+          <ion-icon name="settings-outline" aria-hidden="true"></ion-icon>
+        </div>
+        <div class="preference-row">
+          <span><strong>वेळापत्रक व बैठक स्मरणपत्र</strong><small>ग्रामसभा व नियोजित बैठकीपूर्वी</small></span>
+          <ion-toggle
+            [checked]="preferences().meetingReminders"
+            (ionChange)="updatePreference('meetingReminders', $event.detail.checked)"
+            aria-label="वेळापत्रक व बैठक स्मरणपत्र"
+          ></ion-toggle>
+        </div>
+        <div class="preference-row">
+          <span><strong>कर वसुली व पावती सूचना</strong><small>कर भरणा व पावती स्थिती</small></span>
+          <ion-toggle
+            [checked]="preferences().taxReceipts"
+            (ionChange)="updatePreference('taxReceipts', $event.detail.checked)"
+            aria-label="कर वसुली व पावती सूचना"
+          ></ion-toggle>
+        </div>
+        <div class="preference-row">
+          <span><strong>सिंक व अहवाल स्थिती</strong><small>स्थानिक sync आणि अहवाल अपडेट</small></span>
+          <ion-toggle
+            [checked]="preferences().syncReports"
+            (ionChange)="updatePreference('syncReports', $event.detail.checked)"
+            aria-label="सिंक व अहवाल स्थिती"
+          ></ion-toggle>
+        </div>
+        <ion-button fill="outline" (click)="savePreferences()" [disabled]="isSavingPreferences() || !scope()">
+          {{ isSavingPreferences() ? 'जतन होत आहे…' : 'Alert सेटिंग्ज जतन करा' }}
+        </ion-button>
+        <p class="form-note">सर्व्हरवरील स्वयंचलित alerts लागू होण्यासाठी Supabase Edge Function आवश्यक आहे.</p>
+      </section>
+    </div>
+
+    <section class="panel history-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">पाठवलेले संदेश</p>
+          <h2>सूचना इतिहास</h2>
+        </div>
+        <span class="record-count">{{ history().length }}</span>
+      </div>
+      <div class="history-list">
+        @for (record of history(); track record.client_tx_id) {
+        <article class="history-item">
+          <div class="history-icon"><ion-icon name="send-outline" aria-hidden="true"></ion-icon></div>
+          <div class="history-copy">
+            <strong>{{ record.data.title }}</strong>
+            <p>{{ record.data.message }}</p>
+            <small>{{ formatDate(record.data.sentAt) }}</small>
+          </div>
+          <span class="sent-badge">पाठवले</span>
+        </article>
+        } @empty {
+        <div class="empty-state">अजून सूचना पाठवलेल्या नाहीत.</div>
+        }
+      </div>
+    </section>
+
+    @if (statusMessage()) {
+    <p class="status-message" role="status">{{ statusMessage() }}</p>
+    }
+  </main>
+</ion-content>

@@ -1,0 +1,74 @@
+<ion-content class="page-content">
+  <main class="resolution-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">स्मार्ट प्रशासकीय साधन</p>
+        <h1>AI ठराव तयार करा</h1>
+        <p>अर्जाचा मजकूर किंवा फोटो/PDF वापरून संपादनयोग्य मराठी ठरावाचा मसुदा तयार करा.</p>
+      </div>
+    </header>
+
+    <section class="panel request-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">सभेचा संदर्भ</p>
+          <h2>ठरावासाठी माहिती</h2>
+        </div>
+        <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>सभेचा प्रकार</span>
+          <select [ngModel]="meetingType()" (ngModelChange)="meetingType.set($event)" name="meetingType">
+            <option value="मासिक सभा">मासिक सभा</option>
+            <option value="ग्रामसभा">ग्रामसभा</option>
+            <option value="विशेष सभा">विशेष सभा</option>
+          </select>
+        </label>
+        <label class="field"><span>सभेची तारीख</span><input type="date" [ngModel]="meetingDate()" (ngModelChange)="meetingDate.set($event)" name="meetingDate" /></label>
+        <label class="field"><span>ठराव क्रमांक (ऐच्छिक)</span><input [ngModel]="resolutionNumber()" (ngModelChange)="resolutionNumber.set($event)" name="resolutionNumber" /></label>
+        <label class="field file-field">
+          <span>अर्जाचा फोटो / PDF (OCR)</span>
+          <input type="file" accept="image/*,application/pdf" (change)="selectAttachment($event)" />
+          <small>{{ attachmentName() || 'फाईल निवडलेली नाही · कमाल ८ MB' }}</small>
+        </label>
+        <label class="field field-wide">
+          <span>अर्ज / विषयाचा मजकूर</span>
+          <textarea rows="5" [ngModel]="applicationText()" (ngModelChange)="applicationText.set($event)" name="applicationText" placeholder="अर्जातील मजकूर किंवा ठरावाचा विषय लिहा…"></textarea>
+        </label>
+      </div>
+      <div class="action-row">
+        <ion-button (click)="generateDraft()" [disabled]="isGenerating() || !canGenerate()">
+          <ion-icon slot="start" name="sparkles-outline"></ion-icon>
+          {{ isGenerating() ? 'मसुदा तयार होत आहे…' : 'मराठी मसुदा तयार करा' }}
+        </ion-button>
+        <span class="secure-note">AI/OCR साठी Supabase Edge Function आवश्यक; ऑफलाइन स्थितीत नमुना उपलब्ध.</span>
+      </div>
+    </section>
+
+    <section class="panel draft-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">संपादनयोग्य मसुदा</p>
+          <h2>सूचना / चर्चा / ठराव</h2>
+        </div>
+        <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+      </div>
+      <textarea class="draft-editor" rows="16" [ngModel]="draft()" (ngModelChange)="draft.set($event)" name="draft" placeholder="मसुदा येथे दिसेल. तयार झाल्यानंतर तपासा आणि आवश्यक ते बदल करा."></textarea>
+      <div class="draft-actions">
+        <ion-button fill="outline" (click)="downloadPdf()" [disabled]="!draft().trim()">
+          <ion-icon slot="start" name="download-outline"></ion-icon> PDF
+        </ion-button>
+        <ion-button fill="outline" (click)="downloadWord()" [disabled]="!draft().trim()">
+          <ion-icon slot="start" name="download-outline"></ion-icon> Word (.docx)
+        </ion-button>
+        <ion-button (click)="saveDraft()" [disabled]="isSaving() || !draft().trim()">
+          {{ isSaving() ? 'जतन होत आहे…' : 'डिव्हाइसवर जतन करा' }}
+        </ion-button>
+      </div>
+      <p class="review-note">अधिकृत वापरापूर्वी अर्जातील तथ्ये, संबंधित नियम आणि सभेची मंजुरी तपासून घ्या.</p>
+    </section>
+
+    @if (statusMessage()) { <p class="status-message" role="status">{{ statusMessage() }}</p> }
+  </main>
+</ion-content>

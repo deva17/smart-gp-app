@@ -1,0 +1,127 @@
+<ion-content class="page-content">
+  <main class="report-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">मालमत्ता कर विभाग</p>
+        <h1>कर मागणी व वसुली अहवाल</h1>
+        <p>मागणी, वसुली आणि वसुलीची टक्केवारी निवडलेल्या कालावधीपर्यंत पहा.</p>
+      </div>
+      <div class="export-actions">
+        <ion-button fill="outline" size="small" (click)="downloadPdf()">
+          <ion-icon slot="start" name="download-outline"></ion-icon> PDF
+        </ion-button>
+        <ion-button fill="outline" size="small" (click)="downloadWord()">
+          <ion-icon slot="start" name="download-outline"></ion-icon> Word (.docx)
+        </ion-button>
+      </div>
+    </header>
+
+    <section class="filter-card">
+      <div class="mode-switch" role="group" aria-label="अहवाल कालावधी">
+        <button type="button" [class.selected]="mode() === 'month'" (click)="mode.set('month')">
+          पूर्ण महिना अखेर
+        </button>
+        <button type="button" [class.selected]="mode() === 'date'" (click)="mode.set('date')">
+          विशिष्ट तारखेपर्यंत (As-on-Date)
+        </button>
+      </div>
+      @if (mode() === 'month') {
+      <label class="field">
+        <span>महिना व वर्ष</span>
+        <input type="month" [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event)" />
+      </label>
+      } @else {
+      <label class="field">
+        <span>अहवाल तारीख</span>
+        <input type="date" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" />
+      </label>
+      }
+      <div class="report-period">
+        <span>अहवाल कालावधी</span>
+        <strong>{{ reportHeading() }}</strong>
+      </div>
+    </section>
+
+    @if (statusMessage()) {
+    <p class="status-message" role="alert">{{ statusMessage() }}</p>
+    }
+
+    <section class="report-card">
+      <div class="table-heading">
+        <div>
+          <p class="eyebrow">ग्रामपंचायत कर वसुली</p>
+          <h2>{{ reportHeading() }}</h2>
+        </div>
+        <span class="record-count">{{ properties().length }} मालमत्ता</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2">कराचा प्रकार</th>
+              <th colspan="3">मागणी</th>
+              <th colspan="3">वसुली</th>
+              <th rowspan="2">वसुली शेकडा (%)</th>
+              <th rowspan="2">शेरा</th>
+            </tr>
+            <tr>
+              <th>मागील</th>
+              <th>चालू</th>
+              <th>एकूण</th>
+              <th>मागील</th>
+              <th>चालू</th>
+              <th>एकूण</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (group of groups(); track group.label) {
+            <tr class="group-row">
+              <th colspan="9">{{ group.label }}</th>
+            </tr>
+            @for (row of group.rows; track row.id) {
+            <tr>
+              <td>{{ row.label }}</td>
+              <td>{{ money(row.demandPrevious) }}</td>
+              <td>{{ money(row.demandCurrent) }}</td>
+              <td>{{ money(rowTotal(row.demandPrevious, row.demandCurrent)) }}</td>
+              <td>{{ money(row.collectionPrevious) }}</td>
+              <td>{{ money(row.collectionCurrent) }}</td>
+              <td>{{ money(rowTotal(row.collectionPrevious, row.collectionCurrent)) }}</td>
+              <td>{{ rowPercent(row) === null ? '—' : rowPercent(row) + '%' }}</td>
+              <td>—</td>
+            </tr>
+            }
+            <tr class="total-row">
+              <th>{{ group.total.label }}</th>
+              <th>{{ money(group.total.demandPrevious) }}</th>
+              <th>{{ money(group.total.demandCurrent) }}</th>
+              <th>{{ money(rowTotal(group.total.demandPrevious, group.total.demandCurrent)) }}</th>
+              <th>{{ money(group.total.collectionPrevious) }}</th>
+              <th>{{ money(group.total.collectionCurrent) }}</th>
+              <th>{{ money(rowTotal(group.total.collectionPrevious, group.total.collectionCurrent)) }}</th>
+              <th>{{ groupPercent(group) === null ? '—' : groupPercent(group) + '%' }}</th>
+              <th>—</th>
+            </tr>
+            }
+            <tr class="grand-total">
+              <th>एकूण</th>
+              <th>{{ money(overall().demandPrevious) }}</th>
+              <th>{{ money(overall().demandCurrent) }}</th>
+              <th>{{ money(overall().demandPrevious + overall().demandCurrent) }}</th>
+              <th>{{ money(overall().collectionPrevious) }}</th>
+              <th>{{ money(overall().collectionCurrent) }}</th>
+              <th>{{ money(overall().collectionPrevious + overall().collectionCurrent) }}</th>
+              <th>{{ overallPercent() === null ? '—' : overallPercent() + '%' }}</th>
+              <th>—</th>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="signatory">
+        <strong>ग्रामपंचायत अधिकारी</strong>
+        <span>ग्रामपंचायत {{ gpName() }}</span>
+      </div>
+      <p class="report-note">करप्रकारनुसार मागणी व वसुलीची नोंद नसल्यास त्या जागी ‘—’ दाखवले आहे.</p>
+    </section>
+  </main>
+</ion-content>

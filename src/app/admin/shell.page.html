@@ -1,0 +1,76 @@
+<ion-split-pane contentId="main-content" when="lg">
+  <ion-menu contentId="main-content" type="overlay" side="start">
+    <ion-content>
+      <aside class="sidebar">
+        <a class="brand" routerLink="/admin/dashboard" aria-label="ग्रामपंचायत व्यवस्थापन डॅशबोर्ड">
+          <span class="brand-mark"><ion-icon name="home-outline" aria-hidden="true"></ion-icon></span>
+          <span>
+            <strong>ग्रामसेतू</strong>
+            <small>प्रशासन पोर्टल</small>
+          </span>
+        </a>
+
+        <div class="nav-caption">मुख्य मेनू</div>
+        <nav class="side-nav" aria-label="प्रशासन मेनू">
+          @for (item of navItems; track item.path) {
+          <a
+            class="nav-link"
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+          >
+            <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
+            <span>{{ item.label }}</span>
+          </a>
+          }
+        </nav>
+
+        <div class="sidebar-footer">
+          <span class="footer-avatar"><ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon></span>
+          <span class="footer-user">
+            <strong>प्रशासक</strong>
+            <small>ग्रामपंचायत खाते</small>
+          </span>
+          <span class="online-dot" aria-label="सत्र सुरू"></span>
+        </div>
+      </aside>
+    </ion-content>
+  </ion-menu>
+
+  <main id="main-content" class="admin-main">
+    <ion-header class="admin-header">
+      <ion-toolbar>
+        <ion-buttons slot="start" class="mobile-menu-button">
+          <ion-menu-button aria-label="मेनू उघडा"></ion-menu-button>
+        </ion-buttons>
+        <ion-title>ग्रामपंचायत व्यवस्थापन</ion-title>
+        <ion-buttons slot="end" class="header-actions">
+          <span class="session-badge"><span></span> सत्र सुरू</span>
+          <ion-button class="sync-button" fill="clear" (click)="syncNow()" aria-label="आता सिंक करा">
+            <ion-icon slot="start" name="download-outline" aria-hidden="true"></ion-icon>
+            <span>आता सिंक करा</span>
+          </ion-button>
+          <span class="header-avatar">प्र</span>
+        </ion-buttons>
+      </ion-toolbar>
+      <div class="sync-status" [class.sync-error]="syncState() === 'error' || !scope()" role="status">
+        <ion-icon
+          [name]="syncState() === 'error' || !scope() ? 'alert-circle-outline' : 'checkmark-circle-outline'"
+          aria-hidden="true"
+        ></ion-icon>
+        {{ notice() || syncDescription() }}
+      </div>
+    </ion-header>
+
+    <ion-router-outlet></ion-router-outlet>
+
+    <ion-tab-bar slot="bottom" class="mobile-tab-bar">
+      @for (item of mobileTabs; track item.path) {
+      <ion-tab-button [routerLink]="item.path" routerLinkActive="tab-active">
+        <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
+        <ion-label>{{ item.label }}</ion-label>
+      </ion-tab-button>
+      }
+    </ion-tab-bar>
+  </main>
+</ion-split-pane>

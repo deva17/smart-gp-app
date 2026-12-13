@@ -1,21 +1,50 @@
 // For information on how to create your own theme, please refer to:
 // https://ionicframework.com/docs/theming/
 
-// Shared app design tokens
+// Shared civic-tech design tokens
 :root {
-  --app-font-family: 'Segoe UI', Arial, sans-serif;
+  --app-font-family: 'Noto Sans Devanagari', sans-serif;
   --app-primary: #2563eb;
-  --app-border-radius: 12px;
+  --app-border-radius: 16px;
+  --app-slate: #0f172a;
+  --app-green: #10b981;
+  --app-rose: #ef4444;
+  --app-amber: #f59e0b;
+  --app-canvas: #f8fafc;
+  --app-border: #e2e8f0;
+  --app-card-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+
+  --ion-font-family: var(--app-font-family);
+  --ion-color-primary: #2563eb;
+  --ion-color-primary-rgb: 37, 99, 235;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #2157cf;
+  --ion-color-primary-tint: #3b73ed;
+  --ion-color-success: #10b981;
+  --ion-color-success-rgb: 16, 185, 129;
+  --ion-color-danger: #ef4444;
+  --ion-color-danger-rgb: 239, 68, 68;
+  --ion-color-warning: #f59e0b;
+  --ion-color-warning-rgb: 245, 158, 11;
+  --ion-background-color: #f8fafc;
+  --ion-text-color: #0f172a;
 }
 
 body,
 button,
 input,
 textarea,
+select,
+table,
 ion-app,
 ion-content,
+ion-toolbar,
 ion-button,
 ion-input,
-ion-item {
+ion-item,
+ion-label,
+ion-select,
+ion-textarea {
   font-family: var(--app-font-family);
 }

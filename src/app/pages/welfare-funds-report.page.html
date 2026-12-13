@@ -1,0 +1,74 @@
+<ion-content class="page-content">
+  <main class="report-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">निधी व्यवस्थापन</p>
+        <h1>५%, १०%, १५% खर्च अहवाल</h1>
+        <p>मागील वर्षाचे उत्पन्न, तरतूद, उपलब्ध निधी व प्रत्यक्ष खर्चाचा आढावा.</p>
+      </div>
+      <div class="export-actions">
+        <ion-button fill="outline" size="small" (click)="downloadPdf()">
+          <ion-icon slot="start" name="download-outline"></ion-icon> PDF
+        </ion-button>
+        <ion-button fill="outline" size="small" (click)="downloadWord()">
+          <ion-icon slot="start" name="download-outline"></ion-icon> Word (.docx)
+        </ion-button>
+      </div>
+    </header>
+
+    <section class="filter-card">
+      <div class="mode-switch" role="group" aria-label="अहवाल कालावधी">
+        <button type="button" [class.selected]="mode() === 'month'" (click)="mode.set('month')">
+          पूर्ण महिना अखेर
+        </button>
+        <button type="button" [class.selected]="mode() === 'date'" (click)="mode.set('date')">
+          विशिष्ट तारखेपर्यंत
+        </button>
+      </div>
+      @if (mode() === 'month') {
+      <label class="field"><span>महिना व वर्ष</span><input type="month" [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event)" /></label>
+      } @else {
+      <label class="field"><span>अहवाल तारीख</span><input type="date" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" /></label>
+      }
+      <div class="period-chip">
+        <span>आर्थिक वर्ष</span>
+        <strong>{{ financialYear() }}</strong>
+        <small>मागील वर्षाचे उत्पन्न: {{ money(previousYearIncome()) }}</small>
+      </div>
+    </section>
+
+    @if (statusMessage()) { <p class="status-message" role="alert">{{ statusMessage() }}</p> }
+
+    <section class="report-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>निधी</th>
+              <th>मागील वर्षाचे उत्पन्न</th>
+              <th>आरंभीची शिल्लक</th>
+              <th>चालू तरतूद</th>
+              <th>एकूण उपलब्ध निधी</th>
+              <th>प्रत्यक्षात झालेला खर्च</th>
+              <th>खर्चाची टक्केवारी (%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+            <tr>
+              <th>{{ row.label }}</th>
+              <td>{{ money(row.previousIncome) }}</td>
+              <td>{{ money(row.openingBalance) }}</td>
+              <td>{{ money(row.provision) }}</td>
+              <td>{{ money(row.totalAvailable) }}</td>
+              <td>{{ money(row.expenditure) }}</td>
+              <td>{{ row.spentPercent === null ? '—' : row.spentPercent + '%' }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="report-note">चालू तरतूद मागील आर्थिक वर्षाच्या एकूण जमा रकमेवर संबंधित टक्केवारीने मोजली आहे. नोंद नसल्यास ‘—’ दाखवले आहे.</p>
+    </section>
+  </main>
+</ion-content>

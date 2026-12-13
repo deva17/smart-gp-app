@@ -1,0 +1,416 @@
+.page-content {
+  --background: #f8fafc;
+}
+.page-shell {
+  width: min(1420px, 100%);
+  margin: 0 auto;
+  padding: 24px 28px 36px;
+}
+.page-heading,
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.page-heading {
+  margin-bottom: 19px;
+}
+.eyebrow {
+  margin: 0 0 5px;
+  color: #2563eb;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+h1 {
+  margin-bottom: 5px;
+  color: #0f172a;
+  font-size: 25px;
+}
+.page-heading p:not(.eyebrow) {
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+}
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.export-actions ion-button,
+.entry-form ion-button {
+  font-size: 10px;
+}
+.card {
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+}
+.filter-card {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  padding: 15px;
+}
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 11px;
+}
+.field textarea {
+  resize: vertical;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+.filter-card .field {
+  width: min(280px, 35%);
+}
+.all-funds-label {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 800;
+}
+.balance-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 13px;
+}
+.balance-card {
+  display: grid;
+  min-height: 100px;
+  align-content: space-between;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+}
+.balance-card > span {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+}
+.balance-card strong {
+  color: #0f172a;
+  font-size: 19px;
+}
+.balance-card small {
+  color: #94a3b8;
+  font-size: 9px;
+}
+.balance-card.income strong {
+  color: #059669;
+}
+.balance-card.expense strong {
+  color: #e11d48;
+}
+.balance-card.closing {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+}
+.text-action {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2563eb;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.opening-form {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 15px;
+}
+.opening-form h2 {
+  margin: 0;
+  font-size: 13px;
+}
+.opening-form p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 10px;
+}
+.opening-form ion-button {
+  font-size: 10px;
+}
+.cashbook-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.75fr) minmax(0, 1.25fr);
+  gap: 14px;
+  margin-top: 14px;
+}
+.entry-card,
+.ledger-card {
+  min-width: 0;
+  padding: 17px;
+}
+.section-title {
+  align-items: center;
+  margin-bottom: 14px;
+}
+.section-title h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 14px;
+}
+.section-title > ion-icon {
+  color: #2563eb;
+  font-size: 20px;
+}
+.type-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+.type-toggle button {
+  min-height: 35px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.type-toggle button.selected {
+  background: #fff;
+  color: #2563eb;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.1);
+}
+.entry-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin-top: 13px;
+}
+.field-wide {
+  grid-column: 1 / -1;
+}
+.file-field input {
+  padding: 8px;
+}
+.file-field small {
+  overflow: hidden;
+  color: #059669;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.entry-actions ion-button {
+  margin: 1px 0 0;
+}
+.cancel-edit {
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.export-actions ion-button,
+.entry-actions ion-button {
+  font-size: 10px;
+}
+.status-message {
+  min-height: 15px;
+  margin: 7px 0 0;
+  color: #b91c1c;
+  font-size: 10px;
+}
+.audit-note {
+  margin: 0;
+  color: #64748b;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.record-count {
+  color: #64748b;
+  font-size: 10px;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10px;
+  white-space: nowrap;
+}
+th {
+  padding: 10px 9px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 9px;
+  text-align: left;
+}
+td {
+  padding: 10px 9px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #334155;
+  vertical-align: middle;
+}
+td strong,
+td small {
+  display: block;
+}
+td small {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 9px;
+}
+.income-cell {
+  color: #059669;
+  font-weight: 700;
+}
+.expense-cell {
+  color: #e11d48;
+  font-weight: 700;
+}
+.reversed-label {
+  color: #b45309 !important;
+}
+.icon-action {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fff;
+  color: #e11d48;
+  cursor: pointer;
+}
+.row-actions {
+  display: flex;
+  gap: 5px;
+}
+.icon-action {
+  border-color: #dbeafe;
+  color: #2563eb;
+}
+.empty-row {
+  padding: 34px 12px;
+  color: #94a3b8;
+  text-align: center;
+}
+@media print {
+  .page-heading,
+  .filter-card,
+  .balance-grid,
+  .opening-form,
+  .entry-card,
+  .export-actions,
+  .icon-action {
+    display: none !important;
+  }
+  .page-shell {
+    width: 100%;
+    padding: 0;
+  }
+  .cashbook-grid {
+    display: block;
+  }
+  .ledger-card {
+    border: 0;
+    box-shadow: none;
+  }
+}
+@media (max-width: 1000px) {
+  .cashbook-grid {
+    grid-template-columns: 1fr;
+  }
+  .opening-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .page-shell {
+    padding: 17px 13px 28px;
+  }
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .export-actions ion-button {
+    margin: 0;
+  }
+  .filter-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .filter-card .field {
+    width: 100%;
+  }
+  .balance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .balance-card {
+    min-height: 90px;
+    padding: 12px;
+  }
+  .balance-card strong {
+    font-size: 16px;
+  }
+  .opening-form {
+    grid-template-columns: 1fr;
+  }
+  .entry-form {
+    grid-template-columns: 1fr;
+  }
+  .field-wide {
+    grid-column: auto;
+  }
+  .entry-actions {
+    grid-column: auto;
+  }
+}

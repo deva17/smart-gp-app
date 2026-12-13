@@ -1,0 +1,197 @@
+<ion-content class="page-content">
+  <main class="namuna-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">मालमत्ता कर विभाग</p>
+        <h1>नमुना ८ कर</h1>
+        <p>मालमत्ता नोंद, मागणी आणि कर भरणा-पावत्या एकाच ठिकाणी.</p>
+      </div>
+      <div class="heading-actions">
+        <a class="report-link" routerLink="/admin/tax-demand-report">कर मागणी व वसुली अहवाल</a>
+        <span class="record-badge"><ion-icon name="receipt-outline"></ion-icon>{{ properties().length }} मालमत्ता</span>
+      </div>
+    </header>
+
+    <div class="content-grid">
+      <section class="panel property-form-panel">
+        <div class="panel-title">
+          <div>
+            <p class="eyebrow">{{ editingId() ? 'नोंद सुधारा' : 'नवीन नोंद' }}</p>
+            <h2>{{ editingId() ? 'मालमत्ता तपशील संपादित करा' : 'मालमत्ता कर नोंदवा' }}</h2>
+          </div>
+          <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>
+        </div>
+        <form class="property-form" (ngSubmit)="saveProperty($event)">
+          <label class="field"
+            ><span>मालमत्ता क्रमांक / घर नंबर</span><input [(ngModel)]="propertyNumber" name="propertyNumber" required
+          /></label>
+          <label class="field"
+            ><span>मालमत्ताधारकाचे नाव</span><input [(ngModel)]="ownerName" name="ownerName" required
+          /></label>
+          <label class="field"
+            ><span>वार्ड क्रमांक</span><input [(ngModel)]="wardNumber" name="wardNumber" required
+          /></label>
+          <label class="field"><span>कर वर्ष</span><input [(ngModel)]="taxYear" name="taxYear" required /></label>
+          <label class="field"
+            ><span>मागील थकबाकी (₹)</span
+            ><input type="number" min="0" step="0.01" [(ngModel)]="previousArrears" name="previousArrears" required
+          /></label>
+          <label class="field"
+            ><span>चालू कर मागणी (₹)</span
+            ><input type="number" min="0" step="0.01" [(ngModel)]="currentDemand" name="currentDemand" required
+          /></label>
+          <fieldset class="category-breakdown">
+            <legend>करप्रकारनुसार मागणी (अहवालासाठी, ऐच्छिक)</legend>
+            @for (category of taxCategories; track category.id) {
+            <div class="category-row">
+              <strong>{{ category.label }}</strong>
+              <label class="field"
+                ><span>मागील (₹)</span
+                ><input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [(ngModel)]="categoryDemand[category.id].previous"
+                  [name]="category.id + '-previous'"
+              /></label>
+              <label class="field"
+                ><span>चालू (₹)</span
+                ><input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [(ngModel)]="categoryDemand[category.id].current"
+                  [name]="category.id + '-current'"
+              /></label>
+            </div>
+            }
+          </fieldset>
+          <div class="form-actions">
+            @if (editingId()) { <button type="button" class="secondary-button" (click)="cancelEdit()">रद्द करा</button> }
+            <ion-button type="submit" [disabled]="isSaving()"
+              >{{ isSaving() ? 'जतन होत आहे…' : editingId() ? 'बदल जतन करा' : 'मालमत्ता जतन करा' }}</ion-button
+            >
+          </div>
+        </form>
+        <p class="status-message" role="status">{{ statusMessage() }}</p>
+      </section>
+
+      <section class="panel property-list-panel">
+        <div class="panel-title">
+          <div>
+            <p class="eyebrow">कर भरणा व पावती नोंद</p>
+            <h2>मालमत्ता नोंदवही</h2>
+          </div>
+          <span class="table-count">{{ properties().length }}</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>मालमत्ता</th>
+                <th>थकबाकी</th>
+                <th>चालू मागणी</th>
+                <th>भरलेले</th>
+                <th>बाकी</th>
+                <th>कृती</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (property of properties(); track trackProperty($index, property)) {
+              <tr>
+                <td>
+                  <strong>{{ property.data.propertyNumber }} · {{ property.data.ownerName }}</strong>
+                  <small>वार्ड {{ property.data.wardNumber }} · {{ property.data.taxYear }}</small>
+                </td>
+                <td>{{ money(outstandingArrears(property)) }}</td>
+                <td>{{ money(outstandingCurrentDemand(property)) }}</td>
+                <td class="paid-value">{{ money(paidTotal(property)) }}</td>
+                <td class="due-value">{{ money(totalOutstanding(property)) }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="edit-button"
+                      (click)="editProperty(property)"
+                      aria-label="मालमत्ता संपादित करा"
+                    >
+                      <ion-icon name="create-outline"></ion-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="collect-button"
+                      [disabled]="totalOutstanding(property) <= 0"
+                      (click)="beginPayment(property)"
+                    >
+                      भरणा
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              } @empty {
+              <tr>
+                <td class="empty-row" colspan="6">या ग्रामपंचायतीत मालमत्ता कर नोंदी उपलब्ध नाहीत.</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    @if (selectedProperty(); as property) {
+    <div class="modal-backdrop" role="presentation">
+      <section class="payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-title">
+        <button type="button" class="close-button" aria-label="बंद करा" (click)="selectedProperty.set(null)">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+        <p class="eyebrow">कर भरणा व पावती</p>
+        <h2 id="payment-title">{{ property.data.propertyNumber }} · {{ property.data.ownerName }}</h2>
+        <p class="outstanding-note">एकूण बाकी: <strong>{{ money(totalOutstanding(property)) }}</strong></p>
+        <div class="payment-toggle">
+          <button type="button" [class.selected]="paymentType() === 'partial'" (click)="selectPaymentType('partial')">
+            अंशतः भरणा
+          </button>
+          <button type="button" [class.selected]="paymentType() === 'full'" (click)="selectPaymentType('full')">
+            पूर्ण भरणा
+          </button>
+        </div>
+        <form (ngSubmit)="savePayment($event)">
+          <label class="field">
+            <span>भरणा रक्कम (₹)</span>
+            <input
+              type="number"
+              min="0.01"
+              [max]="totalOutstanding(property)"
+              step="0.01"
+              [(ngModel)]="paymentAmount"
+              name="paymentAmount"
+              [readonly]="paymentType() === 'full'"
+              required
+            />
+          </label>
+          <label class="field"
+            ><span>पावती क्रमांक (ऐच्छिक)</span><input [(ngModel)]="receiptNumber" name="receiptNumber"
+          /></label>
+          <label class="field">
+            <span>करप्रकार (अहवालासाठी, ऐच्छिक)</span>
+            <select [(ngModel)]="taxCategoryId" name="taxCategory">
+              <option value="">प्रकारनुसार नोंद नाही</option>
+              @for (category of taxCategories; track category.id) {
+              <option [value]="category.id">{{ category.label }}</option>
+              }
+            </select>
+          </label>
+          <p class="allocation-note">भरणा प्रथम मागील थकबाकीतून, नंतर चालू मागणीतून वजा होईल.</p>
+          @if (statusMessage()) {
+          <p class="status-message" role="alert">{{ statusMessage() }}</p>
+          }
+          <ion-button type="submit" expand="block" [disabled]="isSaving()"
+            >{{ isSaving() ? 'नोंद होत आहे…' : 'भरणा नोंदवा' }}</ion-button
+          >
+        </form>
+      </section>
+    </div>
+    }
+  </main>
+</ion-content>

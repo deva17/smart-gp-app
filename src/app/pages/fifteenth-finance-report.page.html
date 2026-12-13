@@ -1,0 +1,91 @@
+<ion-content class="page-content">
+  <main class="report-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">निधी व्यवस्थापन</p>
+        <h1>१५ वा वित्त निधी अहवाल</h1>
+        <p>आर्थिक वर्षनिहाय प्राप्त निधी, खर्च आणि अखेरची शिल्लक.</p>
+      </div>
+      <div class="export-actions">
+        <ion-button fill="outline" size="small" (click)="downloadPdf()">
+          <ion-icon slot="start" name="download-outline"></ion-icon> PDF
+        </ion-button>
+        <ion-button fill="outline" size="small" (click)="downloadWord()">
+          <ion-icon slot="start" name="download-outline"></ion-icon> Word (.docx)
+        </ion-button>
+      </div>
+    </header>
+
+    <form class="entry-card" (ngSubmit)="saveYear($event)">
+      <div class="entry-heading">
+        <div>
+          <p class="eyebrow">वर्षाचा तपशील</p>
+          <h2>निधी व खर्च नोंदवा</h2>
+        </div>
+        <label class="field">
+          <span>आर्थिक वर्ष</span>
+          <select [ngModel]="selectedYear()" (ngModelChange)="selectedYear.set($event)" name="financialYear">
+            @for (year of years; track year) { <option [value]="year">{{ year }}</option> }
+          </select>
+        </label>
+      </div>
+      <div class="entry-grid">
+        <label class="field"><span>बंधित निधी (₹)</span><input type="number" min="0" step="0.01" [(ngModel)]="boundGrant" name="boundGrant" required /></label>
+        <label class="field"><span>अबंधित निधी (₹)</span><input type="number" min="0" step="0.01" [(ngModel)]="unboundGrant" name="unboundGrant" required /></label>
+        <label class="field"><span>प्राप्त व्याज (₹)</span><input type="number" min="0" step="0.01" [(ngModel)]="interestReceived" name="interestReceived" required /></label>
+        <label class="field"><span>Assk Payment (₹)</span><input type="number" min="0" step="0.01" [(ngModel)]="asskPayment" name="asskPayment" required /></label>
+        <label class="field"><span>Other Payment (₹)</span><input type="number" min="0" step="0.01" [(ngModel)]="otherPayment" name="otherPayment" required /></label>
+        <ion-button type="submit" [disabled]="isSaving()">
+          <ion-icon slot="start" name="save-outline"></ion-icon>
+          {{ isSaving() ? 'जतन होत आहे…' : 'वर्षाचा तपशील जतन करा' }}
+        </ion-button>
+      </div>
+      <p class="entry-note">नवीन नोंद ही त्या वर्षाची अद्ययावत आवृत्ती म्हणून अहवालात वापरली जाईल.</p>
+    </form>
+
+    @if (statusMessage()) { <p class="status-message" role="status">{{ statusMessage() }}</p> }
+
+    <section class="report-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2">आर्थिक वर्ष</th>
+              <th colspan="3">प्राप्त निधी</th>
+              <th rowspan="2">प्राप्त व्याज</th>
+              <th rowspan="2">एकूण बेरीज</th>
+              <th colspan="3">प्रत्यक्षात झालेला खर्च</th>
+              <th rowspan="2">अखेरची शिल्लक</th>
+              <th rowspan="2">खर्चाची टक्केवारी (%)</th>
+            </tr>
+            <tr>
+              <th>बंधित निधी</th>
+              <th>अबंधित निधी</th>
+              <th>एकूण निधी</th>
+              <th>Assk Payment</th>
+              <th>Other Payment</th>
+              <th>एकूण खर्च</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.year) {
+            <tr>
+              <th>{{ row.year }}</th>
+              <td>{{ money(row.bound) }}</td>
+              <td>{{ money(row.unbound) }}</td>
+              <td>{{ money(row.grantTotal) }}</td>
+              <td>{{ money(row.interest) }}</td>
+              <td>{{ money(row.additions) }}</td>
+              <td>{{ money(row.asskPayment) }}</td>
+              <td>{{ money(row.otherPayment) }}</td>
+              <td>{{ money(row.expenditure) }}</td>
+              <td>{{ money(row.closing) }}</td>
+              <td>{{ row.spentPercent === null ? '—' : row.spentPercent + '%' }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</ion-content>

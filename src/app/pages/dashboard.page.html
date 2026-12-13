@@ -1,0 +1,123 @@
+<ion-content class="dashboard-content">
+  <main class="dashboard-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">ग्रामपंचायत प्रशासन</p>
+        <h1>डॅशबोर्ड — मुख्य नियंत्रण कक्ष</h1>
+        <p class="heading-copy">ग्रामपंचायत आर्थिक व्यवहार आणि महत्त्वाच्या कामकाजाचा एकत्रित आढावा.</p>
+      </div>
+      <span class="active-pill"><span></span> सत्र सुरू</span>
+    </header>
+
+    <section class="kpi-grid" aria-label="महत्त्वाचे आर्थिक मेट्रिक्स">
+      @for (metric of metrics(); track metric.label) {
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span>{{ metric.label }}</span>
+          <span class="kpi-mark" [class]="metric.tone">
+            <ion-icon
+              [name]="metric.label === 'एकूण जमा' ? 'cash-outline' : metric.label === 'एकूण खर्च' ? 'receipt-outline' : metric.label === 'कर वसुली %' ? 'document-text-outline' : 'wallet-outline'"
+              aria-hidden="true"
+            ></ion-icon>
+          </span>
+        </div>
+        <strong>{{ metric.value }}</strong>
+        <svg
+          class="sparkline"
+          viewBox="0 0 120 28"
+          role="img"
+          [attr.aria-label]="metric.label + ' मागील सात दिवसांचा आलेख'"
+        >
+          <path
+            [attr.d]="metric.sparkline"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          ></path>
+        </svg>
+      </article>
+      }
+    </section>
+
+    <section class="main-grid">
+      <article class="panel collection-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">कर विभाग</p>
+            <h2>कर मागणी व वसुली आढावा</h2>
+          </div>
+          <a routerLink="/admin/namuna-8">तपशील <ion-icon name="arrow-forward-outline"></ion-icon></a>
+        </div>
+        <div class="collection-content">
+          <div
+            class="progress-ring"
+            [attr.aria-label]="'कर वसुली ' + (collectionPercent() === null ? 'उपलब्ध नाही' : collectionPercent() + '%')"
+          >
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="ring-track" cx="50" cy="50" r="44"></circle>
+              <circle class="ring-value" cx="50" cy="50" r="44" [attr.stroke-dashoffset]="ringOffset()"></circle>
+            </svg>
+            <div class="ring-label">
+              <strong>{{ collectionPercent() === null ? '—%' : collectionPercent() + '%' }}</strong>
+              <span>वसुली</span>
+            </div>
+          </div>
+          <div class="collection-description">
+            <strong>मालमत्ता कर वसुली</strong>
+            <p>मागणी आणि पावती नोंदींवर आधारित एकूण वसुली.</p>
+            @if (properties().length === 0) {
+            <span class="empty-note">कर मागणीची नोंद उपलब्ध नाही.</span>
+            } @else {
+            <span class="collection-count">{{ properties().length }} मालमत्ता नोंदी</span>
+            }
+          </div>
+        </div>
+      </article>
+
+      <article class="panel actions-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">काम सुरू करा</p>
+            <h2>ऑपरेटरची त्वरित कामे</h2>
+          </div>
+        </div>
+        <div class="action-grid">
+          @for (action of actions; track action.path) {
+          <a class="action-tile" [routerLink]="action.path">
+            <span class="action-icon" [class]="action.tone">
+              <ion-icon [name]="action.icon" aria-hidden="true"></ion-icon>
+            </span>
+            <span>{{ action.label }}</span>
+            <ion-icon class="tile-arrow" name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+          </a>
+          }
+        </div>
+      </article>
+    </section>
+
+    <footer class="status-bar">
+      <div class="offline-status">
+        <span class="offline-dot"></span>
+        <div>
+          <strong>ऑफलाइन प्रलंबित नोंदी</strong>
+          <small>{{ pendingCount() }}</small>
+        </div>
+      </div>
+      <span class="sync-message" role="status">{{ syncMessage() }}</span>
+      <ion-button fill="outline" size="small" (click)="syncNow()">
+        <ion-icon slot="start" name="download-outline" aria-hidden="true"></ion-icon>
+        आता सिंक करा
+      </ion-button>
+      <div class="meeting-reminder">
+        <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+        @if (upcomingMeeting(); as meeting) {
+        <span><strong>पुढील बैठक:</strong> {{ meeting.title }} · {{ meeting.date }}</span>
+        } @else {
+        <span>पुढील बैठकीची नोंद उपलब्ध नाही</span>
+        }
+      </div>
+    </footer>
+  </main>
+</ion-content>

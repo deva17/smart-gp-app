@@ -1,0 +1,92 @@
+<ion-content class="page-content">
+  <main class="website-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">सार्वजनिक पोर्टल</p>
+        <h1>वेबसाइट व्यवस्थापन</h1>
+        <p>ग्रामपंचायत वेबसाइटचे बॅनर आणि सार्वजनिक विभाग नियंत्रित करा.</p>
+      </div>
+      <ion-button (click)="save()" [disabled]="isSaving()">
+        <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+        {{ isSaving() ? 'जतन होत आहे…' : 'बदल जतन करा' }}
+      </ion-button>
+    </header>
+
+    <section class="panel tenant-panel">
+      <label class="field">
+        <span>ग्रामपंचायत वेबसाइट</span>
+        <select [ngModel]="selectedSlug()" (ngModelChange)="loadTenant($event)">
+          @for (tenant of tenants(); track tenant.slug) {
+          <option [value]="tenant.slug">{{ tenant.name.mr }} · {{ tenant.slug }}.smartgpo.in</option>
+          }
+        </select>
+      </label>
+      @if (previewUrl()) {
+      <a class="preview-link" [href]="previewUrl()" target="_blank" rel="noopener noreferrer">
+        <ion-icon name="eye-outline"></ion-icon> सार्वजनिक वेबसाइट पहा
+      </a>
+      }
+    </section>
+
+    @if (config(); as site) {
+    <div class="website-grid">
+      <section class="panel banner-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">ब्रँडिंग</p>
+            <h2>ग्रामपंचायत बॅनर</h2>
+          </div>
+          <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+        </div>
+        <div class="banner-preview" [class.has-image]="site.banner.slides[0]?.imageUrl">
+          @if (site.banner.slides[0]?.imageUrl) {
+          <img [src]="site.banner.slides[0].imageUrl" alt="ग्रामपंचायत बॅनर पूर्वदृश्य" />
+          } @else {
+          <div class="banner-placeholder">
+            <ion-icon name="image-outline"></ion-icon><span>बॅनर फोटो उपलब्ध नाही</span>
+          </div>
+          }
+        </div>
+        <div class="banner-actions">
+          <label class="upload-button">
+            <input type="file" accept="image/*" (change)="uploadBanner($event)" />
+            फोटो अपलोड करा
+          </label>
+          <button
+            type="button"
+            class="remove-button"
+            [disabled]="!site.banner.slides[0]?.imageUrl"
+            (click)="removeBanner()"
+          >
+            <ion-icon name="trash-outline"></ion-icon> बॅनर काढा
+          </button>
+        </div>
+        <p class="helper-text">Image आकार २ MB पर्यंत. अपलोड केलेला बॅनर या डिव्हाइसवर जतन होईल.</p>
+      </section>
+
+      <section class="panel sections-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">दृश्यमानता</p>
+            <h2>सार्वजनिक विभाग</h2>
+          </div>
+        </div>
+        <div class="toggle-list">
+          @for (section of sections(); track section.key) {
+          <div class="toggle-row">
+            <span>{{ section.label }}</span>
+            <ion-toggle
+              [checked]="section.enabled"
+              (ionChange)="setSection(section.key, $event.detail.checked)"
+              [attr.aria-label]="section.label"
+            ></ion-toggle>
+          </div>
+          }
+        </div>
+      </section>
+    </div>
+    } @if (statusMessage()) {
+    <p class="status-message" role="status">{{ statusMessage() }}</p>
+    }
+  </main>
+</ion-content>

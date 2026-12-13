@@ -1,0 +1,98 @@
+<ion-content class="portal-content">
+  <main class="page-container">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">{{ isDashboard() ? 'ग्रामपंचायत प्रशासन' : 'प्रशासन विभाग' }}</p>
+        <h1>{{ pageTitle() }}</h1>
+        <p class="page-description">{{ pageDescription() }}</p>
+      </div>
+      @if (isDashboard()) {
+      <span class="date-chip"><span></span> आजचे कामकाज</span>
+      }
+    </div>
+
+    @if (isDashboard()) {
+    <section class="metrics-grid" aria-label="कामकाजाचा सारांश">
+      @for (metric of metrics; track metric.label) {
+      <article class="metric-card">
+        <div class="metric-top">
+          <span>{{ metric.label }}</span>
+          <span class="metric-icon" [class]="metric.tone">
+            <ion-icon [name]="metric.icon" aria-hidden="true"></ion-icon>
+          </span>
+        </div>
+        <strong class="metric-value">{{ metric.value }}</strong>
+        <span class="metric-hint">{{ metric.hint }}</span>
+      </article>
+      }
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel quick-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>त्वरित कामे</h2>
+            <p>नेहमीच्या कामांसाठी थेट प्रवेश</p>
+          </div>
+          <span class="heading-icon"><ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon></span>
+        </div>
+        <div class="quick-actions">
+          @for (action of quickActions; track action.path) {
+          <a class="quick-action" [routerLink]="action.path">
+            <span class="action-icon"><ion-icon [name]="action.icon" aria-hidden="true"></ion-icon></span>
+            <span>{{ action.label }}</span>
+            <ion-icon class="action-arrow" name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+          </a>
+          }
+        </div>
+      </article>
+
+      <article class="panel activity-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>अलीकडील हालचाली</h2>
+            <p>या ग्रामपंचायतीतील ताज्या नोंदी</p>
+          </div>
+          <span class="activity-live"><span></span> थेट</span>
+        </div>
+        <div class="empty-state compact-empty">
+          <span class="empty-icon"><ion-icon name="folder-open-outline" aria-hidden="true"></ion-icon></span>
+          <strong>अजून नोंदी नाहीत</strong>
+          <p>नवीन नोंद केल्यानंतर ती येथे दिसेल.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel tasks-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>ग्रामपंचायत सेवा</h2>
+          <p>महत्त्वाच्या प्रशासकीय विभागांमध्ये जा</p>
+        </div>
+        <span class="people-icon"><ion-icon name="people-outline" aria-hidden="true"></ion-icon></span>
+      </div>
+      <div class="service-links">
+        <a routerLink="/admin/annual-reports">वार्षिक अहवाल <ion-icon name="arrow-forward-outline"></ion-icon></a>
+        <a routerLink="/admin/funds">निधी व्यवस्थापन <ion-icon name="arrow-forward-outline"></ion-icon></a>
+        <a routerLink="/admin/notifications">नागरिकांना सूचना <ion-icon name="arrow-forward-outline"></ion-icon></a>
+      </div>
+    </section>
+    } @else {
+    <section class="panel section-panel">
+      <div class="section-topline">
+        <span class="section-icon"><ion-icon name="folder-open-outline" aria-hidden="true"></ion-icon></span>
+        <span class="section-state">नोंदी उपलब्ध नाहीत</span>
+      </div>
+      <div class="empty-state">
+        <span class="empty-icon"><ion-icon name="document-text-outline" aria-hidden="true"></ion-icon></span>
+        <h2>{{ pageTitle() }} विभाग तयार आहे</h2>
+        <p>या विभागातील नोंदी सुरू झाल्यावर तपशील येथे दिसतील. कोणतेही आकडे भरलेले नसल्यास ते ‘—’ म्हणून दाखवले जातील.</p>
+        <ion-button fill="outline" routerLink="/admin/dashboard">
+          डॅशबोर्डवर परत जा
+          <ion-icon slot="end" name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+        </ion-button>
+      </div>
+    </section>
+    }
+  </main>
+</ion-content>

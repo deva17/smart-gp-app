@@ -1,0 +1,111 @@
+<ion-content class="page-content">
+  <main class="profile-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">खाते आणि ओळख</p>
+        <h1>प्रोफाईल</h1>
+        <p>ऑपरेटरची माहिती आणि ग्रामपंचायत खाते व्यवस्थापित करा.</p>
+      </div>
+      <ion-button fill="outline" color="danger" (click)="logout()">
+        <ion-icon slot="start" name="log-out-outline"></ion-icon> साइन आउट
+      </ion-button>
+    </header>
+
+    <div class="profile-grid">
+      <section class="panel operator-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">ऑपरेटर</p>
+            <h2>वैयक्तिक माहिती</h2>
+          </div>
+          <ion-icon name="shield-checkmark-outline"></ion-icon>
+        </div>
+        <form (ngSubmit)="saveProfile($event)">
+          <div class="photo-row">
+            <div class="photo-avatar">
+              @if (profile().photo) { <img [src]="profile().photo" alt="ऑपरेटरचा फोटो" /> } @else {
+              <span>{{ profile().name ? profile().name.slice(0, 1) : '—' }}</span> }
+            </div>
+            <label class="photo-upload">
+              <input type="file" accept="image/*" (change)="uploadPhoto($event)" />
+              <ion-icon name="camera-outline"></ion-icon> फोटो निवडा
+            </label>
+            <small>JPG/PNG · १ MB पर्यंत</small>
+          </div>
+          <label class="field">
+            <span>पूर्ण नाव</span>
+            <input
+              [ngModel]="profile().name"
+              (ngModelChange)="updateName($event)"
+              name="operatorName"
+              autocomplete="name"
+              required
+            />
+          </label>
+          <label class="field">
+            <span>भूमिका</span>
+            <select [ngModel]="profile().role" (ngModelChange)="updateRole($event)" name="role">
+              <option value="ग्रामपंचायत अधिकारी">ग्रामपंचायत अधिकारी</option>
+              <option value="ऑपरेटर">ऑपरेटर</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>ग्रामपंचायत निवडा</span>
+            <select [ngModel]="selectedSlug()" (ngModelChange)="loadTenant($event)" name="tenant">
+              @for (tenant of tenants(); track tenant.slug) {
+              <option [value]="tenant.slug">{{ tenant.name.mr }}</option>
+              }
+            </select>
+          </label>
+          <div class="gp-details">
+            <strong>{{ tenantName() }}</strong>
+            <span>{{ config()?.panchayatSamiti?.mr || '—' }} · {{ config()?.district?.mr || '—' }}</span>
+            <small>{{ selectedSlug() ? selectedSlug() + '.smartgpo.in' : '—' }}</small>
+          </div>
+          <ion-button type="submit" [disabled]="isSaving()">
+            <ion-icon slot="start" name="save-outline"></ion-icon>
+            {{ isSaving() ? 'जतन होत आहे…' : 'प्रोफाईल जतन करा' }}
+          </ion-button>
+        </form>
+      </section>
+
+      <section class="panel password-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">खाते सुरक्षितता</p>
+            <h2>पासवर्ड बदला</h2>
+          </div>
+          <ion-icon name="shield-checkmark-outline"></ion-icon>
+        </div>
+        <p class="panel-copy">नवीन पासवर्ड किमान ८ अक्षरांचा असावा. बदलासाठी खाते authentication session आवश्यक आहे.</p>
+        <form class="password-form" (ngSubmit)="changePassword($event)">
+          <label class="field">
+            <span>नवीन पासवर्ड</span>
+            <input type="password" [(ngModel)]="newPassword" name="newPassword" autocomplete="new-password" required />
+          </label>
+          <label class="field">
+            <span>नवीन पासवर्ड पुन्हा लिहा</span>
+            <input
+              type="password"
+              [(ngModel)]="confirmPassword"
+              name="confirmPassword"
+              autocomplete="new-password"
+              required
+            />
+          </label>
+          <ion-button type="submit">पासवर्ड अपडेट करा</ion-button>
+        </form>
+        @if (passwordMessage()) {
+        <p class="status-message" role="status">{{ passwordMessage() }}</p>
+        }
+        <div class="security-note">
+          <ion-icon name="shield-checkmark-outline"></ion-icon
+          ><span>पासवर्ड बदल Supabase authentication कडे पाठवला जातो.</span>
+        </div>
+      </section>
+    </div>
+    @if (statusMessage()) {
+    <p class="status-message" role="status">{{ statusMessage() }}</p>
+    }
+  </main>
+</ion-content>

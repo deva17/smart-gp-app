@@ -1,0 +1,251 @@
+<ion-content class="page-content">
+  <main class="page-shell">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">आर्थिक व्यवहार</p>
+        <h1>{{ pageTitle() }}</h1>
+        <p>प्रत्येक व्यवहाराचा नोंदवहीत audit-सुरक्षित मागोवा ठेवा.</p>
+      </div>
+      <div class="export-actions">
+        <ion-button fill="outline" size="small" (click)="downloadPdf()">
+          <ion-icon slot="start" name="download-outline"></ion-icon> PDF डाउनलोड करा
+        </ion-button>
+        <ion-button fill="outline" size="small" (click)="downloadDocx()">
+          <ion-icon slot="start" name="download-outline"></ion-icon> Word (.docx)
+        </ion-button>
+      </div>
+    </header>
+
+    <section class="filter-card card">
+      <label class="field">
+        <span>निधी निवडा</span>
+        <select [ngModel]="selectedFund()" (ngModelChange)="selectedFund.set($event)" [disabled]="allFunds()">
+          @for (fund of funds; track fund.id) {
+          <option [value]="fund.id">{{ fund.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>महिना / तारीख फिल्टर</span>
+        <input type="month" [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event)" />
+      </label>
+      @if (allFunds()) {
+      <span class="all-funds-label">सर्व निधी</span>
+      }
+    </section>
+
+    <section class="balance-grid" aria-label="कॅशबुक शिल्लक सारांश">
+      <article class="balance-card">
+        <span>सुरुवातीची शिल्लक</span>
+        <strong>{{ openingBalance() === null ? '₹ —' : money(openingBalance()!) }}</strong>
+        @if (openingBalance() === null) {
+        <button type="button" class="text-action" (click)="showOpeningForm.set(!showOpeningForm())">शिल्लक नोंदवा</button>
+        }
+      </article>
+      <article class="balance-card income">
+        <span>चालू जमा</span>
+        <strong>{{ monthTransactions().length ? money(currentIncome()) : '₹ —' }}</strong>
+      </article>
+      <article class="balance-card expense">
+        <span>चालू खर्च</span>
+        <strong>{{ monthTransactions().length ? money(currentExpense()) : '₹ —' }}</strong>
+      </article>
+      <article class="balance-card closing">
+        <span>शेवटची शिल्लक</span>
+        <strong>{{ closingBalance() === null ? '₹ —' : money(closingBalance()!) }}</strong>
+        <small>सुरुवात + जमा − खर्च</small>
+      </article>
+    </section>
+
+    @if (showOpeningForm()) {
+    <form class="card opening-form" (ngSubmit)="saveOpeningBalance($event)">
+      <div>
+        <h2>सुरुवातीची शिल्लक नोंदवा</h2>
+        <p>ही नोंद निवडलेल्या निधीची audit trail मध्ये जतन होईल.</p>
+      </div>
+      <label class="field"
+        ><span>तारीख</span
+        ><input
+          type="date"
+          [ngModel]="openingDate()"
+          (ngModelChange)="openingDate.set($event)"
+          name="openingDate"
+          required
+      /></label>
+      <label class="field"
+        ><span>शिल्लक (₹)</span
+        ><input
+          type="number"
+          min="0"
+          step="0.01"
+          [ngModel]="openingAmount()"
+          (ngModelChange)="openingAmount.set($event)"
+          name="openingAmount"
+          required
+      /></label>
+      <ion-button type="submit">शिल्लक जतन करा</ion-button>
+    </form>
+    }
+
+    <div class="cashbook-grid">
+      <section class="card entry-card">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">नवीन व्यवहार</p>
+            <h2>{{ editingTransaction() ? 'व्यवहार दुरुस्त करा' : 'जमा / खर्च नोंदवा' }}</h2>
+          </div>
+          <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+        </div>
+
+        <div class="type-toggle" role="group" aria-label="व्यवहाराचा प्रकार">
+          <button type="button" [class.selected]="entryType() === 'income'" (click)="entryType.set('income')">
+            जमा
+          </button>
+          <button type="button" [class.selected]="entryType() === 'expense'" (click)="entryType.set('expense')">
+            खर्च
+          </button>
+        </div>
+
+        <form class="entry-form" (ngSubmit)="saveTransaction($event)">
+          <label class="field"
+            ><span>तारीख (मागील तारीख निवडू शकता)</span
+            ><input
+              type="date"
+              [ngModel]="transactionDate()"
+              (ngModelChange)="transactionDate.set($event)"
+              name="transactionDate"
+              required
+          /></label>
+          <label class="field">
+            <span>पावती / व्हाउचर क्रमांक (ऐच्छिक)</span>
+            <input [ngModel]="voucherNumber()" (ngModelChange)="voucherNumber.set($event)" name="voucherNumber" />
+          </label>
+          <label class="field"
+            ><span>रक्कम (₹)</span
+            ><input
+              type="number"
+              min="0.01"
+              step="0.01"
+              [ngModel]="amount()"
+              (ngModelChange)="amount.set($event)"
+              name="amount"
+              required
+          /></label>
+          <label class="field">
+            <span>निधी</span>
+            <select [ngModel]="selectedFund()" (ngModelChange)="selectedFund.set($event)" name="fund" required>
+              @for (fund of funds; track fund.id) {
+              <option [value]="fund.id">{{ fund.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>पेमेंट पद्धत</span>
+            <select [ngModel]="paymentMode()" (ngModelChange)="paymentMode.set($event)" name="paymentMode">
+              <option value="cash">रोख</option>
+              <option value="bank-upi">बँक / UPI</option>
+              <option value="cheque">धनादेश</option>
+            </select>
+          </label>
+          <label class="field field-wide"
+            ><span>तपशील / शेरा</span
+            ><textarea
+              rows="3"
+              [ngModel]="description()"
+              (ngModelChange)="description.set($event)"
+              name="description"
+            ></textarea>
+          </label>
+          <label class="field field-wide file-field">
+            <span>पावती फोटो / PDF (ऐच्छिक)</span>
+            <input type="file" accept="image/*,application/pdf" (change)="handleAttachment($event)" />
+            @if (attachment(); as file) { <small>{{ file.name }}</small> }
+          </label>
+          <div class="entry-actions">
+            @if (editingTransaction()) {
+            <button type="button" class="cancel-edit" (click)="cancelEdit()">रद्द</button>
+            }
+            <ion-button type="submit" [disabled]="isSaving()">
+              {{ isSaving() ? 'जतन होत आहे…' : editingTransaction() ? 'सुधारणा जतन करा' : 'व्यवहार जतन करा' }}
+            </ion-button>
+          </div>
+        </form>
+        <p class="status-message" role="status">{{ statusMessage() }}</p>
+        <p class="audit-note">जतन झालेली नोंद बदलली जात नाही. दुरुस्तीसाठी reversal नोंद तयार होते.</p>
+      </section>
+
+      <section class="card ledger-card">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">नोंदवही</p>
+            <h2>कॅशबुक लेजर</h2>
+          </div>
+          <span class="record-count">{{ monthTransactions().length }} नोंदी</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>तारीख</th>
+                <th>तपशील</th>
+                <th>जमा</th>
+                <th>खर्च</th>
+                <th>शिल्लक</th>
+                <th>ऑडिट</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of ledgerRows(); track trackRecord($index, row)) {
+              <tr>
+                <td>{{ formatDate(row.record.data.transactionAt) }}</td>
+                <td>
+                  <strong>{{ row.record.data.description || '—' }}</strong>
+                  <small>{{ row.record.data.voucherNumber || '—' }} · {{ fundLabel(row.record.data.fundId) }}</small>
+                  @if (row.record.data.action === 'reversal') { <small class="reversed-label">रद्द नोंद</small> }
+                </td>
+                <td class="income-cell">
+                  {{ row.record.data.type === 'income' ? money(row.record.data.amount) : '—' }}
+                </td>
+                <td class="expense-cell">
+                  {{ row.record.data.type === 'expense' ? money(row.record.data.amount) : '—' }}
+                </td>
+                <td>{{ row.balance === null ? '₹ —' : money(row.balance) }}</td>
+                <td>
+                  @if (row.record.data.action === 'entry' && !hasReversal(row.record.client_tx_id)) {
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="icon-action"
+                      aria-label="व्यवहार दुरुस्त करा"
+                      (click)="editTransaction(row.record)"
+                    >
+                      <ion-icon name="create-outline"></ion-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-action"
+                      aria-label="व्यवहार रद्द करा"
+                      (click)="reverseTransaction(row.record)"
+                    >
+                      <ion-icon name="arrow-undo-outline"></ion-icon>
+                    </button>
+                  </div>
+                  } @else if (hasReplacement(row.record.client_tx_id)) {
+                  <span class="reversed-label">सुधारली</span>
+                  } @else {
+                  <span class="reversed-label">रद्द नोंद</span>
+                  }
+                </td>
+              </tr>
+              } @empty {
+              <tr>
+                <td class="empty-row" colspan="6">या कालावधीसाठी व्यवहार नोंद उपलब्ध नाही.</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</ion-content>
