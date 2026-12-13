@@ -59,3 +59,69 @@ export type HostContext =
   | { mode: 'mobile' }
   | { mode: 'tenant'; tenantSlug: string }
   | { mode: 'unrecognized'; hostname: string };
+
+export type GlobalRole = 'super_admin' | 'operator';
+export type EventStatus = 'upcoming' | 'completed' | 'cancelled';
+export type PostCategory = 'event_recap' | 'notice' | 'news' | 'scheme';
+
+export interface UserProfile {
+  id: string;
+  email: string | null;
+  full_name: string;
+  mobile_number: string | null;
+  global_role: GlobalRole;
+  is_active: boolean;
+}
+
+export interface TenantOperatorAssignment {
+  id: string;
+  tenant_id: string;
+  role: 'operator' | 'tenant_admin';
+  allowed_modules: string[];
+  is_active: boolean;
+  tenant: {
+    id: string;
+    slug: string;
+    domain: string;
+    name: LocalizedText;
+    village_name: LocalizedText;
+  };
+}
+
+export interface VillageEvent {
+  id: string;
+  tenant_id: string;
+  title: LocalizedText;
+  description: LocalizedText;
+  location: LocalizedText;
+  status: EventStatus;
+  starts_at: string;
+  ends_at: string | null;
+  cover_image_url: string | null;
+  is_published: boolean;
+  is_featured: boolean;
+  created_at?: string;
+}
+
+export interface VillagePost {
+  id: string;
+  tenant_id: string;
+  event_id: string | null;
+  category: PostCategory;
+  title: LocalizedText;
+  body: LocalizedText;
+  cover_image_url: string | null;
+  is_published: boolean;
+  published_at: string;
+}
+
+export interface MediaAsset {
+  id: string;
+  tenant_id: string;
+  entity_type: 'event' | 'post' | 'gallery' | 'branding';
+  entity_id: string | null;
+  storage_path: string;
+  public_url: string;
+  caption: LocalizedText;
+  sort_order: number;
+}
