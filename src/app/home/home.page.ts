@@ -1,4 +1,4 @@
-import { Component, EventEmitter, inject, Input, Output, signal, ViewChild } from '@angular/core';
+import { Component, ChangeDetectorRef, EventEmitter, inject, Input, Output, signal, ViewChild } from '@angular/core';
 import type { ElementRef, OnDestroy, OnInit } from '@angular/core';
 import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -54,6 +54,7 @@ import { CitizenPortalSectionsComponent } from './citizen-portal-sections.compon
 })
 export class CitizenDashboardPage implements OnInit, OnDestroy {
   private readonly tenantContent = inject(TenantContentService);
+  private readonly cdr = inject(ChangeDetectorRef);
   readonly language = inject(LanguageService);
 
   @Input() tenantSlug = '';
@@ -171,15 +172,17 @@ export class CitizenDashboardPage implements OnInit, OnDestroy {
     }
   }
 
-  ngOnInit(): void {
+    ngOnInit(): void {
     this.tenantContent.getTenantConfig(this.tenantSlug).subscribe({
       next: (config) => {
         this.config = config;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.loadError = true;
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
