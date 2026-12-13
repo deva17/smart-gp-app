@@ -1,12 +1,18 @@
-@switch (context.mode) { @case ('admin') {
-<app-admin-page></app-admin-page>
-} @case ('tenant') {
-<app-citizen-dashboard [tenantSlug]="context.tenantSlug"></app-citizen-dashboard>
-} @case ('mobile') {
-<app-mobile-tenant-page></app-mobile-tenant-page>
-} @default {
-<main class="unknown-host">
-  <h1>{{ language.translate('unconfiguredDomain') }}</h1>
-  <p>{{ language.translate('unconfiguredDomainMessage', { hostname: context.hostname }) }}</p>
-</main>
-} }
+@if (context.mode === 'admin') {
+  @if (!auth.initialized()) {
+    <main class="unknown-host"><ion-spinner name="crescent"></ion-spinner></main>
+  } @else if (!auth.user()) {
+    <app-login></app-login>
+  } @else {
+    <app-admin-page></app-admin-page>
+  }
+} @else if (context.mode === 'tenant') {
+  <app-citizen-dashboard [tenantSlug]="context.tenantSlug" [tenantLanding]="true"></app-citizen-dashboard>
+} @else if (context.mode === 'mobile') {
+  <app-mobile-tenant-page></app-mobile-tenant-page>
+} @else {
+  <main class="unknown-host">
+    <h1>{{ language.translate('unconfiguredDomain') }}</h1>
+    <p>{{ language.translate('unconfiguredDomainMessage', { hostname: context.hostname }) }}</p>
+  </main>
+}
