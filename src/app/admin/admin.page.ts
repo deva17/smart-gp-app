@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -42,6 +42,7 @@ import { AppButtonComponent, LanguageSelectorComponent, SectionHeadingComponent 
 })
 export class AdminPage implements OnInit {
   private readonly tenantContent = inject(TenantContentService);
+  private readonly cdr = inject(ChangeDetectorRef);
   readonly language = inject(LanguageService);
 
   tenants: TenantSummary[] = [];
@@ -50,16 +51,18 @@ export class AdminPage implements OnInit {
   saving = false;
   statusMessage = '';
 
-  ngOnInit(): void {
+    ngOnInit(): void {
     this.tenantContent.listTenants().subscribe({
       next: (tenants) => {
         this.tenants = tenants;
         if (tenants.length > 0) {
           this.loadTenant(tenants[0].slug);
         }
+        this.cdr.markForCheck();
       },
       error: () => {
         this.statusMessage = this.language.translate('loadSitesFailed');
+        this.cdr.markForCheck();
       },
     });
   }
@@ -70,10 +73,12 @@ export class AdminPage implements OnInit {
     this.tenantContent.getTenantConfig(slug).subscribe({
       next: (config) => {
         this.config = config;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.config = null;
         this.statusMessage = this.language.translate('loadSiteFailed');
+        this.cdr.markForCheck();
       },
     });
   }
@@ -125,7 +130,7 @@ export class AdminPage implements OnInit {
       .filter(Boolean);
   }
 
-  save(): void {
+    save(): void {
     if (!this.config) {
       return;
     }
@@ -136,10 +141,12 @@ export class AdminPage implements OnInit {
       next: () => {
         this.statusMessage = this.language.translate('previewSaved');
         this.saving = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.statusMessage = this.language.translate('previewSaveFailed');
         this.saving = false;
+        this.cdr.markForCheck();
       },
     });
   }
