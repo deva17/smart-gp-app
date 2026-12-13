@@ -76,6 +76,7 @@ export interface CitizenPortalContent {
 }
 
 export interface TenantSiteConfig {
+  id?: string;
   slug: string;
   name: LocalizedText;
   subtitle: LocalizedText;

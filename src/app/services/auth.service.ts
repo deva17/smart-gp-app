@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Session, User } from '@supabase/supabase-js';
 
 import type { TenantOperatorAssignment, UserProfile } from '../models/tenant-site-config';
+
 import { SupabaseService } from './supabase.service';
 
 @Injectable({ providedIn: 'root' })
@@ -72,6 +73,20 @@ export class AuthService {
   async signIn(email: string, password: string): Promise<void> {
     const { data, error } = await this.supabase.auth.signInWithPassword({
       email: email.trim(),
+      password,
+    });
+    if (error) {
+      throw error;
+    }
+    this.session.set(data.session);
+    if (data.user) {
+      await this.loadAccessContext(data.user.id);
+    }
+  }
+
+  async signInWithPhone(phone: string, password: string): Promise<void> {
+    const { data, error } = await this.supabase.auth.signInWithPassword({
+      phone: phone.trim(),
       password,
     });
     if (error) {
