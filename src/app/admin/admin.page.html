@@ -1,7 +1,10 @@
 <ion-header>
   <ion-toolbar>
     <ion-title>{{ language.translate('adminTitle') }}</ion-title>
-    <app-language-selector slot="end"></app-language-selector>
+    <div slot="end" class="toolbar-actions">
+      <app-language-selector></app-language-selector>
+      <ion-button fill="outline" size="small" (click)="signOut()">Sign Out</ion-button>
+    </div>
   </ion-toolbar>
 </ion-header>
 
@@ -13,7 +16,11 @@
         <h1>{{ language.translate('managePanchayatWebsites') }}</h1>
         <p>{{ language.translate('adminDescription') }}</p>
       </div>
-      <span class="preview-badge">{{ language.translate('frontendPreview') }}</span>
+      <div class="banner-meta">
+        <span class="preview-badge">
+          {{ auth.isSuperAdmin() ? 'Super Admin' : 'Operator' }} · {{ auth.user()?.email }}
+        </span>
+      </div>
     </div>
 
     <section class="editor-card">
@@ -23,10 +30,12 @@
         [description]="language.translate('siteSettingsDescription')"
       ></app-section-heading>
 
+      @if (tenants.length > 0) {
       <ion-select
         [label]="language.translate('panchayatField')"
         labelPlacement="stacked"
         interface="popover"
+        [disabled]="tenants.length <= 1"
         [ngModel]="selectedTenantSlug"
         (ngModelChange)="loadTenant($event)"
       >
@@ -36,6 +45,9 @@
         </ion-select-option>
         }
       </ion-select>
+      } @else if (accessLoaded) {
+      <p class="admin-status" role="alert">No village subdomain is assigned to your account.</p>
+      }
     </section>
 
     @if (config) {
@@ -50,18 +62,21 @@
         <ion-input
           [label]="language.translate('displayName')"
           labelPlacement="stacked"
+          [disabled]="!auth.isSuperAdmin()"
           [ngModel]="language.localize(config.name)"
           (ngModelChange)="config.name[language.currentLanguage()] = $event"
         ></ion-input>
         <ion-input
           [label]="language.translate('dashboardSubtitle')"
           labelPlacement="stacked"
+          [disabled]="!auth.isSuperAdmin()"
           [ngModel]="language.localize(config.subtitle)"
           (ngModelChange)="config.subtitle[language.currentLanguage()] = $event"
         ></ion-input>
         <ion-input
           [label]="language.translate('villageName')"
           labelPlacement="stacked"
+          [disabled]="!auth.isSuperAdmin()"
           [ngModel]="language.localize(config.villageName)"
           (ngModelChange)="config.villageName[language.currentLanguage()] = $event"
         ></ion-input>
@@ -156,15 +171,11 @@
         @for (slide of config.banner.slides; track trackBannerSlide($index); let index = $index) {
         <article class="banner-slide-editor">
           <div class="banner-slide-editor-heading">
-            <h3>{{ language.translate('bannerSlideNumber', { number: (index + 1).toString(), }) }}</h3>
+            <h3>{{ language.translate('bannerSlideNumber', { number: (index + 1).toString() }) }}</h3>
             <button
               type="button"
               class="remove-slide-button"
-              [attr.aria-label]="
-                language.translate('removeBannerSlide', {
-                  number: (index + 1).toString(),
-                })
-              "
+              [attr.aria-label]="language.translate('removeBannerSlide', { number: (index + 1).toString() })"
               [disabled]="config.banner.slides.length <= 1"
               (click)="removeBannerSlide(index)"
             >
@@ -178,6 +189,15 @@
               labelPlacement="stacked"
               [(ngModel)]="slide.imageUrl"
             ></ion-input>
+            <div class="upload-field">
+              <label class="upload-label">
+                <span>Upload Banner Photo</span>
+                <input type="file" accept="image/*" [disabled]="uploadingMedia" (change)="uploadBannerImage($event, index)" />
+              </label>
+              @if (slide.imageUrl.trim()) {
+              <img class="statistics-image-preview" [src]="slide.imageUrl" alt="Banner slide preview" />
+              }
+            </div>
           </div>
         </article>
         }
@@ -237,6 +257,12 @@
               labelPlacement="stacked"
               [(ngModel)]="card.imageUrl"
             ></ion-input>
+            <div class="upload-field">
+              <label class="upload-label">
+                <span>Upload Card Photo</span>
+                <input type="file" accept="image/*" [disabled]="uploadingMedia" (change)="uploadStatisticImage($event, index)" />
+              </label>
+            </div>
             @if (card.imageUrl.trim()) {
             <img class="statistics-image-preview" [src]="card.imageUrl" [alt]="language.localize(card.label)" />
             }
@@ -261,11 +287,7 @@
               <ion-input label="आयकॉन नाव" labelPlacement="stacked" [(ngModel)]="service.icon"></ion-input>
               <ion-input label="कालावधी" labelPlacement="stacked" [(ngModel)]="service.timeline"></ion-input>
               <ion-input label="शासन शुल्क" labelPlacement="stacked" [(ngModel)]="service.fee"></ion-input>
-              <ion-input
-                label="आपले सरकार पोर्टल URL"
-                labelPlacement="stacked"
-                [(ngModel)]="service.portalUrl"
-              ></ion-input>
+              <ion-input label="आपले सरकार पोर्टल URL" labelPlacement="stacked" [(ngModel)]="service.portalUrl"></ion-input>
               <ion-textarea
                 label="आवश्यक कागदपत्रे (प्रत्येकी एका ओळीत)"
                 labelPlacement="stacked"
@@ -289,6 +311,12 @@
               <ion-input label="पद" labelPlacement="stacked" [(ngModel)]="profile.role"></ion-input>
               <ion-input label="छायाचित्र URL" labelPlacement="stacked" [(ngModel)]="profile.photoUrl"></ion-input>
               <ion-input label="संपर्क क्रमांक" labelPlacement="stacked" [(ngModel)]="profile.phone"></ion-input>
+              <div class="upload-field">
+                <label class="upload-label">
+                  <span>Upload Photo</span>
+                  <input type="file" accept="image/*" [disabled]="uploadingMedia" (change)="uploadProfilePhoto($event, profile)" />
+                </label>
+              </div>
             </div>
           </article>
           }
@@ -305,6 +333,12 @@
               <ion-input label="पद" labelPlacement="stacked" [(ngModel)]="profile.role"></ion-input>
               <ion-input label="छायाचित्र URL" labelPlacement="stacked" [(ngModel)]="profile.photoUrl"></ion-input>
               <ion-input label="संपर्क क्रमांक" labelPlacement="stacked" [(ngModel)]="profile.phone"></ion-input>
+              <div class="upload-field">
+                <label class="upload-label">
+                  <span>Upload Photo</span>
+                  <input type="file" accept="image/*" [disabled]="uploadingMedia" (change)="uploadProfilePhoto($event, profile)" />
+                </label>
+              </div>
             </div>
           </article>
           }
@@ -321,6 +355,12 @@
               <ion-input label="पद" labelPlacement="stacked" [(ngModel)]="profile.role"></ion-input>
               <ion-input label="छायाचित्र URL" labelPlacement="stacked" [(ngModel)]="profile.photoUrl"></ion-input>
               <ion-input label="संपर्क क्रमांक" labelPlacement="stacked" [(ngModel)]="profile.phone"></ion-input>
+              <div class="upload-field">
+                <label class="upload-label">
+                  <span>Upload Photo</span>
+                  <input type="file" accept="image/*" [disabled]="uploadingMedia" (change)="uploadProfilePhoto($event, profile)" />
+                </label>
+              </div>
             </div>
           </article>
           }
@@ -341,8 +381,7 @@
           <div class="section-editor-top">
             <div>
               <span class="section-type">
-                {{ section.type === 'services' ? language.translate('serviceGrid') :
-                language.translate('quickActionsType') }}
+                {{ section.type === 'services' ? language.translate('serviceGrid') : language.translate('quickActionsType') }}
               </span>
               <h3>{{ language.localize(section.title) }}</h3>
             </div>
@@ -405,12 +444,227 @@
       @if (statusMessage) {
       <p role="status">{{ statusMessage }}</p>
       }
-      <app-button [loading]="saving" (pressed)="save()">{{ language.translate('savePreview') }}</app-button>
+      <app-button [loading]="saving" (pressed)="save()">Save Website Settings</app-button>
     </div>
+
+    <section class="editor-card">
+      <app-section-heading
+        eyebrow="Village Events"
+        title="Upcoming & Completed Events"
+        description="Schedule upcoming events or mark past events as completed for this subdomain."
+      ></app-section-heading>
+
+      <div class="subform-box">
+        <h3>{{ editingEventId ? 'Edit Event' : 'Add New Event' }}</h3>
+        <div class="form-grid">
+          <ion-input
+            label="Event Title"
+            labelPlacement="stacked"
+            [ngModel]="language.localize(eventDraft.title)"
+            (ngModelChange)="eventDraft.title[language.currentLanguage()] = $event"
+          ></ion-input>
+          <ion-select label="Event Status" labelPlacement="stacked" interface="popover" [(ngModel)]="eventDraft.status">
+            <ion-select-option value="upcoming">Upcoming</ion-select-option>
+            <ion-select-option value="completed">Completed</ion-select-option>
+            <ion-select-option value="cancelled">Cancelled</ion-select-option>
+          </ion-select>
+          <ion-input
+            label="Location"
+            labelPlacement="stacked"
+            [ngModel]="language.localize(eventDraft.location)"
+            (ngModelChange)="eventDraft.location[language.currentLanguage()] = $event"
+          ></ion-input>
+          <div class="native-field">
+            <label>Start Date &amp; Time</label>
+            <input type="datetime-local" [(ngModel)]="eventDraft.startsAtLocal" />
+          </div>
+          <div class="native-field">
+            <label>End Date &amp; Time (Optional)</label>
+            <input type="datetime-local" [(ngModel)]="eventDraft.endsAtLocal" />
+          </div>
+          <ion-input label="Cover Image URL" labelPlacement="stacked" [(ngModel)]="eventDraft.coverImageUrl"></ion-input>
+          <div class="upload-field">
+            <label class="upload-label">
+              <span>Upload Event Image</span>
+              <input type="file" accept="image/*" [disabled]="uploadingMedia" (change)="uploadEventImage($event)" />
+            </label>
+            @if (eventDraft.coverImageUrl.trim()) {
+            <img class="statistics-image-preview" [src]="eventDraft.coverImageUrl" alt="Event cover preview" />
+            }
+          </div>
+          <ion-textarea
+            label="Event Description"
+            labelPlacement="stacked"
+            autoGrow="true"
+            [ngModel]="language.localize(eventDraft.description)"
+            (ngModelChange)="eventDraft.description[language.currentLanguage()] = $event"
+          ></ion-textarea>
+        </div>
+
+        <div class="toggle-row">
+          <ion-toggle [(ngModel)]="eventDraft.isPublished">Published on subdomain</ion-toggle>
+          <ion-toggle [(ngModel)]="eventDraft.isFeatured">Featured</ion-toggle>
+        </div>
+
+        <div class="action-row">
+          <app-button [loading]="eventSaving" (pressed)="saveEvent()">
+            {{ editingEventId ? 'Update Event' : 'Create Event' }}
+          </app-button>
+          @if (editingEventId) {
+          <ion-button fill="outline" (click)="resetEventForm()">Cancel Edit</ion-button>
+          }
+          @if (eventStatusMessage) {
+          <span class="inline-status" role="status">{{ eventStatusMessage }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="record-list">
+        @if (eventsLoading) {
+        <p class="muted-note">Loading events...</p>
+        } @else if (events.length === 0) {
+        <p class="muted-note">No events created for this village yet.</p>
+        } @else {
+        @for (item of events; track trackEvent($index, item)) {
+        <article class="record-card">
+          <div class="record-main">
+            @if (item.cover_image_url) {
+            <img class="record-thumb" [src]="item.cover_image_url" [alt]="language.localize(item.title)" />
+            }
+            <div>
+              <div class="record-badges">
+                <span class="status-pill" [class]="'status-pill status-' + item.status">{{ item.status }}</span>
+                @if (!item.is_published) {
+                <span class="status-pill status-draft">Draft</span>
+                }
+              </div>
+              <h4>{{ language.localize(item.title) }}</h4>
+              <p class="record-meta">
+                {{ item.starts_at }} @if (language.localize(item.location)) { · {{ language.localize(item.location) }} }
+              </p>
+              @if (language.localize(item.description)) {
+              <p class="record-desc">{{ language.localize(item.description) }}</p>
+              }
+            </div>
+          </div>
+          <div class="record-actions">
+            @if (item.status !== 'completed') {
+            <ion-button size="small" fill="outline" (click)="toggleEventStatus(item, 'completed')">Mark Completed</ion-button>
+            } @else {
+            <ion-button size="small" fill="outline" (click)="toggleEventStatus(item, 'upcoming')">Mark Upcoming</ion-button>
+            }
+            <ion-button size="small" fill="clear" (click)="editEvent(item)">Edit</ion-button>
+            <ion-button size="small" fill="clear" color="danger" (click)="deleteEvent(item.id)">Delete</ion-button>
+          </div>
+        </article>
+        }
+        }
+      </div>
+    </section>
+
+    <section class="editor-card">
+      <app-section-heading
+        eyebrow="Recent Updates"
+        title="Recent Event Posts & Notices"
+        description="Publish event recaps, village notices, news, and scheme updates with photos."
+      ></app-section-heading>
+
+      <div class="subform-box">
+        <h3>{{ editingPostId ? 'Edit Post' : 'Create Post' }}</h3>
+        <div class="form-grid">
+          <ion-input
+            label="Post Title"
+            labelPlacement="stacked"
+            [ngModel]="language.localize(postDraft.title)"
+            (ngModelChange)="postDraft.title[language.currentLanguage()] = $event"
+          ></ion-input>
+          <ion-select label="Category" labelPlacement="stacked" interface="popover" [(ngModel)]="postDraft.category">
+            <ion-select-option value="event_recap">Recent Event Post</ion-select-option>
+            <ion-select-option value="notice">Notice</ion-select-option>
+            <ion-select-option value="news">Village News</ion-select-option>
+            <ion-select-option value="scheme">Government Scheme</ion-select-option>
+          </ion-select>
+          <ion-select label="Linked Event (Optional)" labelPlacement="stacked" interface="popover" [(ngModel)]="postDraft.eventId">
+            <ion-select-option value="">None</ion-select-option>
+            @for (ev of events; track ev.id) {
+            <ion-select-option [value]="ev.id">{{ language.localize(ev.title) }}</ion-select-option>
+            }
+          </ion-select>
+          <ion-input label="Post Image URL" labelPlacement="stacked" [(ngModel)]="postDraft.coverImageUrl"></ion-input>
+          <div class="upload-field">
+            <label class="upload-label">
+              <span>Upload Post Photo</span>
+              <input type="file" accept="image/*" [disabled]="uploadingMedia" (change)="uploadPostImage($event)" />
+            </label>
+            @if (postDraft.coverImageUrl.trim()) {
+            <img class="statistics-image-preview" [src]="postDraft.coverImageUrl" alt="Post image preview" />
+            }
+          </div>
+          <ion-textarea
+            label="Post Details"
+            labelPlacement="stacked"
+            autoGrow="true"
+            [ngModel]="language.localize(postDraft.body)"
+            (ngModelChange)="postDraft.body[language.currentLanguage()] = $event"
+          ></ion-textarea>
+        </div>
+
+        <div class="toggle-row">
+          <ion-toggle [(ngModel)]="postDraft.isPublished">Published on subdomain</ion-toggle>
+        </div>
+
+        <div class="action-row">
+          <app-button [loading]="postSaving" (pressed)="savePost()">
+            {{ editingPostId ? 'Update Post' : 'Publish Post' }}
+          </app-button>
+          @if (editingPostId) {
+          <ion-button fill="outline" (click)="resetPostForm()">Cancel Edit</ion-button>
+          }
+          @if (postStatusMessage) {
+          <span class="inline-status" role="status">{{ postStatusMessage }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="record-list">
+        @if (postsLoading) {
+        <p class="muted-note">Loading posts...</p>
+        } @else if (posts.length === 0) {
+        <p class="muted-note">No posts created for this village yet.</p>
+        } @else {
+        @for (item of posts; track trackPost($index, item)) {
+        <article class="record-card">
+          <div class="record-main">
+            @if (item.cover_image_url) {
+            <img class="record-thumb" [src]="item.cover_image_url" [alt]="language.localize(item.title)" />
+            }
+            <div>
+              <div class="record-badges">
+                <span class="status-pill status-upcoming">{{ item.category }}</span>
+                @if (eventTitleById(item.event_id); as linkedTitle) {
+                <span class="status-pill status-draft">Event: {{ linkedTitle }}</span>
+                }
+                @if (!item.is_published) {
+                <span class="status-pill status-draft">Draft</span>
+                }
+              </div>
+              <h4>{{ language.localize(item.title) }}</h4>
+              @if (language.localize(item.body)) {
+              <p class="record-desc">{{ language.localize(item.body) }}</p>
+              }
+            </div>
+          </div>
+          <div class="record-actions">
+            <ion-button size="small" fill="clear" (click)="editPost(item)">Edit</ion-button>
+            <ion-button size="small" fill="clear" color="danger" (click)="deletePost(item.id)">Delete</ion-button>
+          </div>
+        </article>
+        }
+        }
+      </div>
+    </section>
     } @else if (statusMessage) {
     <p class="admin-status" role="alert">{{ statusMessage }}</p>
     }
-
-    <p class="integration-notice">{{ language.translate('previewNotice') }}</p>
   </main>
 </ion-content>
