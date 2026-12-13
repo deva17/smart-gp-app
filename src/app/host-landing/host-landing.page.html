@@ -4,7 +4,7 @@
   } @else if (!auth.user()) {
     <app-login></app-login>
   } @else {
-    <app-admin-page></app-admin-page>
+    <main class="unknown-host"><ion-spinner name="crescent"></ion-spinner></main>
   }
 } @else if (context.mode === 'tenant') {
   <app-citizen-dashboard [tenantSlug]="context.tenantSlug" [tenantLanding]="true"></app-citizen-dashboard>
