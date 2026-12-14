@@ -3,7 +3,6 @@ import { Component, Input, ViewChild, inject, signal } from '@angular/core';
 import Swiper from 'swiper';
 import { A11y, Autoplay, Keyboard, Navigation } from 'swiper/modules';
 import type { SwiperOptions } from 'swiper/types';
-import 'swiper/css';
 
 import type { TenantBannerSlide } from '../../../models/tenant-site-config';
 import { LanguageService } from '../../../services/language.service';
