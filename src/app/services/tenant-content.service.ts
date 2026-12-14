@@ -68,26 +68,38 @@ export class TenantContentService {
         if (!data) return null;
 
         const cfg = Array.isArray(data.config) ? data.config[0] : data.config;
-        if (!cfg) return null;
 
         return {
           id: data.id,
           domain: data.domain,
           slug: data.slug,
-          name: data.name,
-          subtitle: data.subtitle,
-          villageName: data.village_name,
-          panchayatSamiti: cfg.panchayat_samiti,
-          district: cfg.district,
-          state: cfg.state,
-          welcomeTitle: cfg.welcome_title,
-          welcomeMessage: cfg.welcome_message,
-          announcement: cfg.announcement,
-          banner: cfg.banner,
-          statistics: cfg.statistics,
-          citizenPortal: cfg.citizen_portal,
-          summaryCards: cfg.summary_cards ?? [],
-          sections: cfg.sections ?? [],
+          name: this.localizedText(data.name),
+          subtitle: this.localizedText(data.subtitle),
+          villageName: this.localizedText(data.village_name),
+          panchayatSamiti: this.localizedText(cfg?.panchayat_samiti),
+          district: this.localizedText(cfg?.district),
+          state: this.localizedText(cfg?.state),
+          welcomeTitle: this.localizedText(cfg?.welcome_title),
+          welcomeMessage: this.localizedText(cfg?.welcome_message),
+          announcement: {
+            label: this.localizedText(cfg?.announcement?.label),
+            title: this.localizedText(cfg?.announcement?.title),
+          },
+          banner: cfg?.banner ?? { enabled: false, slides: [] },
+          statistics: cfg?.statistics ?? {
+            enabled: false,
+            title: { mr: '', hi: '', en: '' },
+            source: '',
+            cards: [],
+          },
+          citizenPortal: cfg?.citizen_portal ?? {
+            certificateServices: [],
+            administrativeOfficials: [],
+            panchayatOfficials: [],
+            staff: [],
+          },
+          summaryCards: cfg?.summary_cards ?? [],
+          sections: cfg?.sections ?? [],
         } as TenantSiteConfig;
       }),
     );
@@ -209,21 +221,26 @@ export class TenantContentService {
     const saveTask = async (): Promise<void> => {
       const { error: cfgError } = await this.supabase
         .from('tenant_site_configs')
-        .update({
-          panchayat_samiti: config.panchayatSamiti,
-          district: config.district,
-          state: config.state,
-          welcome_title: config.welcomeTitle,
-          welcome_message: config.welcomeMessage,
-          announcement: config.announcement,
-          banner: config.banner,
-          statistics: config.statistics,
-          citizen_portal: config.citizenPortal,
-          summary_cards: config.summaryCards,
-          sections: config.sections,
-          updated_by: userId ?? null,
-        })
-        .eq('tenant_id', config.id!);
+        .upsert(
+          {
+            tenant_id: config.id,
+            panchayat_samiti: config.panchayatSamiti,
+            district: config.district,
+            state: config.state,
+            welcome_title: config.welcomeTitle,
+            welcome_message: config.welcomeMessage,
+            announcement: config.announcement,
+            banner: config.banner,
+            statistics: config.statistics,
+            citizen_portal: config.citizenPortal,
+            summary_cards: config.summaryCards,
+            sections: config.sections,
+            updated_by: userId ?? null,
+          },
+          { onConflict: 'tenant_id' },
+        )
+        .select('tenant_id')
+        .single();
 
       if (cfgError) throw cfgError;
 
@@ -253,6 +270,15 @@ export class TenantContentService {
     const rootSuffix = `.${DEFAULT_DOMAIN}`;
     const slug = domain.endsWith(rootSuffix) ? domain.slice(0, -rootSuffix.length) : domain;
     return { domain, slug };
+  }
+
+  private localizedText(value: unknown): TenantSiteConfig['name'] {
+    const localized = this.isRecord(value) ? value : {};
+    return {
+      mr: typeof localized['mr'] === 'string' ? localized['mr'] : '',
+      hi: typeof localized['hi'] === 'string' ? localized['hi'] : '',
+      en: typeof localized['en'] === 'string' ? localized['en'] : '',
+    };
   }
 
   private getTenantSubdomain(tenant: TenantSiteConfig): string {

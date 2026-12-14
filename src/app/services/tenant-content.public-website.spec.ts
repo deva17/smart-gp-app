@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MOCK_TENANT_CONFIGS } from '../data/mock-tenant-configs';
@@ -10,12 +10,132 @@ import { TenantContentService } from './tenant-content.service';
 
 describe('TenantContentService public website config', () => {
   let service: TenantContentService;
+  let supabaseFrom: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    supabaseFrom = vi.fn();
     TestBed.configureTestingModule({
-      providers: [TenantContentService, { provide: SupabaseService, useValue: { client: {} } }],
+      providers: [TenantContentService, { provide: SupabaseService, useValue: { client: { from: supabaseFrom } } }],
     });
     service = TestBed.inject(TenantContentService);
+  });
+
+  it('creates default site config when a tenant has no config row yet', async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: 'gp-42',
+        slug: 'ghatboriko',
+        domain: 'ghatboriko.smartgpo.in',
+        name: { mr: 'घाटबोरी', hi: 'घाटबोरी', en: 'Ghatboriko' },
+        subtitle: null,
+        village_name: { mr: 'घाटबोरी', hi: 'घाटबोरी', en: 'Ghatboriko' },
+        is_active: true,
+        config: null,
+      },
+      error: null,
+    });
+    const eq = vi.fn().mockReturnValue({ maybeSingle });
+    const or = vi.fn().mockReturnValue({ eq });
+    const select = vi.fn().mockReturnValue({ or });
+    supabaseFrom.mockReturnValue({ select });
+
+    const config = await firstValueFrom(service.getTenantConfig('ghatboriko'));
+
+    expect(config).toMatchObject({
+      id: 'gp-42',
+      panchayatSamiti: { mr: '', hi: '', en: '' },
+      banner: { enabled: false, slides: [] },
+      statistics: { enabled: false, source: '', cards: [] },
+      citizenPortal: {
+        certificateServices: [],
+        administrativeOfficials: [],
+        panchayatOfficials: [],
+        staff: [],
+      },
+    });
+  });
+
+  it('fills missing localized announcement text from an existing default row', async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: 'gp-42',
+        slug: 'ghatboriko',
+        domain: 'ghatboriko.smartgpo.in',
+        name: { mr: 'घाटबोरी', hi: 'घाटबोरी', en: 'Ghatboriko' },
+        subtitle: {},
+        village_name: { mr: 'घाटबोरी', hi: 'घाटबोरी', en: 'Ghatboriko' },
+        is_active: true,
+        config: { announcement: {} },
+      },
+      error: null,
+    });
+    const eq = vi.fn().mockReturnValue({ maybeSingle });
+    const or = vi.fn().mockReturnValue({ eq });
+    const select = vi.fn().mockReturnValue({ or });
+    supabaseFrom.mockReturnValue({ select });
+
+    const config = await firstValueFrom(service.getTenantConfig('ghatboriko'));
+
+    expect(config?.announcement).toEqual({
+      label: { mr: '', hi: '', en: '' },
+      title: { mr: '', hi: '', en: '' },
+    });
+  });
+
+  it('saves website config to Supabase and serves it to a subdomain GET', async () => {
+    const tenant = {
+      ...MOCK_TENANT_CONFIGS[0],
+      id: 'gp-42',
+      domain: 'ghatboriko.smartgpo.in',
+    };
+    const website: WebsiteManagerData = {
+      gram_panchayat_id: 'wrong-id',
+      subdomain: 'wrong.example',
+      banners: [{ id: 'hero', imageUrl: 'https://cdn.example/hero.jpg', caption: 'Updated hero', order: 1 }],
+      overviewCards: [],
+      citizenServices: [],
+      fixedStats: { visible: false },
+      adminOfficers: [],
+      gpOfficeBearers: [],
+      gpStaff: [],
+      sections: [],
+    };
+    const single = vi.fn().mockResolvedValue({ data: { tenant_id: 'gp-42' }, error: null });
+    const selectWrite = vi.fn().mockReturnValue({ single });
+    const upsert = vi.fn().mockReturnValue({ select: selectWrite });
+    supabaseFrom.mockReturnValue({ upsert });
+
+    await firstValueFrom(service.saveWebsiteManagerConfig(tenant, website));
+
+    expect(supabaseFrom).toHaveBeenCalledWith('tenant_site_configs');
+    const savedConfig = upsert.mock.calls[0][0];
+    expect(savedConfig).toMatchObject({
+      tenant_id: 'gp-42',
+      banner: { websiteManager: { ...website, gram_panchayat_id: 'gp-42', subdomain: tenant.domain } },
+    });
+    expect(upsert).toHaveBeenCalledWith(expect.anything(), { onConflict: 'tenant_id' });
+    expect(selectWrite).toHaveBeenCalledWith('tenant_id');
+
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: tenant.id,
+        slug: tenant.slug,
+        domain: tenant.domain,
+        name: tenant.name,
+        subtitle: tenant.subtitle,
+        village_name: tenant.villageName,
+        is_active: true,
+        config: [savedConfig],
+      },
+      error: null,
+    });
+    const eq = vi.fn().mockReturnValue({ maybeSingle });
+    const or = vi.fn().mockReturnValue({ eq });
+    const selectRead = vi.fn().mockReturnValue({ or });
+    supabaseFrom.mockReturnValue({ select: selectRead });
+
+    const published = await firstValueFrom(service.getPublicWebsiteConfig(tenant.domain));
+    expect(published?.banners).toEqual(website.banners);
   });
 
   it('publishes ordered banners and only visible sections for the subdomain portal', () => {
