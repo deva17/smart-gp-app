@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import {
@@ -9,6 +10,7 @@ import {
   IonLabel,
   IonMenu,
   IonMenuButton,
+  MenuController,
   IonRouterOutlet,
   IonSplitPane,
   IonTabBar,
@@ -27,6 +29,7 @@ import {
   downloadOutline,
   homeOutline,
   layersOutline,
+  logOutOutline,
   megaphoneOutline,
   peopleOutline,
   personCircleOutline,
@@ -37,7 +40,9 @@ import {
   walletOutline,
 } from 'ionicons/icons';
 
+import { AuthService } from '../core/auth.service';
 import { GpStoreService } from '../core/gp-store.service';
+import { LogoutFlowService } from '../core/logout-flow.service';
 import { TenantContentService } from '../services/tenant-content.service';
 
 interface AdminNavItem {
@@ -71,8 +76,12 @@ interface AdminNavItem {
   ],
 })
 export class AdminShellPage {
+  private readonly browserWindow = inject(DOCUMENT).defaultView;
+  private readonly menuController = inject(MenuController);
   private readonly store = inject(GpStoreService);
   private readonly tenantContent = inject(TenantContentService);
+  private readonly logoutFlow = inject(LogoutFlowService);
+  readonly auth = inject(AuthService);
 
   readonly notice = signal('');
   readonly syncState = this.store.syncState;
@@ -123,6 +132,7 @@ export class AdminShellPage {
       downloadOutline,
       homeOutline,
       layersOutline,
+      logOutOutline,
       megaphoneOutline,
       peopleOutline,
       personCircleOutline,
@@ -159,6 +169,16 @@ export class AdminShellPage {
       this.notice.set('सिंक पूर्ण झाले');
     } catch (error) {
       this.notice.set(error instanceof Error ? error.message : 'सिंक करताना अनपेक्षित त्रुटी आली');
+    }
+  }
+
+  async logout(): Promise<void> {
+    await this.logoutFlow.requestLogout();
+  }
+
+  closeMenuOnMobile(): void {
+    if (this.browserWindow?.matchMedia('(max-width: 991px)').matches) {
+      void this.menuController.close('admin-menu');
     }
   }
 }

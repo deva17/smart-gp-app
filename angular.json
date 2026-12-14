@@ -32,6 +32,11 @@
                 "input": "src/assets",
                 "output": "assets"
               },
+              {
+                "glob": ".htaccess",
+                "input": ".",
+                "output": "/"
+              }
             ],
             "styles": [
               "src/global.scss",

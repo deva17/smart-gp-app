@@ -1,5 +1,7 @@
 import type { Routes } from '@angular/router';
 
+import { adminAuthGuard, adminLoginGuard } from './core/admin-route.guards';
+
 export const routes: Routes = [
   {
     path: '',
@@ -13,6 +15,7 @@ export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () => import('./login/login.page').then((m) => m.LoginPage),
+    canActivate: [adminLoginGuard],
   },
   {
     path: 'role-selection',
@@ -29,6 +32,8 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
+    canActivate: [adminAuthGuard],
+    canActivateChild: [adminAuthGuard],
     loadComponent: () => import('./admin/shell.page').then((m) => m.AdminShellPage),
     children: [
       {

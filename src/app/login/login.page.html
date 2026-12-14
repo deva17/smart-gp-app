@@ -1,53 +1,162 @@
 <ion-content [fullscreen]="true" class="login-content">
-  <main class="login-screen">
-    <app-language-selector class="page-language"></app-language-selector>
-    <section class="brand-section">
-      <div class="brand-icon">
-        <ion-icon name="shield-checkmark-outline"></ion-icon>
+  <main class="login-layout">
+    <div class="login-utilities" aria-label="पोर्टल स्थिती आणि भाषा">
+      <div class="language-pill">
+        <span aria-hidden="true">🌐</span>
+        <app-language-selector></app-language-selector>
       </div>
-      <h1>{{ language.translate('appName') }}</h1>
-      <p>{{ language.translate('digitalPanchayatPortal') }}</p>
+      <span class="online-pill"><span class="online-dot"></span> ऑनलाईन</span>
+    </div>
+
+    <section class="brand-panel" aria-labelledby="brand-title">
+      <div class="network-art" aria-hidden="true">
+        <svg viewBox="0 0 520 520" preserveAspectRatio="xMidYMid slice">
+          <path
+            d="M22 380 147 275l91 38 116-145 144 66M73 105l112 84 78-58 105 99 104-125M147 275l38-86 111-58m-58 182 27 91 89 47 116-217"
+          />
+          <circle cx="22" cy="380" r="7" />
+          <circle cx="147" cy="275" r="8" />
+          <circle cx="238" cy="313" r="6" />
+          <circle cx="354" cy="168" r="9" />
+          <circle cx="498" cy="234" r="7" />
+          <circle cx="73" cy="105" r="6" />
+          <circle cx="185" cy="189" r="8" />
+          <circle cx="263" cy="131" r="6" />
+          <circle cx="368" cy="230" r="7" />
+          <circle cx="472" cy="105" r="8" />
+          <circle cx="265" cy="404" r="6" />
+          <circle cx="354" cy="451" r="8" />
+        </svg>
+      </div>
+
+      <div class="brand-content">
+        <div class="brand-icon">
+          <span class="brand-icon-glow"></span>
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+        </div>
+        <p class="brand-eyebrow">महाराष्ट्र शासन · डिजिटल ग्रामविकास</p>
+        <h1 id="brand-title">स्मार्ट ग्रामपंचायत</h1>
+        <p class="brand-description">डिजिटल ग्रामपंचायत पोर्टल</p>
+      </div>
     </section>
 
-    <section class="login-card">
-      <header>
-        <h2>{{ language.translate('welcomeBack') }}</h2>
-        <p>{{ language.translate('loginContinue') }}</p>
-      </header>
+    <section class="workspace" aria-label="प्रशासकीय लॉगिन">
+      <article class="login-card">
+        <header class="card-header">
+          <span class="login-badge">
+            <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+            प्रशासकीय लॉगिन
+          </span>
+          <h2>अधिकृत पोर्टल प्रवेश</h2>
+          <p>ग्रामपंचायत कामकाज नियंत्रण कक्ष</p>
+        </header>
 
-      <form class="login-form" (submit)="onSubmit($event)">
-        <app-input
-          label="Email"
-          placeholder="operator@smartgpo.in"
-          type="email"
-          [(value)]="email"
-        ></app-input>
+        <div class="role-selector" role="group" aria-label="लॉगिन भूमिका निवडा">
+          <button
+            type="button"
+            [class.active]="role() === 'officer'"
+            [attr.aria-pressed]="role() === 'officer'"
+            (click)="role.set('officer')"
+          >
+            ग्रामपंचायत अधिकारी
+          </button>
+          <button
+            type="button"
+            [class.active]="role() === 'operator'"
+            [attr.aria-pressed]="role() === 'operator'"
+            (click)="role.set('operator')"
+          >
+            ऑपरेटर
+          </button>
+        </div>
 
-        <app-password-input
-          [label]="language.translate('password')"
-          [placeholder]="language.translate('enterPassword')"
-          [toggleLabel]="language.translate('togglePassword')"
-          [(value)]="password"
-        ></app-password-input>
+        <form class="login-form" (submit)="onSubmit($event)">
+          <label class="form-field" for="login-email">
+            <span class="field-label">Email / यूजर आयडी</span>
+            <span class="input-shell">
+              <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="username"
+                placeholder="26818"
+                [value]="email()"
+                (input)="updateEmail($event)"
+                required
+              />
+            </span>
+          </label>
 
-        @if (errorMessage()) {
-        <p class="login-error" role="alert">{{ errorMessage() }}</p>
-        }
+          <label class="form-field" for="login-password">
+            <span class="field-label">पासवर्ड</span>
+            <span class="input-shell">
+              <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+              <input
+                id="login-password"
+                name="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                [value]="password()"
+                (input)="updatePassword($event)"
+                (keydown)="updateCapsLock($event)"
+                (keyup)="updateCapsLock($event)"
+                required
+              />
+              <button
+                class="visibility-button"
+                type="button"
+                [attr.aria-label]="showPassword() ? 'पासवर्ड लपवा' : 'पासवर्ड दाखवा'"
+                [attr.aria-pressed]="showPassword()"
+                (click)="togglePasswordVisibility()"
+              >
+                <ion-icon [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+              </button>
+            </span>
+          </label>
 
-        <button class="forgot-password" type="button">{{ language.translate('forgotPassword') }}</button>
+          @if (capsLockOn()) {
+          <p class="caps-lock-warning" role="status">Caps Lock सुरू आहे</p>
+          }
 
-        <app-button type="submit" expand="block" [loading]="loading()">{{ language.translate('login') }}</app-button>
-      </form>
+          <div class="form-utilities">
+            <label class="remember-option">
+              <input type="checkbox" [checked]="rememberMe()" (change)="updateRememberMe($event)" />
+              <span>लक्षात ठेवा</span>
+            </label>
+            <button class="forgot-password" type="button">पासवर्ड विसरलात?</button>
+          </div>
 
-      <p class="support-text">
-        {{ language.translate('needHelp') }}
-        <button type="button">{{ language.translate('contactSupport') }}</button>
-      </p>
+          @if (errorMessage()) {
+          <p class="login-error" role="alert">{{ errorMessage() }}</p>
+          }
+
+          <button class="login-button" type="submit" [disabled]="!canSubmit()">
+            @if (isLoading()) {
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <span>प्रवेश होत आहे…</span>
+            } @else {
+            <span>लॉगिन</span>
+            <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+            }
+          </button>
+        </form>
+
+        <p class="help-link">
+          मदत हवी आहे?
+          <button type="button">सहाय्याशी संपर्क साधा</button>
+        </p>
+      </article>
+
+      <footer class="workspace-footer">
+        <div class="trust-badges">
+          <span><b aria-hidden="true">✓</b> ऑफलाइन सिंक तयार</span>
+          <span><b aria-hidden="true">✓</b> सुरक्षित आणि विश्वासार्ह</span>
+        </div>
+        <p>महाराष्ट्र शासन डिजिटल उपक्रम</p>
+      </footer>
     </section>
-
-    <p class="secure-label">
-      <ion-icon name="shield-checkmark-outline"></ion-icon>
-      {{ language.translate('secureTrusted') }}
-    </p>
   </main>
 </ion-content>
