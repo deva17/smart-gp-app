@@ -13,6 +13,7 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 
+import { LogoutFlowService } from '../core/logout-flow.service';
 import type { LocalizedText } from '../models/language';
 import type {
   CitizenProfile,
@@ -103,6 +104,7 @@ export class AdminPage {
   private readonly eventsPosts = inject(EventsPostsService);
   private readonly tenantMedia = inject(TenantMediaService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly logoutFlow = inject(LogoutFlowService);
   readonly auth = inject(AuthService);
   readonly language = inject(LanguageService);
 
@@ -207,7 +209,7 @@ export class AdminPage {
   }
 
   async signOut(): Promise<void> {
-    await this.auth.signOut();
+    await this.logoutFlow.requestLogout();
   }
 
   loadTenant(slug: string): void {

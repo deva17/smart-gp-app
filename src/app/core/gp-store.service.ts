@@ -341,6 +341,16 @@ export class GpStoreService {
     return collection ? records.filter((record) => record.collection === collection) : records;
   }
 
+  async pendingSyncCount(): Promise<number> {
+    const scope = this.scope();
+    if (!scope) {
+      return 0;
+    }
+
+    const records = await this.listRecords();
+    return records.filter((record) => record.gram_panchayat_id === scope.gram_panchayat_id && !record.synced).length;
+  }
+
   async syncNow(): Promise<void> {
     if (!this.isOnline()) {
       throw new Error('इंटरनेट उपलब्ध झाल्यावर पुन्हा सिंक करा.');

@@ -2,12 +2,12 @@ import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { IonButton, IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cameraOutline, logOutOutline, saveOutline, shieldCheckmarkOutline } from 'ionicons/icons';
 
 import { GpStoreService } from '../core/gp-store.service';
+import { LogoutFlowService } from '../core/logout-flow.service';
 import type { TenantSiteConfig } from '../models/tenant-site-config';
 import { SupabaseService } from '../services/supabase.service';
 import { TenantContentService } from '../services/tenant-content.service';
@@ -35,7 +35,7 @@ export class ProfilePage implements OnInit {
   private readonly tenantContent = inject(TenantContentService);
   private readonly store = inject(GpStoreService);
   private readonly supabase = inject(SupabaseService);
-  private readonly router = inject(Router);
+  private readonly logoutFlow = inject(LogoutFlowService);
 
   readonly tenants = signal<TenantSummary[]>([]);
   readonly config = signal<TenantSiteConfig | null>(null);
@@ -141,19 +141,7 @@ export class ProfilePage implements OnInit {
   }
 
   async logout(): Promise<void> {
-    try {
-      const { error } = await this.supabase.client.auth.signOut();
-      if (error) {
-        this.statusMessage.set(`साइन आउट करता आले नाही: ${error.message}`);
-        return;
-      }
-
-      await this.router.navigateByUrl('/login', { replaceUrl: true });
-    } catch (error) {
-      this.statusMessage.set(
-        error instanceof Error ? `साइन आउट करता आले नाही: ${error.message}` : 'साइन आउट करताना त्रुटी आली.',
-      );
-    }
+    await this.logoutFlow.requestLogout();
   }
 
   updateName(name: string): void {

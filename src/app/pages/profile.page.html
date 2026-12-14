@@ -6,9 +6,6 @@
         <h1>प्रोफाईल</h1>
         <p>ऑपरेटरची माहिती आणि ग्रामपंचायत खाते व्यवस्थापित करा.</p>
       </div>
-      <ion-button fill="outline" color="danger" (click)="logout()">
-        <ion-icon slot="start" name="log-out-outline"></ion-icon> साइन आउट
-      </ion-button>
     </header>
 
     <div class="profile-grid">
@@ -104,6 +101,17 @@
         </div>
       </section>
     </div>
+    <section class="logout-panel" aria-labelledby="logout-heading">
+      <div>
+        <p class="eyebrow">सत्र व्यवस्थापन</p>
+        <h2 id="logout-heading">या डिव्हाइसवरून लॉगआउट करा</h2>
+        <p>लॉगआउट करण्यापूर्वी सिंक न झालेल्या नोंदी तपासल्या जातील.</p>
+      </div>
+      <ion-button expand="block" color="danger" (click)="logout()">
+        <ion-icon slot="start" name="log-out-outline" aria-hidden="true"></ion-icon>
+        लॉगआउट
+      </ion-button>
+    </section>
     @if (statusMessage()) {
     <p class="status-message" role="status">{{ statusMessage() }}</p>
     }

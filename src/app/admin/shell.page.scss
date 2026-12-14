@@ -122,6 +122,22 @@ ion-menu ion-content {
   border-top: 1px solid rgba(148, 163, 184, 0.16);
 }
 
+.sidebar-logout {
+  --background: transparent;
+  --border-color: rgba(239, 68, 68, 0.5);
+  --border-radius: 10px;
+  --color: #fca5a5;
+  margin: 12px 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sidebar-logout:hover {
+  --background: rgba(239, 68, 68, 0.12);
+  --border-color: #ef4444;
+  --color: #fecaca;
+}
+
 .footer-avatar {
   display: grid;
   width: 34px;
