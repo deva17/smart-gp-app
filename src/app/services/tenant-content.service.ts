@@ -48,28 +48,49 @@ export class TenantContentService {
 
   getTenantConfig(subdomain: string): Observable<TenantSiteConfig | null> {
     const lookup = this.normalizeSubdomain(subdomain);
-    return from(
-      this.supabase
-        .from('tenants')
-        .select(
-          `id, slug, domain, name, subtitle, village_name,
-           config:tenant_site_configs(
-             panchayat_samiti, district, state,
-             welcome_title, welcome_message, announcement,
-             banner, statistics, citizen_portal, summary_cards, sections
-           )`,
-        )
-        .or(`slug.eq.${lookup.slug},domain.eq.${lookup.domain}`)
-        .eq('is_active', true)
-        .maybeSingle(),
-    ).pipe(
-      map(({ data, error }) => {
-        if (error) throw error;
-        if (!data) return null;
+    const tenantQuery = this.supabase
+      .from('tenants')
+      .select(
+        `id, slug, domain, name, subtitle, village_name,
+         config:tenant_site_configs(
+           panchayat_samiti, district, state,
+           welcome_title, welcome_message, announcement,
+           banner, statistics, citizen_portal, summary_cards, sections
+         )`,
+      )
+      .or(`slug.eq.${lookup.slug},domain.eq.${lookup.domain}`)
+      .eq('is_active', true)
+      .maybeSingle();
+    const globalConfigQuery = this.supabase
+      .from('global_website_config')
+      .select('admin_officers')
+      .eq('id', 'default')
+      .maybeSingle();
 
+    return from(Promise.all([tenantQuery, globalConfigQuery])).pipe(
+      map(([tenantResult, globalConfigResult]) => {
+        if (tenantResult.error) throw tenantResult.error;
+        if (!tenantResult.data) return null;
+        if (globalConfigResult.error) throw globalConfigResult.error;
+        if (!globalConfigResult.data) {
+          throw new Error('Global administrative officials configuration is missing.');
+        }
+
+        const storedOfficials = globalConfigResult.data.admin_officers;
+        if (!Array.isArray(storedOfficials)) {
+          throw new Error('Global administrative officials configuration is invalid.');
+        }
+        const globalOfficials = storedOfficials.filter(
+          (person): person is WebsitePersonItem => this.isWebsitePerson(person),
+        );
+        if (globalOfficials.length !== storedOfficials.length) {
+          throw new Error('Global administrative officials configuration contains invalid records.');
+        }
+
+        const data = tenantResult.data;
         const cfg = Array.isArray(data.config) ? data.config[0] : data.config;
 
-        return {
+        const tenant: TenantSiteConfig = {
           id: data.id,
           domain: data.domain,
           slug: data.slug,
@@ -100,7 +121,8 @@ export class TenantContentService {
           },
           summaryCards: cfg?.summary_cards ?? [],
           sections: cfg?.sections ?? [],
-        } as TenantSiteConfig;
+        };
+        return this.applyGlobalAdministrativeOfficials(tenant, globalOfficials);
       }),
     );
   }
@@ -224,6 +246,8 @@ export class TenantContentService {
         citizenPortal,
       },
       userId,
+      false,
+      scopedData.adminOfficers,
     );
   }
 
@@ -306,12 +330,29 @@ export class TenantContentService {
     };
   }
 
-  saveTenantConfig(config: TenantSiteConfig, userId?: string, updateTenantIdentity = false): Observable<void> {
+  saveTenantConfig(
+    config: TenantSiteConfig,
+    userId?: string,
+    updateTenantIdentity = false,
+    globalAdministrativeOfficials?: WebsitePersonItem[],
+  ): Observable<void> {
     if (!config.id) {
       throw new Error('Missing tenant id');
     }
 
     const saveTask = async (): Promise<void> => {
+      if (globalAdministrativeOfficials) {
+        const { error: globalError } = await this.supabase
+          .from('global_website_config')
+          .upsert(
+            { id: 'default', admin_officers: globalAdministrativeOfficials },
+            { onConflict: 'id' },
+          )
+          .select('id')
+          .single();
+        if (globalError) throw globalError;
+      }
+
       const { error: cfgError } = await this.supabase
         .from('tenant_site_configs')
         .upsert(
@@ -352,6 +393,32 @@ export class TenantContentService {
     };
 
     return from(saveTask());
+  }
+
+  private applyGlobalAdministrativeOfficials(
+    tenant: TenantSiteConfig,
+    officials: WebsitePersonItem[],
+  ): TenantSiteConfig {
+    const phoneById = new Map(
+      tenant.citizenPortal.administrativeOfficials.map((person) => [person.id, person.phone]),
+    );
+    const citizenPortalOfficials = officials.map((person) =>
+      this.toStoredCitizenProfile(person, phoneById.get(person.id) ?? ''),
+    );
+    const websiteManager = tenant.banner.websiteManager
+      ? { ...tenant.banner.websiteManager, adminOfficers: officials }
+      : undefined;
+
+    return {
+      ...tenant,
+      citizenPortal: {
+        ...tenant.citizenPortal,
+        administrativeOfficials: citizenPortalOfficials,
+      },
+      banner: websiteManager
+        ? { ...tenant.banner, websiteManager }
+        : tenant.banner,
+    };
   }
 
   private normalizeSubdomain(value: string): { domain: string; slug: string } {

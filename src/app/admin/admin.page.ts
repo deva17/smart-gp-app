@@ -322,29 +322,41 @@ export class AdminPage {
     }
 
     const profileSnapshot = this.citizenProfileSnapshot(this.config);
-    const configToSave =
-      JSON.stringify(this.savedCitizenProfileSnapshot) !== JSON.stringify(profileSnapshot)
-        ? this.tenantContent.syncWebsiteManagerProfilesFromCitizenPortal(
-            this.config,
-            this.savedCitizenProfileSnapshot ?? undefined,
-          )
-        : this.config;
+    const profilesChanged =
+      JSON.stringify(this.savedCitizenProfileSnapshot) !== JSON.stringify(profileSnapshot);
+    const administrativeOfficialsChanged =
+      JSON.stringify(this.savedCitizenProfileSnapshot?.administrativeOfficials) !==
+      JSON.stringify(profileSnapshot.administrativeOfficials);
+    const configToSave = profilesChanged
+      ? this.tenantContent.syncWebsiteManagerProfilesFromCitizenPortal(
+          this.config,
+          this.savedCitizenProfileSnapshot ?? undefined,
+        )
+      : this.config;
 
     this.saving = true;
     this.statusMessage = '';
-    this.tenantContent.saveTenantConfig(configToSave, this.auth.user()?.id, this.auth.isSuperAdmin()).subscribe({
-      next: () => {
-        this.savedCitizenProfileSnapshot = profileSnapshot;
-        this.statusMessage = 'Website changes saved to Supabase.';
-        this.saving = false;
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        this.statusMessage = err instanceof Error ? err.message : this.language.translate('previewSaveFailed');
-        this.saving = false;
-        this.cdr.markForCheck();
-      },
-    });
+    this.tenantContent
+      .saveTenantConfig(
+        configToSave,
+        this.auth.user()?.id,
+        this.auth.isSuperAdmin(),
+        administrativeOfficialsChanged ? configToSave.banner.websiteManager?.adminOfficers : undefined,
+      )
+      .subscribe({
+        next: () => {
+          this.savedCitizenProfileSnapshot = profileSnapshot;
+          this.statusMessage = 'Website changes saved to Supabase.';
+          this.saving = false;
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.statusMessage =
+            err instanceof Error ? err.message : this.language.translate('previewSaveFailed');
+          this.saving = false;
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   private citizenProfileSnapshot(

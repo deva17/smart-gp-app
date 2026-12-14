@@ -37,7 +37,25 @@ describe('TenantContentService public website config', () => {
     const eq = vi.fn().mockReturnValue({ maybeSingle });
     const or = vi.fn().mockReturnValue({ eq });
     const select = vi.fn().mockReturnValue({ or });
-    supabaseFrom.mockReturnValue({ select });
+    const globalMaybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        admin_officers: [
+          {
+            id: 'global-ceo',
+            photoUrl: 'global-ceo.jpg',
+            name: 'Shared CEO',
+            designation: 'Chief Executive Officer',
+            visible: true,
+          },
+        ],
+      },
+      error: null,
+    });
+    const globalEq = vi.fn().mockReturnValue({ maybeSingle: globalMaybeSingle });
+    const globalSelect = vi.fn().mockReturnValue({ eq: globalEq });
+    supabaseFrom.mockImplementation((table: string) =>
+      table === 'tenants' ? { select } : { select: globalSelect },
+    );
 
     const config = await firstValueFrom(service.getTenantConfig('ghatboriko'));
 
@@ -48,7 +66,15 @@ describe('TenantContentService public website config', () => {
       statistics: { enabled: false, source: '', cards: [] },
       citizenPortal: {
         certificateServices: [],
-        administrativeOfficials: [],
+        administrativeOfficials: [
+          {
+            id: 'global-ceo',
+            photoUrl: 'global-ceo.jpg',
+            name: 'Shared CEO',
+            role: 'Chief Executive Officer',
+            phone: '',
+          },
+        ],
         panchayatOfficials: [],
         staff: [],
       },
@@ -72,7 +98,15 @@ describe('TenantContentService public website config', () => {
     const eq = vi.fn().mockReturnValue({ maybeSingle });
     const or = vi.fn().mockReturnValue({ eq });
     const select = vi.fn().mockReturnValue({ or });
-    supabaseFrom.mockReturnValue({ select });
+    const globalMaybeSingle = vi.fn().mockResolvedValue({
+      data: { admin_officers: [] },
+      error: null,
+    });
+    const globalEq = vi.fn().mockReturnValue({ maybeSingle: globalMaybeSingle });
+    const globalSelect = vi.fn().mockReturnValue({ eq: globalEq });
+    supabaseFrom.mockImplementation((table: string) =>
+      table === 'tenants' ? { select } : { select: globalSelect },
+    );
 
     const config = await firstValueFrom(service.getTenantConfig('ghatboriko'));
 
@@ -80,6 +114,70 @@ describe('TenantContentService public website config', () => {
       label: { mr: '', hi: '', en: '' },
       title: { mr: '', hi: '', en: '' },
     });
+  });
+
+  it('uses the shared official list instead of tenant-specific official records', async () => {
+    const sharedOfficials = [
+      {
+        id: 'global-ceo',
+        photoUrl: 'global-ceo.jpg',
+        name: 'Shared CEO',
+        designation: 'Chief Executive Officer',
+        visible: true,
+      },
+    ];
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: 'gp-77',
+        slug: 'other-village',
+        domain: 'other-village.smartgpo.in',
+        name: { mr: 'गाव', hi: 'गाव', en: 'Village' },
+        subtitle: null,
+        village_name: { mr: 'गाव', hi: 'गाव', en: 'Village' },
+        is_active: true,
+        config: {
+          citizen_portal: {
+            administrativeOfficials: [
+              { id: 'local-ceo', name: 'Local CEO', role: 'CEO', photoUrl: 'local.jpg', phone: '' },
+            ],
+            certificateServices: [],
+            panchayatOfficials: [],
+            staff: [],
+          },
+          banner: {
+            enabled: false,
+            slides: [],
+            websiteManager: { adminOfficers: [{ id: 'local-ceo' }] },
+          },
+        },
+      },
+      error: null,
+    });
+    const eq = vi.fn().mockReturnValue({ maybeSingle });
+    const or = vi.fn().mockReturnValue({ eq });
+    const select = vi.fn().mockReturnValue({ or });
+    const globalMaybeSingle = vi.fn().mockResolvedValue({
+      data: { admin_officers: sharedOfficials },
+      error: null,
+    });
+    const globalEq = vi.fn().mockReturnValue({ maybeSingle: globalMaybeSingle });
+    const globalSelect = vi.fn().mockReturnValue({ eq: globalEq });
+    supabaseFrom.mockImplementation((table: string) =>
+      table === 'tenants' ? { select } : { select: globalSelect },
+    );
+
+    const config = await firstValueFrom(service.getTenantConfig('other-village'));
+
+    expect(config?.citizenPortal.administrativeOfficials).toEqual([
+      {
+        id: 'global-ceo',
+        name: 'Shared CEO',
+        role: 'Chief Executive Officer',
+        photoUrl: 'global-ceo.jpg',
+        phone: '',
+      },
+    ]);
+    expect(config?.banner.websiteManager?.adminOfficers).toEqual(sharedOfficials);
   });
 
   it('saves website config to Supabase and serves it to a subdomain GET', async () => {
@@ -111,11 +209,21 @@ describe('TenantContentService public website config', () => {
     const single = vi.fn().mockResolvedValue({ data: { tenant_id: 'gp-42' }, error: null });
     const selectWrite = vi.fn().mockReturnValue({ single });
     const upsert = vi.fn().mockReturnValue({ select: selectWrite });
-    supabaseFrom.mockReturnValue({ upsert });
+    const globalSingle = vi.fn().mockResolvedValue({ data: { id: 'default' }, error: null });
+    const globalSelectWrite = vi.fn().mockReturnValue({ single: globalSingle });
+    const globalUpsert = vi.fn().mockReturnValue({ select: globalSelectWrite });
+    supabaseFrom.mockImplementation((table: string) =>
+      table === 'global_website_config' ? { upsert: globalUpsert } : { upsert },
+    );
 
     await firstValueFrom(service.saveWebsiteManagerConfig(tenant, website));
 
     expect(supabaseFrom).toHaveBeenCalledWith('tenant_site_configs');
+    expect(supabaseFrom).toHaveBeenCalledWith('global_website_config');
+    expect(globalUpsert).toHaveBeenCalledWith(
+      { id: 'default', admin_officers: website.adminOfficers },
+      { onConflict: 'id' },
+    );
     const savedConfig = upsert.mock.calls[0][0];
     expect(savedConfig).toMatchObject({
       tenant_id: 'gp-42',
@@ -150,10 +258,19 @@ describe('TenantContentService public website config', () => {
     const eq = vi.fn().mockReturnValue({ maybeSingle });
     const or = vi.fn().mockReturnValue({ eq });
     const selectRead = vi.fn().mockReturnValue({ or });
-    supabaseFrom.mockReturnValue({ select: selectRead });
+    const globalReadMaybeSingle = vi.fn().mockResolvedValue({
+      data: { admin_officers: website.adminOfficers },
+      error: null,
+    });
+    const globalReadEq = vi.fn().mockReturnValue({ maybeSingle: globalReadMaybeSingle });
+    const globalReadSelect = vi.fn().mockReturnValue({ eq: globalReadEq });
+    supabaseFrom.mockImplementation((table: string) =>
+      table === 'tenants' ? { select: selectRead } : { select: globalReadSelect },
+    );
 
     const published = await firstValueFrom(service.getPublicWebsiteConfig(tenant.domain));
     expect(published?.banners).toEqual(website.banners);
+    expect(published?.adminOfficers).toEqual(website.adminOfficers);
   });
 
   it('publishes ordered banners and only visible sections for the subdomain portal', () => {
