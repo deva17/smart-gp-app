@@ -170,28 +170,24 @@
       </div>
     }
 
-    <ion-grid class="profile-grid">
-      <ion-row>
-        @for (profile of content.administrativeOfficials; track profile.id) {
-          <ion-col size="6">
-            <ion-card class="profile-card arch-profile-card">
-              <div class="arch-photo">
-                <img
-                  [src]="profile.photoUrl || placeholderAvatar"
-                  [alt]="profile.name"
-                  loading="lazy"
-                  (error)="handleProfileImageError($event)"
-                />
-              </div>
-              <div class="profile-copy">
-                <h3>{{ profile.name || '—' }}</h3>
-                <p>{{ profile.role || '—' }}</p>
-              </div>
-            </ion-card>
-          </ion-col>
-        }
-      </ion-row>
-    </ion-grid>
+    <div class="profile-grid">
+      @for (profile of content.administrativeOfficials; track profile.id) {
+        <ion-card class="profile-card">
+          <div class="arch-photo">
+            <img
+              [src]="profile.photoUrl || placeholderAvatar"
+              [alt]="profile.name"
+              loading="lazy"
+              (error)="handleProfileImageError($event)"
+            />
+          </div>
+          <div class="profile-copy">
+            <h3>{{ profile.name || '—' }}</h3>
+            <p>{{ profile.role || '—' }}</p>
+          </div>
+        </ion-card>
+      }
+    </div>
 
     <div class="local-leadership-heading">
       <h3>ग्रामपंचायत पदाधिकारी</h3>
@@ -241,29 +237,25 @@
       <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
     </header>
 
-    <ion-grid class="profile-grid">
-      <ion-row>
-        @for (profile of content.staff; track profile.id) {
-          <ion-col size="6">
-            <ion-card class="profile-card arch-profile-card staff-profile-card">
-              <div class="arch-photo">
-                <img
-                  [src]="profile.photoUrl || placeholderAvatar"
-                  [alt]="profile.name"
-                  loading="lazy"
-                  (error)="handleProfileImageError($event)"
-                />
-              </div>
-              <div class="profile-copy">
-                <h3>{{ profile.name || '—' }}</h3>
-                <p>{{ profile.role || '—' }}</p>
-                <small>{{ profile.phone || '—' }}</small>
-              </div>
-            </ion-card>
-          </ion-col>
-        }
-      </ion-row>
-    </ion-grid>
+    <div class="profile-grid">
+      @for (profile of content.staff; track profile.id) {
+        <ion-card class="profile-card">
+          <div class="arch-photo">
+            <img
+              [src]="profile.photoUrl || placeholderAvatar"
+              [alt]="profile.name"
+              loading="lazy"
+              (error)="handleProfileImageError($event)"
+            />
+          </div>
+          <div class="profile-copy">
+            <h3>{{ profile.name || '—' }}</h3>
+            <p>{{ profile.role || '—' }}</p>
+            <small>{{ profile.phone || '—' }}</small>
+          </div>
+        </ion-card>
+      }
+    </div>
   </section>
   }
 </div>

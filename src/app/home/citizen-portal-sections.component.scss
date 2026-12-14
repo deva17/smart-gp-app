@@ -55,13 +55,18 @@
   color: #0f4c3a;
 }
 
-.certificate-grid,
-.profile-grid {
+.certificate-grid {
   padding: 0;
 }
 
-.certificate-grid ion-col,
-.profile-grid ion-col {
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  padding: 0;
+}
+
+.certificate-grid ion-col {
   padding: 6px;
 }
 
@@ -287,30 +292,18 @@
   overflow: hidden;
   margin: 0;
   border: 1px solid #e4eee8;
-  border-radius: 999px 999px 16px 16px;
+  border-radius: 16px;
   background: #fff;
   box-shadow: 0 6px 18px rgba(15, 76, 58, 0.07);
 }
 
-.arch-profile-card {
-  position: relative;
-  height: 100%;
-  padding-bottom: 4px;
-}
-
-.arch-profile-card::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 4px;
-  background: #ea580c;
-  content: '';
-}
-
 .arch-photo {
-  height: 132px;
+  width: min(150px, calc(100% - 24px));
+  height: 180px;
+  margin: 12px auto 0;
   overflow: hidden;
+  border-radius: 12px;
+  border-bottom: 4px solid #ea580c;
   background: #eaf3ee;
 }
 
@@ -319,7 +312,7 @@
   height: 100%;
   display: block;
   object-fit: cover;
-  object-position: center 24%;
+  object-position: center;
 }
 
 .profile-copy {
@@ -400,10 +393,6 @@
   --padding-start: 10px;
   --padding-end: 10px;
   font-size: 12px;
-}
-
-.staff-profile-card {
-  border-radius: 22px;
 }
 
 .certificate-modal {
@@ -523,9 +512,13 @@ ion-toast {
     padding: 8px;
   }
 
-  .certificate-grid ion-col,
-  .profile-grid ion-col {
+  .certificate-grid ion-col {
     padding: 4px;
+  }
+
+  .profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .certificate-card {
@@ -581,7 +574,9 @@ ion-toast {
   }
 
   .arch-photo {
-    height: 112px;
+    width: min(132px, calc(100% - 16px));
+    height: 158px;
+    margin-top: 8px;
   }
 
   .profile-copy {
@@ -611,6 +606,12 @@ ion-toast {
     --padding-start: 7px;
     --padding-end: 7px;
     font-size: 11px;
+  }
+}
+
+@media (min-width: 521px) and (max-width: 1024px) {
+  .profile-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
