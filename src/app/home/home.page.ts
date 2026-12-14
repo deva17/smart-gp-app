@@ -22,9 +22,17 @@ import {
   timeOutline,
 } from 'ionicons/icons';
 
-import type { TenantSiteConfig, TenantStatisticCard } from '../models/tenant-site-config';
+import type {
+  PublicWebsiteConfig,
+  TenantSiteConfig,
+  TenantStatisticCard,
+  WebsiteSection,
+  WebsiteSectionField,
+  WebsiteSectionKey,
+} from '../models/tenant-site-config';
 import { LanguageService } from '../services/language.service';
 import { TenantContentService } from '../services/tenant-content.service';
+import { WebsiteConfigService } from '../services/website-config.service';
 import {
   DashboardItemCardComponent,
   LanguageSelectorComponent,
@@ -54,6 +62,7 @@ import { CitizenPortalSectionsComponent } from './citizen-portal-sections.compon
 })
 export class CitizenDashboardPage implements OnInit, OnDestroy {
   private readonly tenantContent = inject(TenantContentService);
+  private readonly websiteConfigService = inject(WebsiteConfigService);
   private readonly cdr = inject(ChangeDetectorRef);
   readonly language = inject(LanguageService);
 
@@ -63,6 +72,7 @@ export class CitizenDashboardPage implements OnInit, OnDestroy {
   @Output() tenantSwitch = new EventEmitter<void>();
 
   config: TenantSiteConfig | null = null;
+  publicWebsite: PublicWebsiteConfig | null = null;
   loading = true;
   loadError = false;
   menuOpen = false;
@@ -165,6 +175,41 @@ export class CitizenDashboardPage implements OnInit, OnDestroy {
     return this.animatedStatisticValues()[card.id] ?? (card.value || '—');
   }
 
+  isPublicSectionVisible(key: WebsiteSectionKey): boolean {
+    return (
+      !this.tenantLanding ||
+      !this.publicWebsite ||
+      this.publicWebsite.sections.some((section) => section.key === key)
+    );
+  }
+
+  hasPublicCitizenPortalSection(): boolean {
+    return (
+      !this.tenantLanding ||
+      !this.publicWebsite ||
+      this.publicWebsite.sections.some((section) =>
+        ['citizenServices', 'onlineTax', 'officials'].includes(section.key),
+      )
+    );
+  }
+
+  isStatisticsVisible(): boolean {
+    if (this.tenantLanding && this.publicWebsite) {
+      return this.isPublicSectionVisible('overview');
+    }
+    return this.config?.statistics.enabled ?? false;
+  }
+
+  publicSection(key: WebsiteSectionKey): WebsiteSection | undefined {
+    return this.publicWebsite?.sections.find((section) => section.key === key);
+  }
+
+  publicFieldValue(field: WebsiteSectionField): string {
+    const value = field.value.trim();
+    if (!value) return '—';
+    return field.type === 'percentage' ? `${value}%` : value;
+  }
+
   ngOnDestroy(): void {
     this.statisticsObserver?.disconnect();
     if (this.animationFrameId && typeof cancelAnimationFrame === 'function') {
@@ -172,7 +217,30 @@ export class CitizenDashboardPage implements OnInit, OnDestroy {
     }
   }
 
-    ngOnInit(): void {
+  ngOnInit(): void {
+    if (this.tenantLanding) {
+      if (!this.tenantSlug) {
+        this.loadError = true;
+        this.loading = false;
+        return;
+      }
+
+      this.websiteConfigService.getPublicWebsiteConfig(this.tenantSlug).subscribe({
+        next: (website) => {
+          this.publicWebsite = website;
+          this.config = website?.tenant ?? null;
+          this.loading = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.loadError = true;
+          this.loading = false;
+          this.cdr.markForCheck();
+        },
+      });
+      return;
+    }
+
     this.tenantContent.getTenantConfig(this.tenantSlug).subscribe({
       next: (config) => {
         this.config = config;

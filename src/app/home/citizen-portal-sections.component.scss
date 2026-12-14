@@ -112,11 +112,24 @@
   height: 22px;
 }
 
+.certificate-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
 .certificate-title {
   color: #173a30;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.55;
+}
+
+.certificate-description {
+  overflow: hidden;
+  color: #64748b;
+  font-size: 10px;
+  text-overflow: ellipsis;
 }
 
 .certificate-arrow {

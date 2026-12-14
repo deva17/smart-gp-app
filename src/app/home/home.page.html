@@ -70,7 +70,7 @@
       [district]="language.localize(config.district)"
       [state]="language.localize(config.state)"
     ></app-tenant-banner-carousel>
-    } @if (config.statistics.enabled) {
+    } @if (isStatisticsVisible()) {
     <section
       #statisticsSection
       id="graminfo"
@@ -79,7 +79,7 @@
       aria-labelledby="village-statistics-title"
     >
       <header class="village-statistics-heading">
-        <h2 id="village-statistics-title">{{ language.localize(config.statistics.title) }}</h2>
+        <h2 id="village-statistics-title">{{ publicSection('overview')?.title || language.localize(config.statistics.title) }}</h2>
         @if (config.statistics.source) {
         <p>{{ language.translate('statisticsDataSource') }}: {{ config.statistics.source }}</p>
         }
@@ -104,9 +104,35 @@
         </article>
         }
       </div>
+      @if (publicSection('overview'); as overview) {
+      @for (field of overview.fields; track field.id) {
+      @if (field.type === 'percentage') {
+      <article class="village-statistic-card">
+        <span>{{ field.label }}</span>
+        <strong>{{ publicFieldValue(field) }}</strong>
+      </article>
+      }
+      }
+      }
     </section>
     }
-    <app-citizen-portal-sections [content]="config.citizenPortal"></app-citizen-portal-sections>
+    @if (hasPublicCitizenPortalSection()) {
+    <app-citizen-portal-sections
+      [content]="config.citizenPortal"
+      [websiteSections]="tenantLanding ? publicWebsite?.sections : undefined"
+    ></app-citizen-portal-sections>
+    }
+    @if (publicSection('announcements'); as notices) {
+    <section class="notice-card managed-announcement" id="announcements">
+      <div class="notice-icon"><ion-icon name="megaphone-outline"></ion-icon></div>
+      <div class="notice-copy">
+        <span>{{ notices.title }}</span>
+        @for (field of notices.fields; track field.id) {
+        <strong>{{ field.label }}: {{ publicFieldValue(field) }}</strong>
+        }
+      </div>
+    </section>
+    }
     @if (!tenantLanding) {
     <div class="dashboard-content">
       <section id="about" class="welcome-banner">

@@ -1,4 +1,19 @@
 import type { LocalizedText } from './language';
+import type { WebsiteConfig } from './website-config.model';
+export type {
+  CitizenServiceItem,
+  FixedStatsConfig,
+  GpOfficeBearer,
+  GpStaffMember,
+  OverviewCard,
+  WebsiteBannerItem,
+  WebsiteConfig,
+  WebsiteFieldType,
+  WebsitePersonItem,
+  WebsiteSection,
+  WebsiteSectionField,
+  WebsiteSectionKey,
+} from './website-config.model';
 
 export type DashboardTone = 'blue' | 'green' | 'orange' | 'purple' | 'red' | 'teal';
 
@@ -33,7 +48,10 @@ export interface TenantBannerSlide {
 export interface TenantBanner {
   enabled: boolean;
   slides: TenantBannerSlide[];
+  websiteManager?: WebsiteConfig;
 }
+
+export type WebsiteManagerData = WebsiteConfig;
 
 export interface TenantStatisticCard {
   id: string;
@@ -53,6 +71,7 @@ export interface TenantStatistics {
 export interface CertificateService {
   id: string;
   title: string;
+  description?: string;
   icon: string;
   timeline: string;
   fee: string;
@@ -77,6 +96,7 @@ export interface CitizenPortalContent {
 
 export interface TenantSiteConfig {
   id?: string;
+  domain?: string;
   slug: string;
   name: LocalizedText;
   subtitle: LocalizedText;
@@ -95,6 +115,10 @@ export interface TenantSiteConfig {
   };
   summaryCards: SummaryCard[];
   sections: DashboardSection[];
+}
+
+export interface PublicWebsiteConfig extends WebsiteManagerData {
+  tenant: TenantSiteConfig;
 }
 
 export type HostContext =

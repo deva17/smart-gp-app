@@ -1,12 +1,23 @@
 <div class="citizen-portal-shell">
+  @if (isWebsiteSectionVisible('citizenServices')) {
   <section class="portal-section certificate-section" aria-labelledby="certificate-section-title">
     <header class="portal-section-heading">
       <div>
-        <h2 id="certificate-section-title">नागरिक सेवा व दाखले</h2>
+        <h2 id="certificate-section-title">
+          {{ websiteSectionTitle('citizenServices', 'नागरिक सेवा व दाखले') }}
+        </h2>
         <p>आवश्यक दाखले व प्रमाणपत्रे</p>
       </div>
       <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
     </header>
+
+    @if (websiteSectionFields('citizenServices').length > 0) {
+      <div class="tax-amount-grid">
+        @for (field of websiteSectionFields('citizenServices'); track field.id) {
+          <div><span>{{ field.label }}</span><strong>{{ websiteFieldValue(field) }}</strong></div>
+        }
+      </div>
+    }
 
     <ion-grid class="certificate-grid">
       <ion-row>
@@ -22,7 +33,10 @@
                 <span class="certificate-icon">
                   <ion-icon [name]="service.icon" aria-hidden="true"></ion-icon>
                 </span>
-                <span class="certificate-title">{{ service.title }}</span>
+                <span class="certificate-copy">
+                  <span class="certificate-title">{{ service.title || '—' }}</span>
+                  <small class="certificate-description">{{ service.description || '—' }}</small>
+                </span>
                 <ion-icon class="certificate-arrow" name="arrow-forward-outline" aria-hidden="true"></ion-icon>
               </div>
             </ion-card>
@@ -74,15 +88,25 @@
       }
     </ion-card>
   </section>
+  }
 
+  @if (isWebsiteSectionVisible('onlineTax')) {
   <section class="portal-section tax-section" aria-labelledby="tax-section-title">
     <header class="portal-section-heading">
       <div>
-        <h2 id="tax-section-title">ऑनलाइन कर भरणा</h2>
+        <h2 id="tax-section-title">{{ websiteSectionTitle('onlineTax', 'ऑनलाइन कर भरणा') }}</h2>
         <p>घरपट्टी व पाणीपट्टी थकबाकी तपासा आणि भरा</p>
       </div>
       <ion-icon name="cash-outline" aria-hidden="true"></ion-icon>
     </header>
+
+    @if (websiteSectionFields('onlineTax').length > 0) {
+      <div class="tax-amount-grid">
+        @for (field of websiteSectionFields('onlineTax'); track field.id) {
+          <div><span>{{ field.label }}</span><strong>{{ websiteFieldValue(field) }}</strong></div>
+        }
+      </div>
+    }
 
     <ion-card class="tax-card">
       <ion-item class="portal-input" lines="none">
@@ -124,15 +148,27 @@
       }
     </ion-card>
   </section>
+  }
 
+  @if (isWebsiteSectionVisible('officials')) {
   <section class="portal-section leadership-section" aria-labelledby="administrative-officials-title">
     <header class="portal-section-heading">
       <div>
-        <h2 id="administrative-officials-title">पदाधिकारी व प्रशासकीय अधिकारी</h2>
+        <h2 id="administrative-officials-title">
+          {{ websiteSectionTitle('officials', 'पदाधिकारी व कर्मचारी') }}
+        </h2>
         <p>ग्रामपंचायत नेतृत्व व प्रशासन</p>
       </div>
       <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
     </header>
+
+    @if (websiteSectionFields('officials').length > 0) {
+      <div class="tax-amount-grid">
+        @for (field of websiteSectionFields('officials'); track field.id) {
+          <div><span>{{ field.label }}</span><strong>{{ websiteFieldValue(field) }}</strong></div>
+        }
+      </div>
+    }
 
     <ion-grid class="profile-grid">
       <ion-row>
@@ -148,8 +184,8 @@
                 />
               </div>
               <div class="profile-copy">
-                <h3>{{ profile.name }}</h3>
-                <p>{{ profile.role }}</p>
+                <h3>{{ profile.name || '—' }}</h3>
+                <p>{{ profile.role || '—' }}</p>
               </div>
             </ion-card>
           </ion-col>
@@ -219,8 +255,9 @@
                 />
               </div>
               <div class="profile-copy">
-                <h3>{{ profile.name }}</h3>
-                <p>{{ profile.role }}</p>
+                <h3>{{ profile.name || '—' }}</h3>
+                <p>{{ profile.role || '—' }}</p>
+                <small>{{ profile.phone || '—' }}</small>
               </div>
             </ion-card>
           </ion-col>
@@ -228,6 +265,7 @@
       </ion-row>
     </ion-grid>
   </section>
+  }
 </div>
 
 <ion-modal

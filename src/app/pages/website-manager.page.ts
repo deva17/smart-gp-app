@@ -1,31 +1,32 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import type { OnInit } from '@angular/core';
+import type { OnInit, WritableSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonButton, IonContent, IonIcon, IonToggle } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmarkCircleOutline, eyeOutline, imageOutline, trashOutline } from 'ionicons/icons';
 
-import { GpStoreService } from '../core/gp-store.service';
-import type { TenantSiteConfig } from '../models/tenant-site-config';
+import type {
+  CitizenServiceItem,
+  GpOfficeBearer,
+  GpStaffMember,
+  OverviewCard,
+  PublicWebsiteConfig,
+  TenantSiteConfig,
+  WebsiteBannerItem,
+  WebsiteConfig,
+  WebsiteSection,
+  WebsiteSectionField,
+  WebsiteSectionKey,
+  WebsitePersonItem,
+} from '../models/tenant-site-config';
+import { AuthService } from '../services/auth.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
+import { TenantMediaService } from '../services/tenant-media.service';
+import { WebsiteConfigService } from '../services/website-config.service';
 
-type PublicSectionKey = 'overview' | 'citizenServices' | 'onlineTax' | 'officials' | 'announcements';
-
-interface PublicSectionSetting {
-  key: PublicSectionKey;
-  label: string;
-  enabled: boolean;
-}
-
-const SECTION_LABELS: Pick<PublicSectionSetting, 'key' | 'label'>[] = [
-  { key: 'overview', label: 'ग्रामपंचायत एका नजरेत' },
-  { key: 'citizenServices', label: 'नागरिक सेवा व दाखले' },
-  { key: 'onlineTax', label: 'ऑनलाइन कर भरणा' },
-  { key: 'officials', label: 'पदाधिकारी व कर्मचारी' },
-  { key: 'announcements', label: 'महत्त्वाच्या सूचना' },
-];
+const MAX_BANNER_SIZE = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-website-manager-page',
@@ -35,17 +36,38 @@ const SECTION_LABELS: Pick<PublicSectionSetting, 'key' | 'label'>[] = [
   imports: [FormsModule, IonButton, IonContent, IonIcon, IonToggle],
 })
 export class WebsiteManagerPage implements OnInit {
+  private readonly websiteConfigService = inject(WebsiteConfigService);
   private readonly tenantContent = inject(TenantContentService);
-  private readonly store = inject(GpStoreService);
-  private readonly document = inject(DOCUMENT);
-  private readonly browserWindow = this.document.defaultView;
+  private readonly tenantMedia = inject(TenantMediaService);
+  private readonly auth = inject(AuthService);
+  private readonly browserWindow = inject(DOCUMENT).defaultView;
 
   readonly tenants = signal<TenantSummary[]>([]);
   readonly selectedSlug = signal('');
   readonly config = signal<TenantSiteConfig | null>(null);
-  readonly sections = signal<PublicSectionSetting[]>([]);
-  readonly previewUrl = computed(() => (this.selectedSlug() ? `https://${this.selectedSlug()}.smartgpo.in` : ''));
+  readonly banners = signal<WebsiteBannerItem[]>([]);
+  readonly sections = signal<WebsiteSection[]>([]);
+  readonly savedBanners = signal<WebsiteBannerItem[]>([]);
+  readonly savedSections = signal<WebsiteSection[]>([]);
+  readonly overviewCards = signal<OverviewCard[]>([]);
+  readonly citizenServices = signal<CitizenServiceItem[]>([]);
+  readonly adminOfficers = signal<WebsitePersonItem[]>([]);
+  readonly gpOfficeBearers = signal<GpOfficeBearer[]>([]);
+  readonly gpStaff = signal<GpStaffMember[]>([]);
+  readonly fixedStatsVisible = signal(false);
+  readonly savedWebsiteConfig = signal<WebsiteConfig | null>(null);
+  readonly editingItemIds = signal<string[]>([]);
+  readonly orderedBanners = computed(() => [...this.banners()].sort((left, right) => left.order - right.order));
+  readonly previewUrl = computed(() => {
+    const slug = this.selectedSlug();
+    const tenant = this.tenants().find((item) => item.slug === slug);
+    const domain = tenant?.domain?.trim().toLowerCase();
+    const subdomain = !domain || domain === 'smartgpo.in' || domain === slug ? `${slug}.smartgpo.in` : domain;
+    return slug ? `https://${subdomain}` : '';
+  });
   readonly isSaving = signal(false);
+  readonly uploadingBannerId = signal('');
+  readonly uploadingPersonId = signal('');
   readonly statusMessage = signal('');
 
   constructor() {
@@ -68,182 +90,475 @@ export class WebsiteManagerPage implements OnInit {
   loadTenant(slug: string): void {
     this.selectedSlug.set(slug);
     this.statusMessage.set('');
-    this.tenantContent.getTenantConfig(slug).subscribe({
-      next: (config) => {
-        if (!config) {
-          this.config.set(null);
+    this.config.set(null);
+    this.banners.set([]);
+    this.sections.set([]);
+    this.overviewCards.set([]);
+    this.citizenServices.set([]);
+    this.adminOfficers.set([]);
+    this.gpOfficeBearers.set([]);
+    this.gpStaff.set([]);
+    this.websiteConfigService.getWebsiteConfig(slug).subscribe({
+      next: (website) => {
+        if (this.selectedSlug() !== slug) return;
+        if (!website) {
           this.statusMessage.set('या subdomain साठी वेबसाइट कॉन्फिगरेशन उपलब्ध नाही.');
           return;
         }
 
-        const storedBanner = this.browserWindow?.localStorage.getItem(this.bannerStorageKey(slug));
-        if (storedBanner && config.banner.slides[0]) {
-          config.banner.slides[0].imageUrl = storedBanner;
-        }
-        this.config.set(config);
-        this.sections.set(this.readSectionSettings(config));
-        void this.store.setScope({ gram_panchayat_id: slug, subdomain: slug }).catch((error: unknown) => {
-          this.statusMessage.set(error instanceof Error ? error.message : 'ग्रामपंचायत scope सेट करता आला नाही.');
-        });
+        this.applyWebsiteConfig(website);
       },
-      error: () => {
-        this.config.set(null);
-        this.statusMessage.set('वेबसाइट तपशील लोड करता आले नाहीत.');
+      error: (error: unknown) => {
+        if (this.selectedSlug() !== slug) return;
+        this.statusMessage.set(error instanceof Error ? error.message : 'वेबसाइट तपशील लोड करता आले नाहीत.');
       },
     });
   }
 
-  setSection(key: PublicSectionKey, enabled: boolean): void {
-    this.sections.update((sections) =>
-      sections.map((section) => (section.key === key ? { ...section, enabled } : section)),
-    );
-    const config = this.config();
-    if (config && key === 'overview') {
-      config.statistics.enabled = enabled;
-    }
-    if (config && key === 'citizenServices') {
-      for (const section of config.sections) {
-        if (section.type === 'services') {
-          section.enabled = enabled;
-        }
+  addBanner(): void {
+    try {
+      const cryptoApi = this.browserWindow?.crypto;
+      if (!cryptoApi?.randomUUID) {
+        throw new Error('नवीन बॅनरसाठी सुरक्षित ID तयार करता येत नाही.');
       }
+
+      const id = cryptoApi.randomUUID();
+      this.banners.update((banners) => [
+        ...banners,
+        { id, imageUrl: '', caption: '', order: banners.length + 1 },
+      ]);
+      this.beginEditing(id);
+      this.statusMessage.set('नवीन बॅनर जोडला. बदल जतन करा.');
+    } catch (error) {
+      this.statusMessage.set(error instanceof Error ? error.message : 'नवीन बॅनर जोडता आला नाही.');
     }
   }
 
-  async uploadBanner(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) {
+  async uploadPersonPhoto(
+    event: Event,
+    collection: 'adminOfficers' | 'gpOfficeBearers' | 'gpStaff',
+    id: string,
+  ): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const person = this.currentCollection(collection).find((item) => item.id === id);
+    const tenant = this.config();
+    if (!person || !tenant) {
+      this.statusMessage.set('प्रथम ग्रामपंचायत वेबसाइट निवडा.');
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      this.statusMessage.set('फोटोसाठी image फाईल निवडा.');
+      return;
+    }
+    if (file.size > MAX_BANNER_SIZE) {
+      this.statusMessage.set('फोटो ५ MB पेक्षा कमी असावा.');
+      return;
+    }
+
+    const previousPhoto = 'photoUrl' in person && typeof person.photoUrl === 'string' ? person.photoUrl : '';
+    this.uploadingPersonId.set(id);
+    try {
+      const previewUrl = await this.readFile(file);
+      this.updatePerson(collection, id, { photoUrl: previewUrl });
+      const uploaded = await this.tenantMedia.uploadImage(tenant.slug, 'officials', file);
+      this.updatePerson(collection, id, { photoUrl: uploaded.publicUrl });
+      this.statusMessage.set('फोटो अपलोड झाला. बदल जतन करा.');
+    } catch (error) {
+      this.updatePerson(collection, id, { photoUrl: previousPhoto });
+      this.statusMessage.set(error instanceof Error ? error.message : 'फोटो अपलोड करता आला नाही.');
+    } finally {
+      this.uploadingPersonId.set('');
+    }
+  }
+
+  updateBanner(id: string, patch: Partial<WebsiteBannerItem>): void {
+    this.banners.update((banners) => banners.map((banner) => (banner.id === id ? { ...banner, ...patch } : banner)));
+  }
+
+  updateBannerOrder(id: string, value: string | number | null): void {
+    const order = Math.trunc(Number(value));
+    if (Number.isFinite(order) && order > 0) {
+      this.updateBanner(id, { order });
+    }
+  }
+
+  removeBanner(id: string): void {
+    this.banners.update((banners) => banners.filter((banner) => banner.id !== id));
+    this.finishEditing(id);
+    this.statusMessage.set('बॅनर काढला. बदल जतन करा.');
+  }
+
+  addOverviewCard(): void {
+    this.createItem((id) => ({ id, label: '', value: '', icon: 'stats-chart-outline', visible: true }), this.overviewCards);
+  }
+
+  updateOverviewCard(id: string, patch: Partial<OverviewCard>): void {
+    this.updateItem(this.overviewCards, id, patch);
+  }
+
+  removeOverviewCard(id: string): void {
+    this.removeItem(this.overviewCards, id);
+  }
+
+  addCitizenService(): void {
+    this.createItem(
+      (id) => ({ id, title: '', description: '', icon: 'document-text-outline', visible: true }),
+      this.citizenServices,
+    );
+  }
+
+  updateCitizenService(id: string, patch: Partial<CitizenServiceItem>): void {
+    this.updateItem(this.citizenServices, id, patch);
+  }
+
+  removeCitizenService(id: string): void {
+    this.removeItem(this.citizenServices, id);
+  }
+
+  addAdminOfficer(): void {
+    this.createItem((id) => ({ id, photoUrl: '', name: '', designation: '', visible: true }), this.adminOfficers);
+  }
+
+  addGpOfficeBearer(): void {
+    this.createItem(
+      (id) => ({ id, photoUrl: '', name: '', designation: '', mobile: '', visible: true }),
+      this.gpOfficeBearers,
+    );
+  }
+
+  addGpStaff(): void {
+    this.createItem(
+      (id) => ({ id, photoUrl: '', name: '', designation: '', mobile: '', visible: true }),
+      this.gpStaff,
+    );
+  }
+
+  updatePerson(
+    collection: 'adminOfficers' | 'gpOfficeBearers' | 'gpStaff',
+    id: string,
+    patch: Partial<WebsitePersonItem & { mobile: string }>,
+  ): void {
+    if (collection === 'adminOfficers') {
+      this.updateItem(this.adminOfficers, id, patch);
+    } else if (collection === 'gpOfficeBearers') {
+      this.updateItem(this.gpOfficeBearers, id, patch);
+    } else {
+      this.updateItem(this.gpStaff, id, patch);
+    }
+  }
+
+  removePerson(collection: 'adminOfficers' | 'gpOfficeBearers' | 'gpStaff', id: string): void {
+    if (collection === 'adminOfficers') {
+      this.removeItem(this.adminOfficers, id);
+    } else if (collection === 'gpOfficeBearers') {
+      this.removeItem(this.gpOfficeBearers, id);
+    } else {
+      this.removeItem(this.gpStaff, id);
+    }
+  }
+
+  setFixedStatsVisibility(visible: boolean): void {
+    this.fixedStatsVisible.set(visible);
+    this.sections.update((sections) =>
+      sections.map((section) => (section.key === 'onlineTax' ? { ...section, visible } : section)),
+    );
+  }
+
+  beginEditing(id: string): void {
+    this.editingItemIds.update((ids) => (ids.includes(id) ? ids : [...ids, id]));
+  }
+
+  finishEditing(id: string): void {
+    this.editingItemIds.update((ids) => ids.filter((itemId) => itemId !== id));
+  }
+
+  isEditing(id: string): boolean {
+    return this.editingItemIds().includes(id);
+  }
+
+  isItemEdited(
+    item: { id: string },
+    collection: 'banners' | 'overviewCards' | 'citizenServices' | 'adminOfficers' | 'gpOfficeBearers' | 'gpStaff',
+  ): boolean {
+    const savedConfig = this.savedWebsiteConfig();
+    const saved = savedConfig?.[collection] ?? [];
+    return (
+      JSON.stringify(this.currentCollection(collection).find((candidate) => candidate.id === item.id)) !==
+      JSON.stringify(saved.find((candidate) => candidate.id === item.id))
+    );
+  }
+
+  async uploadBanner(event: Event, id: string): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const currentBanner = this.banners().find((banner) => banner.id === id);
+    const tenant = this.config();
+    if (!currentBanner || !tenant) {
+      this.statusMessage.set('प्रथम ग्रामपंचायत वेबसाइट निवडा.');
       return;
     }
     if (!file.type.startsWith('image/')) {
       this.statusMessage.set('बॅनरसाठी image फाईल निवडा.');
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      this.statusMessage.set('बॅनर फोटो २ MB पेक्षा कमी असावा.');
+    if (file.size > MAX_BANNER_SIZE) {
+      this.statusMessage.set('बॅनर फोटो ५ MB पेक्षा कमी असावा.');
       return;
     }
 
+    this.uploadingBannerId.set(id);
+    this.statusMessage.set('बॅनर फोटो अपलोड होत आहे…');
     try {
-      const dataUrl = await this.readFile(file);
-      const config = this.config();
-      if (!config) {
-        throw new Error('प्रथम ग्रामपंचायत वेबसाइट निवडा.');
-      }
-      if (!config.banner.slides[0]) {
-        config.banner.slides.push({
-          imageUrl: dataUrl,
-          title: { mr: '', hi: '', en: '' },
-          message: { mr: '', hi: '', en: '' },
-        });
-      } else {
-        config.banner.slides[0].imageUrl = dataUrl;
-      }
-      config.banner.enabled = true;
-      this.config.set({ ...config, banner: { ...config.banner, slides: [...config.banner.slides] } });
+      const previewUrl = await this.readFile(file);
+      this.updateBanner(id, { imageUrl: previewUrl });
+      const uploaded = await this.tenantMedia.uploadImage(tenant.slug, 'banner', file);
+      this.updateBanner(id, { imageUrl: uploaded.publicUrl, storagePath: uploaded.storagePath });
       this.statusMessage.set('बॅनर फोटो अपलोड झाला. बदल जतन करा.');
     } catch (error) {
-      this.statusMessage.set(error instanceof Error ? error.message : 'बॅनर फोटो वाचता आला नाही.');
+      this.updateBanner(id, { imageUrl: currentBanner.imageUrl, storagePath: currentBanner.storagePath });
+      this.statusMessage.set(error instanceof Error ? error.message : 'बॅनर फोटो अपलोड करता आला नाही.');
+    } finally {
+      this.uploadingBannerId.set('');
     }
   }
 
-  removeBanner(): void {
-    const config = this.config();
-    if (!config?.banner.slides[0]) {
-      return;
+  setSectionVisibility(key: WebsiteSectionKey, visible: boolean): void {
+    if (key === 'onlineTax') {
+      this.fixedStatsVisible.set(visible);
     }
-    config.banner.slides[0].imageUrl = '';
-    this.config.set({ ...config, banner: { ...config.banner, slides: [...config.banner.slides] } });
-    this.statusMessage.set('बॅनर काढला. बदल जतन करा.');
+    this.sections.update((sections) =>
+      sections.map((section) => (section.key === key ? { ...section, visible } : section)),
+    );
+    this.config.update((config) => {
+      if (!config) return config;
+      if (key === 'overview') {
+        return { ...config, statistics: { ...config.statistics, enabled: visible } };
+      }
+      if (key === 'citizenServices') {
+        return {
+          ...config,
+          sections: config.sections.map((section) =>
+            section.type === 'services' ? { ...section, enabled: visible } : section,
+          ),
+        };
+      }
+      return config;
+    });
+  }
+
+  updateSectionTitle(key: WebsiteSectionKey, title: string): void {
+    this.sections.update((sections) =>
+      sections.map((section) => (section.key === key ? { ...section, title } : section)),
+    );
+    this.config.update((config) => {
+      if (!config) return config;
+      if (key === 'overview') {
+        return {
+          ...config,
+          statistics: { ...config.statistics, title: { ...config.statistics.title, mr: title } },
+        };
+      }
+      return config;
+    });
+  }
+
+  updateSectionField(key: WebsiteSectionKey, fieldId: string, value: string): void {
+    this.sections.update((sections) =>
+      sections.map((section) =>
+        section.key === key
+          ? {
+              ...section,
+              fields: section.fields.map((field) => (field.id === fieldId ? { ...field, value } : field)),
+            }
+          : section,
+      ),
+    );
+
+    this.config.update((config) => {
+      if (!config) return config;
+      if (key === 'overview') {
+        return {
+          ...config,
+          statistics: {
+            ...config.statistics,
+            cards: config.statistics.cards.map((card) => (card.id === fieldId ? { ...card, value } : card)),
+          },
+        };
+      }
+      if (key === 'announcements' && fieldId === 'notice-text') {
+        return {
+          ...config,
+          announcement: { ...config.announcement, title: { ...config.announcement.title, mr: value } },
+        };
+      }
+      return config;
+    });
+  }
+
+  isSectionEdited(section: WebsiteSection): boolean {
+    return JSON.stringify(section) !== JSON.stringify(this.savedSections().find((item) => item.key === section.key));
+  }
+
+  isTitleEdited(section: WebsiteSection): boolean {
+    return section.title !== this.savedSections().find((item) => item.key === section.key)?.title;
+  }
+
+  isFieldEdited(section: WebsiteSection, field: WebsiteSectionField): boolean {
+    return (
+      field.value !==
+      this.savedSections()
+        .find((item) => item.key === section.key)
+        ?.fields.find((item) => item.id === field.id)?.value
+    );
+  }
+
+  isBannerEdited(banner: WebsiteBannerItem): boolean {
+    return JSON.stringify(banner) !== JSON.stringify(this.savedBanners().find((item) => item.id === banner.id));
+  }
+
+  displayValue(field: WebsiteSectionField): string {
+    const value = field.value.trim();
+    if (!value) return '—';
+    return field.type === 'percentage' ? `${value}%` : value;
   }
 
   save(): void {
-    const config = this.config();
-    if (!config) {
-      this.statusMessage.set('जतन करण्यापूर्वी वेबसाइट निवडा.');
+    const tenant = this.config();
+    if (!tenant?.id) {
+      this.statusMessage.set('जतन करण्यापूर्वी ग्रामपंचायत वेबसाइट निवडा.');
       return;
     }
 
+    const data: WebsiteConfig = {
+      gram_panchayat_id: tenant.id,
+      subdomain: this.previewUrl().replace(/^https:\/\//, ''),
+      banners: this.orderedBanners().map((banner) => ({ ...banner })),
+      overviewCards: this.overviewCards().map((card) => ({ ...card })),
+      citizenServices: this.citizenServices().map((service) => ({ ...service })),
+      fixedStats: { visible: this.fixedStatsVisible() },
+      adminOfficers: this.adminOfficers().map((person) => ({ ...person })),
+      gpOfficeBearers: this.gpOfficeBearers().map((person) => ({ ...person })),
+      gpStaff: this.gpStaff().map((person) => ({ ...person })),
+      sections: this.sections().map((section) => ({
+        ...section,
+        fields: section.fields.map((field) => ({ ...field })),
+      })),
+    };
+
     this.isSaving.set(true);
     this.statusMessage.set('');
-    try {
-      this.browserWindow?.localStorage.setItem(this.sectionsStorageKey(config.slug), JSON.stringify(this.sections()));
-      const bannerUrl = config.banner.slides[0]?.imageUrl ?? '';
-      if (bannerUrl) {
-        this.browserWindow?.localStorage.setItem(this.bannerStorageKey(config.slug), bannerUrl);
-      } else {
-        this.browserWindow?.localStorage.removeItem(this.bannerStorageKey(config.slug));
-      }
-      this.tenantContent.saveTenantConfig(config).subscribe({
-        next: () => {
-          this.statusMessage.set('वेबसाइट सेटिंग्ज जतन झाल्या.');
-          this.isSaving.set(false);
-        },
-        error: () => {
-          this.statusMessage.set('वेबसाइट सेटिंग्ज जतन करता आल्या नाहीत.');
-          this.isSaving.set(false);
-        },
-      });
-    } catch (error) {
-      this.statusMessage.set(error instanceof Error ? error.message : 'वेबसाइट सेटिंग्ज जतन करता आल्या नाहीत.');
-      this.isSaving.set(false);
-    }
-  }
-
-  private readSectionSettings(config: TenantSiteConfig): PublicSectionSetting[] {
-    const defaults: PublicSectionSetting[] = [
-      { ...SECTION_LABELS[0], enabled: config.statistics.enabled },
-      {
-        ...SECTION_LABELS[1],
-        enabled: config.sections.some((section) => section.type === 'services' && section.enabled),
-      },
-      { ...SECTION_LABELS[2], enabled: false },
-      {
-        ...SECTION_LABELS[3],
-        enabled:
-          config.citizenPortal.administrativeOfficials.length +
-            config.citizenPortal.panchayatOfficials.length +
-            config.citizenPortal.staff.length >
-          0,
-      },
-      { ...SECTION_LABELS[4], enabled: Boolean(config.announcement.title.mr.trim()) },
-    ];
-    const stored = this.browserWindow?.localStorage.getItem(this.sectionsStorageKey(config.slug));
-    if (!stored) {
-      return defaults;
-    }
-
-    try {
-      const parsed: unknown = JSON.parse(stored);
-      if (!Array.isArray(parsed)) {
-        return defaults;
-      }
-      return defaults.map((setting) => {
-        const persisted = parsed.find(
-          (item: unknown) =>
-            typeof item === 'object' &&
-            item !== null &&
-            'key' in item &&
-            item.key === setting.key &&
-            'enabled' in item &&
-            typeof item.enabled === 'boolean',
+    this.websiteConfigService.saveWebsiteConfig(tenant.id, data.subdomain, data, this.auth.user()?.id).subscribe({
+      next: (result) => {
+        this.config.set({ ...tenant, banner: { ...tenant.banner, websiteManager: data } });
+        this.savedBanners.set(data.banners.map((banner) => ({ ...banner })));
+        this.savedSections.set(this.cloneSections(data.sections));
+        this.savedWebsiteConfig.set(this.cloneWebsiteConfig(data));
+        this.editingItemIds.set([]);
+        this.statusMessage.set(
+          result.published
+            ? result.message ?? 'वेबसाइट जतन करून subdomain वर प्रकाशित झाली.'
+            : result.message ?? 'बदल स्थानिक IndexedDB मध्ये जतन झाले; वेबसाइटवर प्रकाशित झालेले नाहीत.',
         );
-        return persisted && typeof persisted === 'object' && 'enabled' in persisted
-          ? { ...setting, enabled: persisted.enabled as boolean }
-          : setting;
-      });
-    } catch {
-      this.browserWindow?.localStorage.removeItem(this.sectionsStorageKey(config.slug));
-      return defaults;
+        this.isSaving.set(false);
+      },
+      error: (error: unknown) => {
+        this.statusMessage.set(error instanceof Error ? error.message : 'वेबसाइट सेटिंग्ज जतन करता आल्या नाहीत.');
+        this.isSaving.set(false);
+      },
+    });
+  }
+
+  private applyWebsiteConfig(website: PublicWebsiteConfig): void {
+    this.config.set(website.tenant);
+    this.banners.set(website.banners.map((banner) => ({ ...banner })));
+    this.sections.set(this.cloneSections(website.sections));
+    this.savedBanners.set(website.banners.map((banner) => ({ ...banner })));
+    this.savedSections.set(this.cloneSections(website.sections));
+    this.overviewCards.set(website.overviewCards.map((card) => ({ ...card })));
+    this.citizenServices.set(website.citizenServices.map((service) => ({ ...service })));
+    this.adminOfficers.set(website.adminOfficers.map((person) => ({ ...person })));
+    this.gpOfficeBearers.set(website.gpOfficeBearers.map((person) => ({ ...person })));
+    this.gpStaff.set(website.gpStaff.map((person) => ({ ...person })));
+    this.fixedStatsVisible.set(website.fixedStats.visible);
+    this.savedWebsiteConfig.set(this.cloneWebsiteConfig(website));
+    this.editingItemIds.set([]);
+  }
+
+  private cloneWebsiteConfig(config: WebsiteConfig): WebsiteConfig {
+    return {
+      ...config,
+      banners: config.banners.map((banner) => ({ ...banner })),
+      overviewCards: config.overviewCards.map((card) => ({ ...card })),
+      citizenServices: config.citizenServices.map((service) => ({ ...service })),
+      adminOfficers: config.adminOfficers.map((person) => ({ ...person })),
+      gpOfficeBearers: config.gpOfficeBearers.map((person) => ({ ...person })),
+      gpStaff: config.gpStaff.map((person) => ({ ...person })),
+      fixedStats: { ...config.fixedStats },
+      sections: this.cloneSections(config.sections),
+    };
+  }
+
+  private createItem<T extends { id: string }>(
+    factory: (id: string) => T,
+    collection: WritableSignal<T[]>,
+  ): void {
+    const cryptoApi = this.browserWindow?.crypto;
+    if (!cryptoApi?.randomUUID) {
+      this.statusMessage.set('नवीन नोंदीसाठी सुरक्षित ID तयार करता येत नाही.');
+      return;
+    }
+
+    const id = cryptoApi.randomUUID();
+    collection.update((items) => [...items, factory(id)]);
+    this.beginEditing(id);
+    this.statusMessage.set('नवीन नोंद जोडली. बदल जतन करा.');
+  }
+
+  private updateItem<T extends { id: string }>(
+    collection: WritableSignal<T[]>,
+    id: string,
+    patch: Partial<T>,
+  ): void {
+    collection.update((items) => items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  }
+
+  private removeItem<T extends { id: string }>(collection: WritableSignal<T[]>, id: string): void {
+    collection.update((items) => items.filter((item) => item.id !== id));
+    this.finishEditing(id);
+    this.statusMessage.set('नोंद काढली. बदल जतन करा.');
+  }
+
+  private currentCollection(
+    collection: 'banners' | 'overviewCards' | 'citizenServices' | 'adminOfficers' | 'gpOfficeBearers' | 'gpStaff',
+  ): { id: string }[] {
+    switch (collection) {
+      case 'banners':
+        return this.banners();
+      case 'overviewCards':
+        return this.overviewCards();
+      case 'citizenServices':
+        return this.citizenServices();
+      case 'adminOfficers':
+        return this.adminOfficers();
+      case 'gpOfficeBearers':
+        return this.gpOfficeBearers();
+      case 'gpStaff':
+        return this.gpStaff();
     }
   }
 
-  private sectionsStorageKey(slug: string): string {
-    return `smart-gp-public-sections:${slug}`;
-  }
-
-  private bannerStorageKey(slug: string): string {
-    return `smart-gp-public-banner:${slug}`;
+  private cloneSections(sections: WebsiteSection[]): WebsiteSection[] {
+    return sections.map((section) => ({
+      ...section,
+      fields: section.fields.map((field) => ({ ...field })),
+    }));
   }
 
   private readFile(file: File): Promise<string> {

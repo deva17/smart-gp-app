@@ -2,10 +2,24 @@ import { Injectable, inject } from '@angular/core';
 import { from, map } from 'rxjs';
 import type { Observable } from 'rxjs';
 
-import type { TenantSiteConfig } from '../models/tenant-site-config';
+import type {
+  CitizenServiceItem,
+  GpOfficeBearer,
+  GpStaffMember,
+  OverviewCard,
+  PublicWebsiteConfig,
+  TenantSiteConfig,
+  WebsiteBannerItem,
+  WebsiteManagerData,
+  WebsitePersonItem,
+  WebsiteSectionField,
+} from '../models/tenant-site-config';
+
 import { SupabaseService } from './supabase.service';
 
-export type TenantSummary = Pick<TenantSiteConfig, 'id' | 'slug' | 'name' | 'villageName'>;
+const DEFAULT_DOMAIN = 'smartgpo.in';
+
+export type TenantSummary = Pick<TenantSiteConfig, 'id' | 'slug' | 'domain' | 'name' | 'villageName'>;
 
 @Injectable({ providedIn: 'root' })
 export class TenantContentService {
@@ -15,7 +29,7 @@ export class TenantContentService {
     return from(
       this.supabase
         .from('tenants')
-        .select('id, slug, name, village_name')
+        .select('id, slug, domain, name, village_name')
         .eq('is_active', true)
         .order('slug', { ascending: true }),
     ).pipe(
@@ -24,6 +38,7 @@ export class TenantContentService {
         return (data ?? []).map((row) => ({
           id: row.id,
           slug: row.slug,
+          domain: row.domain,
           name: row.name,
           villageName: row.village_name,
         }));
@@ -31,19 +46,20 @@ export class TenantContentService {
     );
   }
 
-  getTenantConfig(slug: string): Observable<TenantSiteConfig | null> {
+  getTenantConfig(subdomain: string): Observable<TenantSiteConfig | null> {
+    const lookup = this.normalizeSubdomain(subdomain);
     return from(
       this.supabase
         .from('tenants')
         .select(
-          `id, slug, name, subtitle, village_name,
+          `id, slug, domain, name, subtitle, village_name,
            config:tenant_site_configs(
              panchayat_samiti, district, state,
              welcome_title, welcome_message, announcement,
              banner, statistics, citizen_portal, summary_cards, sections
            )`,
         )
-        .eq('slug', slug)
+        .or(`slug.eq.${lookup.slug},domain.eq.${lookup.domain}`)
         .eq('is_active', true)
         .maybeSingle(),
     ).pipe(
@@ -56,6 +72,7 @@ export class TenantContentService {
 
         return {
           id: data.id,
+          domain: data.domain,
           slug: data.slug,
           name: data.name,
           subtitle: data.subtitle,
@@ -73,6 +90,114 @@ export class TenantContentService {
           sections: cfg.sections ?? [],
         } as TenantSiteConfig;
       }),
+    );
+  }
+
+  getWebsiteManagerConfig(subdomain: string): Observable<PublicWebsiteConfig | null> {
+    return this.getTenantConfig(subdomain).pipe(
+      map((tenant) => {
+        if (!tenant) return null;
+        if (!tenant.id) {
+          throw new Error('ग्रामपंचायत database ID उपलब्ध नाही.');
+        }
+
+        const scopedSubdomain = this.getTenantSubdomain(tenant);
+        const defaults = this.createDefaultWebsiteManagerData(tenant, scopedSubdomain);
+        const data = this.mergeWebsiteManagerData(tenant.banner.websiteManager, defaults);
+        return { ...data, tenant };
+      }),
+    );
+  }
+
+  getPublicWebsiteConfig(subdomain: string): Observable<PublicWebsiteConfig | null> {
+    return this.getWebsiteManagerConfig(subdomain).pipe(
+      map((website) => (website ? this.toPublicWebsiteConfig(website) : null)),
+    );
+  }
+
+  toPublicWebsiteConfig(website: PublicWebsiteConfig): PublicWebsiteConfig {
+    const banners = [...website.banners]
+      .filter((banner) => banner.imageUrl.trim())
+      .sort((left, right) => left.order - right.order);
+    const sections = website.sections.filter(
+      (section) => section.visible && (section.key !== 'onlineTax' || website.fixedStats.visible),
+    );
+    const slides = banners.map((banner) => ({
+      imageUrl: banner.imageUrl,
+      title: { mr: banner.caption || '—', hi: banner.caption || '—', en: banner.caption || '—' },
+      message: { mr: '', hi: '', en: '' },
+    }));
+    const visibleCards = website.overviewCards.filter((card) => card.visible);
+    const visibleServices = website.citizenServices.filter((service) => service.visible);
+    const visibleAdminOfficers = website.adminOfficers.filter((person) => person.visible);
+    const visibleOfficeBearers = website.gpOfficeBearers.filter((person) => person.visible);
+    const visibleStaff = website.gpStaff.filter((person) => person.visible);
+
+    return {
+      ...website,
+      banners,
+      sections,
+      overviewCards: visibleCards,
+      citizenServices: visibleServices,
+      adminOfficers: visibleAdminOfficers,
+      gpOfficeBearers: visibleOfficeBearers,
+      gpStaff: visibleStaff,
+      tenant: {
+        ...website.tenant,
+        statistics: {
+          ...website.tenant.statistics,
+          enabled: sections.some((section) => section.key === 'overview'),
+          cards: visibleCards.map((card) => ({
+            id: card.id,
+            label: { mr: card.label || '—', hi: card.label || '—', en: card.label || '—' },
+            value: card.value.trim() || '—',
+            imageUrl: '',
+            icon: card.icon || 'stats-chart-outline',
+          })),
+        },
+        citizenPortal: {
+          ...website.tenant.citizenPortal,
+          certificateServices: visibleServices.map((service) => ({
+            id: service.id,
+            title: service.title || '—',
+            description: service.description.trim() || '—',
+            icon: service.icon || 'document-text-outline',
+            timeline: '—',
+            fee: '—',
+            documents: service.description.trim() ? [service.description] : ['—'],
+            portalUrl: '',
+          })),
+          administrativeOfficials: visibleAdminOfficers.map((person) => this.toCitizenProfile(person, '')),
+          panchayatOfficials: visibleOfficeBearers.map((person) =>
+            this.toCitizenProfile(person, person.mobile),
+          ),
+          staff: visibleStaff.map((person) => this.toCitizenProfile(person, person.mobile)),
+        },
+        banner: { ...website.tenant.banner, enabled: slides.length > 0, slides },
+      },
+    };
+  }
+
+  saveWebsiteManagerConfig(
+    tenant: TenantSiteConfig,
+    data: WebsiteManagerData,
+    userId?: string,
+  ): Observable<void> {
+    if (!tenant.id) {
+      throw new Error('Missing tenant id');
+    }
+
+    const scopedData: WebsiteManagerData = {
+      ...data,
+      gram_panchayat_id: tenant.id,
+      subdomain: this.getTenantSubdomain(tenant),
+    };
+    return this.saveTenantConfig(
+      {
+        ...tenant,
+        banner: { ...tenant.banner, websiteManager: scopedData },
+      },
+      userId,
     );
   }
 
@@ -117,5 +242,296 @@ export class TenantContentService {
     };
 
     return from(saveTask());
+  }
+
+  private normalizeSubdomain(value: string): { domain: string; slug: string } {
+    const domain = value.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0]?.replace(/\.$/, '') ?? '';
+    if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(domain)) {
+      throw new Error('वैध subdomain आवश्यक आहे.');
+    }
+
+    const rootSuffix = `.${DEFAULT_DOMAIN}`;
+    const slug = domain.endsWith(rootSuffix) ? domain.slice(0, -rootSuffix.length) : domain;
+    return { domain, slug };
+  }
+
+  private getTenantSubdomain(tenant: TenantSiteConfig): string {
+    const domain = tenant.domain?.trim().toLowerCase();
+    if (!domain || domain === DEFAULT_DOMAIN || domain === tenant.slug) {
+      return `${tenant.slug}.${DEFAULT_DOMAIN}`;
+    }
+    return domain;
+  }
+
+  private createDefaultWebsiteManagerData(tenant: TenantSiteConfig, subdomain: string): WebsiteManagerData {
+    const statisticFields: WebsiteSectionField[] = tenant.statistics.cards.map((card) => ({
+      id: card.id,
+      label: card.label.mr,
+      type: 'number',
+      value: card.value,
+      optional: true,
+    }));
+
+    return {
+      gram_panchayat_id: tenant.id ?? '',
+      subdomain,
+      banners: (tenant.banner.enabled ? tenant.banner.slides : []).map((slide, index) => ({
+        id: `existing-${tenant.slug}-${index + 1}`,
+        imageUrl: slide.imageUrl,
+        caption: slide.title.mr || slide.message.mr,
+        order: index + 1,
+      })),
+      overviewCards: tenant.statistics.cards.map((card) => ({
+        id: card.id,
+        label: card.label.mr,
+        value: card.value,
+        icon: card.icon,
+        visible: true,
+      })),
+      citizenServices: tenant.citizenPortal.certificateServices.map((service) => ({
+        id: service.id,
+        title: service.title,
+        description: service.documents.join(' · '),
+        icon: service.icon,
+        visible: true,
+      })),
+      adminOfficers: tenant.citizenPortal.administrativeOfficials.map((person) => ({
+        id: person.id,
+        photoUrl: person.photoUrl,
+        name: person.name,
+        designation: person.role,
+        visible: true,
+      })),
+      gpOfficeBearers: tenant.citizenPortal.panchayatOfficials.map((person) => ({
+        id: person.id,
+        photoUrl: person.photoUrl,
+        name: person.name,
+        designation: person.role,
+        mobile: person.phone,
+        visible: true,
+      })),
+      gpStaff: tenant.citizenPortal.staff.map((person) => ({
+        id: person.id,
+        photoUrl: person.photoUrl,
+        name: person.name,
+        designation: person.role,
+        mobile: person.phone,
+        visible: true,
+      })),
+      fixedStats: { visible: false },
+      sections: [
+        {
+          key: 'overview',
+          title: tenant.statistics.title.mr || 'ग्रामपंचायत एका नजरेत',
+          visible: tenant.statistics.enabled,
+          fields: [
+            ...statisticFields,
+            {
+              id: 'literacy-percentage',
+              label: 'साक्षरता',
+              type: 'percentage',
+              value: '',
+              optional: true,
+            },
+          ],
+        },
+        {
+          key: 'citizenServices',
+          title: 'नागरिक सेवा व दाखले',
+          visible: tenant.sections.some((section) => section.type === 'services' && section.enabled),
+          fields: [
+            {
+              id: 'service-count',
+              label: 'उपलब्ध सेवा',
+              type: 'number',
+              value: String(tenant.citizenPortal.certificateServices.length),
+              optional: true,
+            },
+            { id: 'service-notice', label: 'सेवा सूचना', type: 'text', value: '', optional: true },
+          ],
+        },
+        {
+          key: 'onlineTax',
+          title: 'ऑनलाइन कर भरणा',
+          visible: false,
+          fields: [
+            { id: 'tax-payers', label: 'करदाते', type: 'number', value: '', optional: true },
+            { id: 'tax-collection', label: 'कर वसुली', type: 'percentage', value: '', optional: true },
+            { id: 'tax-notice', label: 'कर सूचना', type: 'text', value: '', optional: true },
+          ],
+        },
+        {
+          key: 'officials',
+          title: 'पदाधिकारी व कर्मचारी',
+          visible:
+            tenant.citizenPortal.administrativeOfficials.length +
+              tenant.citizenPortal.panchayatOfficials.length +
+              tenant.citizenPortal.staff.length >
+            0,
+          fields: [
+            {
+              id: 'official-count',
+              label: 'पदाधिकारी व कर्मचारी',
+              type: 'number',
+              value: String(
+                tenant.citizenPortal.administrativeOfficials.length +
+                  tenant.citizenPortal.panchayatOfficials.length +
+                  tenant.citizenPortal.staff.length,
+              ),
+              optional: true,
+            },
+            { id: 'official-notice', label: 'संपर्क सूचना', type: 'text', value: '', optional: true },
+          ],
+        },
+        {
+          key: 'announcements',
+          title: 'महत्त्वाच्या सूचना',
+          visible: Boolean(tenant.announcement.title.mr.trim()),
+          fields: [
+            {
+              id: 'notice-text',
+              label: 'सूचना मजकूर',
+              type: 'text',
+              value: tenant.announcement.title.mr,
+              optional: true,
+            },
+          ],
+        },
+      ],
+    };
+  }
+
+  private mergeWebsiteManagerData(value: unknown, defaults: WebsiteManagerData): WebsiteManagerData {
+    if (!this.isRecord(value)) return defaults;
+
+    const storedBanners = Array.isArray(value['banners'])
+      ? value['banners'].filter((item): item is WebsiteBannerItem => this.isWebsiteBannerItem(item))
+      : defaults.banners;
+    const storedOverviewCards = Array.isArray(value['overviewCards'])
+      ? value['overviewCards'].filter((item): item is OverviewCard => this.isOverviewCard(item))
+      : defaults.overviewCards;
+    const storedCitizenServices = Array.isArray(value['citizenServices'])
+      ? value['citizenServices'].filter((item): item is CitizenServiceItem => this.isCitizenService(item))
+      : defaults.citizenServices;
+    const storedAdminOfficers = Array.isArray(value['adminOfficers'])
+      ? value['adminOfficers'].filter((item): item is WebsitePersonItem => this.isWebsitePerson(item))
+      : defaults.adminOfficers;
+    const storedOfficeBearers = Array.isArray(value['gpOfficeBearers'])
+      ? value['gpOfficeBearers'].filter((item): item is GpOfficeBearer => this.isOfficeBearer(item))
+      : defaults.gpOfficeBearers;
+    const storedStaff = Array.isArray(value['gpStaff'])
+      ? value['gpStaff'].filter((item): item is GpStaffMember => this.isOfficeBearer(item))
+      : defaults.gpStaff;
+    const storedSections = Array.isArray(value['sections']) ? value['sections'] : [];
+
+    const sections = defaults.sections.map((section) => {
+      const stored = storedSections.find(
+        (item): item is Record<string, unknown> => this.isRecord(item) && item['key'] === section.key,
+      );
+      if (!stored) return section;
+
+      const storedFields = Array.isArray(stored['fields']) ? stored['fields'] : [];
+      return {
+        ...section,
+        title: typeof stored['title'] === 'string' ? stored['title'] : section.title,
+        visible: typeof stored['visible'] === 'boolean' ? stored['visible'] : section.visible,
+        fields: section.fields.map((field) => {
+          const storedField = storedFields.find(
+            (item): item is Record<string, unknown> => this.isRecord(item) && item['id'] === field.id,
+          );
+          return storedField && typeof storedField['value'] === 'string'
+            ? { ...field, value: storedField['value'] }
+            : field;
+        }),
+      };
+    });
+
+    return {
+      gram_panchayat_id: defaults.gram_panchayat_id,
+      subdomain: defaults.subdomain,
+      banners: storedBanners,
+      overviewCards: storedOverviewCards,
+      citizenServices: storedCitizenServices,
+      fixedStats:
+        this.isRecord(value['fixedStats']) && typeof value['fixedStats']['visible'] === 'boolean'
+          ? { visible: value['fixedStats']['visible'] }
+          : { visible: this.getSectionVisibility(storedSections, 'onlineTax', defaults.fixedStats.visible) },
+      adminOfficers: storedAdminOfficers,
+      gpOfficeBearers: storedOfficeBearers,
+      gpStaff: storedStaff,
+      sections,
+    };
+  }
+
+  private getSectionVisibility(value: unknown, key: string, fallback: boolean): boolean {
+    if (!Array.isArray(value)) return fallback;
+    const section = value.find((item) => this.isRecord(item) && item['key'] === key);
+    return this.isRecord(section) && typeof section['visible'] === 'boolean' ? section['visible'] : fallback;
+  }
+
+  private toCitizenProfile(
+    person: WebsitePersonItem | GpOfficeBearer | GpStaffMember,
+    phone: string,
+  ): TenantSiteConfig['citizenPortal']['administrativeOfficials'][number] {
+    return {
+      id: person.id,
+      name: person.name || '—',
+      role: person.designation || '—',
+      photoUrl: person.photoUrl,
+      phone,
+    };
+  }
+
+  private isWebsiteBannerItem(value: unknown): value is WebsiteBannerItem {
+    return (
+      this.isRecord(value) &&
+      typeof value['id'] === 'string' &&
+      typeof value['imageUrl'] === 'string' &&
+      typeof value['caption'] === 'string' &&
+      typeof value['order'] === 'number' &&
+      Number.isFinite(value['order']) &&
+      (value['storagePath'] === undefined || typeof value['storagePath'] === 'string')
+    );
+  }
+
+  private isOverviewCard(value: unknown): value is OverviewCard {
+    return (
+      this.isRecord(value) &&
+      typeof value['id'] === 'string' &&
+      typeof value['label'] === 'string' &&
+      typeof value['value'] === 'string' &&
+      typeof value['icon'] === 'string' &&
+      typeof value['visible'] === 'boolean'
+    );
+  }
+
+  private isCitizenService(value: unknown): value is CitizenServiceItem {
+    return (
+      this.isRecord(value) &&
+      typeof value['id'] === 'string' &&
+      typeof value['title'] === 'string' &&
+      typeof value['description'] === 'string' &&
+      typeof value['icon'] === 'string' &&
+      typeof value['visible'] === 'boolean'
+    );
+  }
+
+  private isWebsitePerson(value: unknown): value is WebsitePersonItem {
+    return (
+      this.isRecord(value) &&
+      typeof value['id'] === 'string' &&
+      typeof value['photoUrl'] === 'string' &&
+      typeof value['name'] === 'string' &&
+      typeof value['designation'] === 'string' &&
+      typeof value['visible'] === 'boolean'
+    );
+  }
+
+  private isOfficeBearer(value: unknown): value is GpOfficeBearer | GpStaffMember {
+    return this.isRecord(value) && typeof value['mobile'] === 'string' && this.isWebsitePerson(value);
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
   }
 }

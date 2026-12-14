@@ -4,11 +4,11 @@
       <div>
         <p class="eyebrow">सार्वजनिक पोर्टल</p>
         <h1>वेबसाइट व्यवस्थापन</h1>
-        <p>ग्रामपंचायत वेबसाइटचे बॅनर आणि सार्वजनिक विभाग नियंत्रित करा.</p>
+        <p>ग्रामपंचायत बॅनर आणि सार्वजनिक विभाग संपादित करून थेट प्रकाशित करा.</p>
       </div>
       <ion-button (click)="save()" [disabled]="isSaving()">
         <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
-        {{ isSaving() ? 'जतन होत आहे…' : 'बदल जतन करा' }}
+        {{ isSaving() ? 'जतन होत आहे…' : 'डेटाबेसमध्ये जतन करा व सबडोमेनवर प्रकाशित करा' }}
       </ion-button>
     </header>
 
@@ -17,7 +17,9 @@
         <span>ग्रामपंचायत वेबसाइट</span>
         <select [ngModel]="selectedSlug()" (ngModelChange)="loadTenant($event)">
           @for (tenant of tenants(); track tenant.slug) {
-          <option [value]="tenant.slug">{{ tenant.name.mr }} · {{ tenant.slug }}.smartgpo.in</option>
+          <option [value]="tenant.slug">
+            {{ tenant.name.mr }} · {{ tenant.domain || tenant.slug + '.smartgpo.in' }}
+          </option>
           }
         </select>
       </label>
@@ -28,63 +30,317 @@
       }
     </section>
 
-    @if (config(); as site) {
-    <div class="website-grid">
-      <section class="panel banner-panel">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">ब्रँडिंग</p>
-            <h2>ग्रामपंचायत बॅनर</h2>
-          </div>
-          <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+    @if (config()) {
+    <section class="panel banner-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">ब्रँडिंग</p>
+          <h2>डायनॅमिक बॅनर स्लायडर</h2>
         </div>
-        <div class="banner-preview" [class.has-image]="site.banner.slides[0]?.imageUrl">
-          @if (site.banner.slides[0]?.imageUrl) {
-          <img [src]="site.banner.slides[0].imageUrl" alt="ग्रामपंचायत बॅनर पूर्वदृश्य" />
-          } @else {
-          <div class="banner-placeholder">
-            <ion-icon name="image-outline"></ion-icon><span>बॅनर फोटो उपलब्ध नाही</span>
-          </div>
-          }
-        </div>
-        <div class="banner-actions">
-          <label class="upload-button">
-            <input type="file" accept="image/*" (change)="uploadBanner($event)" />
-            फोटो अपलोड करा
-          </label>
-          <button
-            type="button"
-            class="remove-button"
-            [disabled]="!site.banner.slides[0]?.imageUrl"
-            (click)="removeBanner()"
-          >
-            <ion-icon name="trash-outline"></ion-icon> बॅनर काढा
-          </button>
-        </div>
-        <p class="helper-text">Image आकार २ MB पर्यंत. अपलोड केलेला बॅनर या डिव्हाइसवर जतन होईल.</p>
-      </section>
+        <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+      </div>
 
-      <section class="panel sections-panel">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">दृश्यमानता</p>
-            <h2>सार्वजनिक विभाग</h2>
+      <ion-button class="add-banner-button" (click)="addBanner()">+ १ बॅनर जोडा</ion-button>
+
+      @if (orderedBanners().length === 0) {
+      <div class="empty-banners">बॅनर नाहीत. सार्वजनिक वेबसाइटवर स्लायडर दिसणार नाही.</div>
+      } @else {
+      <div class="banner-list">
+        @for (banner of orderedBanners(); track banner.id) {
+        <article class="banner-card">
+          <div class="banner-preview" [class.has-image]="banner.imageUrl">
+            @if (banner.imageUrl) {
+            <img [src]="banner.imageUrl" [alt]="banner.caption || 'ग्रामपंचायत बॅनर पूर्वदृश्य'" />
+            } @else {
+            <div class="banner-placeholder"><ion-icon name="image-outline"></ion-icon><span>बॅनर फोटो निवडा</span></div>
+            }
           </div>
+
+          <div class="banner-fields">
+            @if (isEditing(banner.id)) {
+            <label class="editor-field">
+              <span>कॅप्शन</span>
+              <input
+                type="text"
+                [ngModel]="banner.caption"
+                (ngModelChange)="updateBanner(banner.id, { caption: $event })"
+                placeholder="बॅनर कॅप्शन"
+              />
+            </label>
+            <label class="editor-field order-field">
+              <span>क्रमांक</span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                [ngModel]="banner.order"
+                (ngModelChange)="updateBannerOrder(banner.id, $event)"
+              />
+            </label>
+            <label class="upload-button" [class.is-disabled]="uploadingBannerId() === banner.id">
+              <input
+                type="file"
+                accept="image/*"
+                [disabled]="uploadingBannerId() === banner.id"
+                (change)="uploadBanner($event, banner.id)"
+              />
+              {{ uploadingBannerId() === banner.id ? 'अपलोड होत आहे…' : 'फोटो निवडा' }}
+            </label>
+            <ion-button size="small" (click)="finishEditing(banner.id)">पूर्ण</ion-button>
+            } @else {
+            <div class="item-summary"><strong>{{ banner.caption || '—' }}</strong><span>क्रमांक {{ banner.order }}</span></div>
+            <ion-button size="small" fill="outline" (click)="beginEditing(banner.id)">एडिट</ion-button>
+            }
+            <button type="button" class="remove-button" (click)="removeBanner(banner.id)">हटवा</button>
+            @if (isBannerEdited(banner)) {
+            <span class="edited-badge">संपादित</span>
+            }
+          </div>
+        </article>
+        }
+      </div>
+
+      <div class="banner-strip" aria-label="बॅनर स्लायडर पूर्वदृश्य">
+        @for (banner of orderedBanners(); track banner.id) {
+        <article class="banner-strip-item">
+          @if (banner.imageUrl) {
+          <img [src]="banner.imageUrl" [alt]="banner.caption || 'बॅनर पूर्वदृश्य'" />
+          } @else {
+          <div class="strip-placeholder"><ion-icon name="image-outline"></ion-icon></div>
+          }
+          <span>{{ banner.order }} · {{ banner.caption || 'कॅप्शन नाही' }}</span>
+        </article>
+        }
+      </div>
+      }
+      <p class="helper-text">बॅनर फोटो ५ MB पर्यंत; फोटो सार्वजनिक media storage मध्ये अपलोड होतो.</p>
+    </section>
+
+    <section class="panel dynamic-panel">
+      <header class="panel-heading">
+        <div><p class="eyebrow">मूलभूत माहिती</p><h2>ग्रामपंचायत एका नजरेत</h2></div>
+        <ion-button fill="outline" (click)="addOverviewCard()">+ कार्ड जोडा</ion-button>
+      </header>
+      <div class="dynamic-items">
+        @for (card of overviewCards(); track card.id) {
+        <article class="dynamic-item">
+          @if (isEditing(card.id)) {
+          <div class="dynamic-fields">
+            <label class="editor-field"><span>लेबल</span><input [ngModel]="card.label" (ngModelChange)="updateOverviewCard(card.id, { label: $event })" /></label>
+            <label class="editor-field"><span>मूल्य</span><input [ngModel]="card.value" (ngModelChange)="updateOverviewCard(card.id, { value: $event })" placeholder="—" /></label>
+            <label class="editor-field"><span>आयकॉन</span><input [ngModel]="card.icon" (ngModelChange)="updateOverviewCard(card.id, { icon: $event })" /></label>
+          </div>
+          <label class="item-visibility">दिसेल <ion-toggle [checked]="card.visible" (ionChange)="updateOverviewCard(card.id, { visible: $event.detail.checked })"></ion-toggle></label>
+          } @else {
+          <div class="item-summary"><strong>{{ card.label || '—' }}</strong><span>{{ card.value || '—' }} · {{ card.icon || '—' }}</span></div>
+          }
+          <div class="item-actions">
+            @if (isEditing(card.id)) {<ion-button size="small" (click)="finishEditing(card.id)">पूर्ण</ion-button>}
+            @else {<ion-button size="small" fill="outline" (click)="beginEditing(card.id)">एडिट</ion-button>}
+            <ion-button size="small" color="danger" fill="outline" (click)="removeOverviewCard(card.id)">हटवा</ion-button>
+            @if (isItemEdited(card, 'overviewCards')) {<span class="edited-badge">संपादित</span>}
+          </div>
+        </article>
+        }
+      </div>
+    </section>
+
+    <section class="panel dynamic-panel">
+      <header class="panel-heading">
+        <div><p class="eyebrow">नागरिकांसाठी</p><h2>नागरिक सेवा व दाखले</h2></div>
+        <ion-button fill="outline" (click)="addCitizenService()">+ सेवा / दाखला जोडा</ion-button>
+      </header>
+      <div class="dynamic-items">
+        @for (service of citizenServices(); track service.id) {
+        <article class="dynamic-item">
+          @if (isEditing(service.id)) {
+          <div class="dynamic-fields">
+            <label class="editor-field"><span>शीर्षक</span><input [ngModel]="service.title" (ngModelChange)="updateCitizenService(service.id, { title: $event })" /></label>
+            <label class="editor-field"><span>आयकॉन</span><input [ngModel]="service.icon" (ngModelChange)="updateCitizenService(service.id, { icon: $event })" /></label>
+            <label class="editor-field field-wide"><span>वर्णन</span><textarea [ngModel]="service.description" (ngModelChange)="updateCitizenService(service.id, { description: $event })" placeholder="—"></textarea></label>
+          </div>
+          <label class="item-visibility">दिसेल <ion-toggle [checked]="service.visible" (ionChange)="updateCitizenService(service.id, { visible: $event.detail.checked })"></ion-toggle></label>
+          } @else {
+          <div class="item-summary"><strong>{{ service.title || '—' }}</strong><span>{{ service.description || '—' }}</span><small>{{ service.icon || '—' }}</small></div>
+          }
+          <div class="item-actions">
+            @if (isEditing(service.id)) {<ion-button size="small" (click)="finishEditing(service.id)">पूर्ण</ion-button>}
+            @else {<ion-button size="small" fill="outline" (click)="beginEditing(service.id)">एडिट</ion-button>}
+            <ion-button size="small" color="danger" fill="outline" (click)="removeCitizenService(service.id)">हटवा</ion-button>
+            @if (isItemEdited(service, 'citizenServices')) {<span class="edited-badge">संपादित</span>}
+          </div>
+        </article>
+        }
+      </div>
+    </section>
+
+    <section class="panel fixed-stats-panel">
+      <div>
+        <p class="eyebrow">स्थिर विभाग</p>
+        <h2>कर व आर्थिक सारांश</h2>
+        <p>या विभागातील गणना स्थिर आहेत; फक्त सार्वजनिक दृश्यमानता बदला.</p>
+      </div>
+      <label class="item-visibility">{{ fixedStatsVisible() ? 'दिसेल' : 'लपवा' }}
+        <ion-toggle [checked]="fixedStatsVisible()" (ionChange)="setFixedStatsVisibility($event.detail.checked)"></ion-toggle>
+      </label>
+    </section>
+
+    <section class="panel dynamic-panel">
+      <header class="panel-heading">
+        <div><p class="eyebrow">प्रशासन</p><h2>प्रशासकीय अधिकारी</h2></div>
+        <ion-button fill="outline" (click)="addAdminOfficer()">+ अधिकारी जोडा</ion-button>
+      </header>
+      <div class="dynamic-items">
+        @for (person of adminOfficers(); track person.id) {
+        <article class="dynamic-item person-item">
+          @if (person.photoUrl) {<img class="person-preview" [src]="person.photoUrl" [alt]="person.name || 'अधिकारी फोटो'" />}
+          @if (isEditing(person.id)) {
+          <div class="dynamic-fields">
+            <label class="editor-field"><span>नाव</span><input [ngModel]="person.name" (ngModelChange)="updatePerson('adminOfficers', person.id, { name: $event })" placeholder="—" /></label>
+            <label class="editor-field"><span>पद</span><input [ngModel]="person.designation" (ngModelChange)="updatePerson('adminOfficers', person.id, { designation: $event })" placeholder="—" /></label>
+            <label class="upload-button" [class.is-disabled]="uploadingPersonId() === person.id">
+              <input type="file" accept="image/*" [disabled]="uploadingPersonId() === person.id" (change)="uploadPersonPhoto($event, 'adminOfficers', person.id)" />
+              {{ uploadingPersonId() === person.id ? 'अपलोड होत आहे…' : 'फोटो निवडा' }}
+            </label>
+          </div>
+          <label class="item-visibility">दिसेल <ion-toggle [checked]="person.visible" (ionChange)="updatePerson('adminOfficers', person.id, { visible: $event.detail.checked })"></ion-toggle></label>
+          } @else {
+          <div class="item-summary"><strong>{{ person.name || '—' }}</strong><span>{{ person.designation || '—' }}</span></div>
+          }
+          <div class="item-actions">
+            @if (isEditing(person.id)) {<ion-button size="small" (click)="finishEditing(person.id)">पूर्ण</ion-button>}
+            @else {<ion-button size="small" fill="outline" (click)="beginEditing(person.id)">एडिट</ion-button>}
+            <ion-button size="small" color="danger" fill="outline" (click)="removePerson('adminOfficers', person.id)">हटवा</ion-button>
+            @if (isItemEdited(person, 'adminOfficers')) {<span class="edited-badge">संपादित</span>}
+          </div>
+        </article>
+        }
+      </div>
+    </section>
+
+    <section class="panel dynamic-panel">
+      <header class="panel-heading">
+        <div><p class="eyebrow">स्थानिक नेतृत्व</p><h2>ग्राम पंचायत पदाधिकारी</h2></div>
+        <ion-button fill="outline" (click)="addGpOfficeBearer()">+ पदाधिकारी जोडा</ion-button>
+      </header>
+      <div class="dynamic-items">
+        @for (person of gpOfficeBearers(); track person.id) {
+        <article class="dynamic-item person-item">
+          @if (person.photoUrl) {<img class="person-preview" [src]="person.photoUrl" [alt]="person.name || 'पदाधिकारी फोटो'" />}
+          @if (isEditing(person.id)) {
+          <div class="dynamic-fields">
+            <label class="editor-field"><span>नाव</span><input [ngModel]="person.name" (ngModelChange)="updatePerson('gpOfficeBearers', person.id, { name: $event })" placeholder="—" /></label>
+            <label class="editor-field"><span>पद</span><input [ngModel]="person.designation" (ngModelChange)="updatePerson('gpOfficeBearers', person.id, { designation: $event })" placeholder="—" /></label>
+            <label class="editor-field"><span>मोबाईल</span><input [ngModel]="person.mobile" (ngModelChange)="updatePerson('gpOfficeBearers', person.id, { mobile: $event })" placeholder="—" /></label>
+            <label class="upload-button" [class.is-disabled]="uploadingPersonId() === person.id">
+              <input type="file" accept="image/*" [disabled]="uploadingPersonId() === person.id" (change)="uploadPersonPhoto($event, 'gpOfficeBearers', person.id)" />
+              {{ uploadingPersonId() === person.id ? 'अपलोड होत आहे…' : 'फोटो निवडा' }}
+            </label>
+          </div>
+          <label class="item-visibility">दिसेल <ion-toggle [checked]="person.visible" (ionChange)="updatePerson('gpOfficeBearers', person.id, { visible: $event.detail.checked })"></ion-toggle></label>
+          } @else {
+          <div class="item-summary"><strong>{{ person.name || '—' }}</strong><span>{{ person.designation || '—' }} · {{ person.mobile || '—' }}</span></div>
+          }
+          <div class="item-actions">
+            @if (isEditing(person.id)) {<ion-button size="small" (click)="finishEditing(person.id)">पूर्ण</ion-button>}
+            @else {<ion-button size="small" fill="outline" (click)="beginEditing(person.id)">एडिट</ion-button>}
+            <ion-button size="small" color="danger" fill="outline" (click)="removePerson('gpOfficeBearers', person.id)">हटवा</ion-button>
+            @if (isItemEdited(person, 'gpOfficeBearers')) {<span class="edited-badge">संपादित</span>}
+          </div>
+        </article>
+        }
+      </div>
+    </section>
+
+    <section class="panel dynamic-panel">
+      <header class="panel-heading">
+        <div><p class="eyebrow">सेवा कर्मचारी</p><h2>ग्राम पंचायत कर्मचारी</h2></div>
+        <ion-button fill="outline" (click)="addGpStaff()">+ कर्मचारी जोडा</ion-button>
+      </header>
+      <div class="dynamic-items">
+        @for (person of gpStaff(); track person.id) {
+        <article class="dynamic-item person-item">
+          @if (person.photoUrl) {<img class="person-preview" [src]="person.photoUrl" [alt]="person.name || 'कर्मचारी फोटो'" />}
+          @if (isEditing(person.id)) {
+          <div class="dynamic-fields">
+            <label class="editor-field"><span>नाव</span><input [ngModel]="person.name" (ngModelChange)="updatePerson('gpStaff', person.id, { name: $event })" placeholder="—" /></label>
+            <label class="editor-field"><span>पद</span><input [ngModel]="person.designation" (ngModelChange)="updatePerson('gpStaff', person.id, { designation: $event })" placeholder="—" /></label>
+            <label class="editor-field"><span>मोबाईल</span><input [ngModel]="person.mobile" (ngModelChange)="updatePerson('gpStaff', person.id, { mobile: $event })" placeholder="—" /></label>
+            <label class="upload-button" [class.is-disabled]="uploadingPersonId() === person.id">
+              <input type="file" accept="image/*" [disabled]="uploadingPersonId() === person.id" (change)="uploadPersonPhoto($event, 'gpStaff', person.id)" />
+              {{ uploadingPersonId() === person.id ? 'अपलोड होत आहे…' : 'फोटो निवडा' }}
+            </label>
+          </div>
+          <label class="item-visibility">दिसेल <ion-toggle [checked]="person.visible" (ionChange)="updatePerson('gpStaff', person.id, { visible: $event.detail.checked })"></ion-toggle></label>
+          } @else {
+          <div class="item-summary"><strong>{{ person.name || '—' }}</strong><span>{{ person.designation || '—' }} · {{ person.mobile || '—' }}</span></div>
+          }
+          <div class="item-actions">
+            @if (isEditing(person.id)) {<ion-button size="small" (click)="finishEditing(person.id)">पूर्ण</ion-button>}
+            @else {<ion-button size="small" fill="outline" (click)="beginEditing(person.id)">एडिट</ion-button>}
+            <ion-button size="small" color="danger" fill="outline" (click)="removePerson('gpStaff', person.id)">हटवा</ion-button>
+            @if (isItemEdited(person, 'gpStaff')) {<span class="edited-badge">संपादित</span>}
+          </div>
+        </article>
+        }
+      </div>
+    </section>
+
+    <section class="sections-panel">
+      <header class="panel-heading section-list-heading">
+        <div>
+          <p class="eyebrow">दृश्यमानता व मजकूर</p>
+          <h2>सार्वजनिक विभाग</h2>
         </div>
-        <div class="toggle-list">
-          @for (section of sections(); track section.key) {
-          <div class="toggle-row">
-            <span>{{ section.label }}</span>
-            <ion-toggle
-              [checked]="section.enabled"
-              (ionChange)="setSection(section.key, $event.detail.checked)"
-              [attr.aria-label]="section.label"
-            ></ion-toggle>
+        <span class="section-hint">बदलल्यावर “संपादित” दिसेल</span>
+      </header>
+
+      @for (section of sections(); track section.key) {
+      @if (section.key !== 'onlineTax') {
+      <article class="panel section-card">
+        <header class="section-heading">
+          <div>
+            <p class="section-label">{{ section.key }}</p>
+            <label class="editor-field title-field">
+              <span>विभागाचे शीर्षक</span>
+              <input type="text" [ngModel]="section.title" (ngModelChange)="updateSectionTitle(section.key, $event)" />
+            </label>
           </div>
+          <div class="visibility-control">
+            <span>{{ section.visible ? 'दिसेल' : 'लपवा' }}</span>
+            <ion-toggle
+              [checked]="section.visible"
+              (ionChange)="setSectionVisibility(section.key, $event.detail.checked)"
+              [attr.aria-label]="section.title + ' दृश्यमानता'"
+            ></ion-toggle>
+            @if (isSectionEdited(section)) {
+            <span class="edited-badge">संपादित</span>
+            }
+          </div>
+        </header>
+
+        <div class="section-fields">
+          @for (field of section.fields; track field.id) {
+          <label class="editor-field">
+            <span>{{ field.label }} @if (field.optional) {<small>(ऐच्छिक)</small>}</span>
+            <input
+              [type]="field.type === 'text' ? 'text' : 'number'"
+              [step]="field.type === 'percentage' ? '0.01' : '1'"
+              [ngModel]="field.value"
+              (ngModelChange)="updateSectionField(section.key, field.id, $event ?? '')"
+              [placeholder]="field.optional ? '—' : ''"
+            />
+            <span class="field-preview">{{ displayValue(field) }}</span>
+            @if (isFieldEdited(section, field)) {
+            <span class="edited-badge">संपादित</span>
+            }
+          </label>
           }
         </div>
-      </section>
-    </div>
+      </article>
+      }
+      }
+    </section>
     } @if (statusMessage()) {
     <p class="status-message" role="status">{{ statusMessage() }}</p>
     }

@@ -34,7 +34,14 @@ import {
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
 
-import type { CertificateService, CitizenPortalContent, CitizenProfile } from '../models/tenant-site-config';
+import type {
+  CertificateService,
+  CitizenPortalContent,
+  CitizenProfile,
+  WebsiteSection,
+  WebsiteSectionField,
+  WebsiteSectionKey,
+} from '../models/tenant-site-config';
 
 interface ApplicationStatusResult {
   label: string;
@@ -88,6 +95,7 @@ const PLACEHOLDER_AVATAR =
 })
 export class CitizenPortalSectionsComponent {
   @Input({ required: true }) content!: CitizenPortalContent;
+  @Input() websiteSections?: WebsiteSection[];
 
   readonly placeholderAvatar = PLACEHOLDER_AVATAR;
   readonly showAllCertificates = signal(false);
@@ -123,6 +131,24 @@ export class CitizenPortalSectionsComponent {
   get visibleCertificateServices(): CertificateService[] {
     const services = this.content?.certificateServices ?? [];
     return this.showAllCertificates() ? services : services.slice(0, 8);
+  }
+
+  isWebsiteSectionVisible(key: WebsiteSectionKey): boolean {
+    return this.websiteSections === undefined || this.websiteSections.some((section) => section.key === key);
+  }
+
+  websiteSectionTitle(key: WebsiteSectionKey, fallback: string): string {
+    return this.websiteSections?.find((section) => section.key === key)?.title ?? fallback;
+  }
+
+  websiteSectionFields(key: WebsiteSectionKey): WebsiteSectionField[] {
+    return this.websiteSections?.find((section) => section.key === key)?.fields ?? [];
+  }
+
+  websiteFieldValue(field: WebsiteSectionField): string {
+    const value = field.value.trim();
+    if (!value) return '—';
+    return field.type === 'percentage' ? `${value}%` : value;
   }
 
   toggleCertificateList(): void {
