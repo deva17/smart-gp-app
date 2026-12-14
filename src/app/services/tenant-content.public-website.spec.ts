@@ -95,7 +95,15 @@ describe('TenantContentService public website config', () => {
       overviewCards: [],
       citizenServices: [],
       fixedStats: { visible: false },
-      adminOfficers: [],
+      adminOfficers: [
+        {
+          id: 'official-1',
+          photoUrl: 'https://cdn.example/official.jpg',
+          name: 'Updated official',
+          designation: 'Secretary',
+          visible: true,
+        },
+      ],
       gpOfficeBearers: [],
       gpStaff: [],
       sections: [],
@@ -112,6 +120,16 @@ describe('TenantContentService public website config', () => {
     expect(savedConfig).toMatchObject({
       tenant_id: 'gp-42',
       banner: { websiteManager: { ...website, gram_panchayat_id: 'gp-42', subdomain: tenant.domain } },
+      citizen_portal: {
+        administrativeOfficials: [
+          {
+            id: 'official-1',
+            name: 'Updated official',
+            role: 'Secretary',
+            photoUrl: 'https://cdn.example/official.jpg',
+          },
+        ],
+      },
     });
     expect(upsert).toHaveBeenCalledWith(expect.anything(), { onConflict: 'tenant_id' });
     expect(selectWrite).toHaveBeenCalledWith('tenant_id');
@@ -206,7 +224,15 @@ describe('TenantContentService public website config', () => {
       overviewCards: [],
       citizenServices: [],
       fixedStats: { visible: false },
-      adminOfficers: [],
+      adminOfficers: [
+        {
+          id: 'manager-official',
+          photoUrl: 'manager.jpg',
+          name: 'Website manager official',
+          designation: 'Officer',
+          visible: false,
+        },
+      ],
       gpOfficeBearers: [],
       gpStaff: [],
       sections: [],
@@ -218,5 +244,121 @@ describe('TenantContentService public website config', () => {
     const savedConfig = save.mock.calls[0][0];
     expect(savedConfig.banner.websiteManager?.gram_panchayat_id).toBe('gp-42');
     expect(savedConfig.banner.websiteManager?.subdomain).toBe('ghatboriko.smartgpo.in');
+    expect(savedConfig.citizenPortal.administrativeOfficials).toContainEqual({
+      id: 'manager-official',
+      name: 'Website manager official',
+      role: 'Officer',
+      photoUrl: 'manager.jpg',
+      phone: '',
+    });
+  });
+
+  it('updates website manager profiles from changed admin profiles and preserves visibility', () => {
+    const tenant = {
+      ...MOCK_TENANT_CONFIGS[0],
+      id: 'gp-42',
+      domain: 'ghatboriko.smartgpo.in',
+      banner: {
+        ...MOCK_TENANT_CONFIGS[0].banner,
+        websiteManager: {
+          gram_panchayat_id: 'gp-42',
+          subdomain: 'ghatboriko.smartgpo.in',
+          banners: [],
+          overviewCards: [],
+          citizenServices: [],
+          fixedStats: { visible: false },
+          adminOfficers: [
+            {
+              id: 'official-1',
+              photoUrl: 'old.jpg',
+              name: 'Old name',
+              designation: 'Old role',
+              visible: false,
+            },
+            {
+              id: 'unchanged-official',
+              photoUrl: 'manager-current.jpg',
+              name: 'Manager current name',
+              designation: 'Manager current role',
+              visible: true,
+            },
+            {
+              id: 'manager-only',
+              photoUrl: 'extra.jpg',
+              name: 'Manager-only person',
+              designation: 'Officer',
+              visible: true,
+            },
+          ],
+          gpOfficeBearers: [],
+          gpStaff: [],
+          sections: [],
+        },
+      },
+      citizenPortal: {
+        ...MOCK_TENANT_CONFIGS[0].citizenPortal,
+        administrativeOfficials: [
+          {
+            id: 'official-1',
+            photoUrl: 'new.jpg',
+            name: 'New name',
+            role: 'New role',
+            phone: '',
+          },
+          {
+            id: 'unchanged-official',
+            photoUrl: 'legacy.jpg',
+            name: 'Legacy name',
+            role: 'Legacy role',
+            phone: '',
+          },
+        ],
+      },
+    };
+
+    const synced = service.syncWebsiteManagerProfilesFromCitizenPortal(tenant, {
+      administrativeOfficials: [
+        {
+          id: 'official-1',
+          photoUrl: 'old.jpg',
+          name: 'Old name',
+          role: 'Old role',
+          phone: '',
+        },
+        {
+          id: 'unchanged-official',
+          photoUrl: 'legacy.jpg',
+          name: 'Legacy name',
+          role: 'Legacy role',
+          phone: '',
+        },
+      ],
+      panchayatOfficials: tenant.citizenPortal.panchayatOfficials,
+      staff: tenant.citizenPortal.staff,
+    });
+
+    expect(synced.banner.websiteManager?.adminOfficers).toEqual([
+      {
+        id: 'official-1',
+        photoUrl: 'new.jpg',
+        name: 'New name',
+        designation: 'New role',
+        visible: false,
+      },
+      {
+        id: 'unchanged-official',
+        photoUrl: 'manager-current.jpg',
+        name: 'Manager current name',
+        designation: 'Manager current role',
+        visible: true,
+      },
+      {
+        id: 'manager-only',
+        photoUrl: 'extra.jpg',
+        name: 'Manager-only person',
+        designation: 'Officer',
+        visible: true,
+      },
+    ]);
   });
 });

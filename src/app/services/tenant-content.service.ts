@@ -204,13 +204,106 @@ export class TenantContentService {
       gram_panchayat_id: tenant.id,
       subdomain: this.getTenantSubdomain(tenant),
     };
+    const citizenPortal = {
+      ...tenant.citizenPortal,
+      administrativeOfficials: scopedData.adminOfficers.map((person) =>
+        this.toStoredCitizenProfile(
+          person,
+          tenant.citizenPortal.administrativeOfficials.find((profile) => profile.id === person.id)?.phone ?? '',
+        ),
+      ),
+      panchayatOfficials: scopedData.gpOfficeBearers.map((person) =>
+        this.toStoredCitizenProfile(person, person.mobile),
+      ),
+      staff: scopedData.gpStaff.map((person) => this.toStoredCitizenProfile(person, person.mobile)),
+    };
     return this.saveTenantConfig(
       {
         ...tenant,
         banner: { ...tenant.banner, websiteManager: scopedData },
+        citizenPortal,
       },
       userId,
     );
+  }
+
+  syncWebsiteManagerProfilesFromCitizenPortal(
+    config: TenantSiteConfig,
+    previousProfiles?: Pick<
+      TenantSiteConfig['citizenPortal'],
+      'administrativeOfficials' | 'panchayatOfficials' | 'staff'
+    >,
+  ): TenantSiteConfig {
+    const subdomain = this.getTenantSubdomain(config);
+    const manager = config.banner.websiteManager ?? this.createDefaultWebsiteManagerData(config, subdomain);
+    const adminIds = new Set(config.citizenPortal.administrativeOfficials.map((person) => person.id));
+    const bearerIds = new Set(config.citizenPortal.panchayatOfficials.map((person) => person.id));
+    const staffIds = new Set(config.citizenPortal.staff.map((person) => person.id));
+
+    return {
+      ...config,
+      banner: {
+        ...config.banner,
+        websiteManager: {
+          ...manager,
+          gram_panchayat_id: config.id ?? '',
+          subdomain,
+          adminOfficers: [
+            ...config.citizenPortal.administrativeOfficials.map((person) => {
+              const previous = manager.adminOfficers.find((item) => item.id === person.id);
+              if (previous && !this.wasCitizenProfileEdited(person, previousProfiles?.administrativeOfficials)) {
+                return previous;
+              }
+              return {
+                ...(previous ?? {}),
+                id: person.id,
+                photoUrl: person.photoUrl,
+                name: person.name,
+                designation: person.role,
+                visible: previous?.visible ?? true,
+              };
+            }),
+            ...manager.adminOfficers.filter((person) => !adminIds.has(person.id)),
+          ],
+          gpOfficeBearers: [
+            ...config.citizenPortal.panchayatOfficials.map((person) => {
+              const previous = manager.gpOfficeBearers.find((item) => item.id === person.id);
+              if (previous && !this.wasCitizenProfileEdited(person, previousProfiles?.panchayatOfficials)) {
+                return previous;
+              }
+              return {
+                ...(previous ?? {}),
+                id: person.id,
+                photoUrl: person.photoUrl,
+                name: person.name,
+                designation: person.role,
+                mobile: person.phone,
+                visible: previous?.visible ?? true,
+              };
+            }),
+            ...manager.gpOfficeBearers.filter((person) => !bearerIds.has(person.id)),
+          ],
+          gpStaff: [
+            ...config.citizenPortal.staff.map((person) => {
+              const previous = manager.gpStaff.find((item) => item.id === person.id);
+              if (previous && !this.wasCitizenProfileEdited(person, previousProfiles?.staff)) {
+                return previous;
+              }
+              return {
+                ...(previous ?? {}),
+                id: person.id,
+                photoUrl: person.photoUrl,
+                name: person.name,
+                designation: person.role,
+                mobile: person.phone,
+                visible: previous?.visible ?? true,
+              };
+            }),
+            ...manager.gpStaff.filter((person) => !staffIds.has(person.id)),
+          ],
+        },
+      },
+    };
   }
 
   saveTenantConfig(config: TenantSiteConfig, userId?: string, updateTenantIdentity = false): Observable<void> {
@@ -506,6 +599,27 @@ export class TenantContentService {
       photoUrl: person.photoUrl,
       phone,
     };
+  }
+
+  private toStoredCitizenProfile(
+    person: WebsitePersonItem | GpOfficeBearer | GpStaffMember,
+    phone: string,
+  ): TenantSiteConfig['citizenPortal']['administrativeOfficials'][number] {
+    return {
+      id: person.id,
+      name: person.name,
+      role: person.designation,
+      photoUrl: person.photoUrl,
+      phone,
+    };
+  }
+
+  private wasCitizenProfileEdited(
+    profile: TenantSiteConfig['citizenPortal']['administrativeOfficials'][number],
+    previousProfiles?: TenantSiteConfig['citizenPortal']['administrativeOfficials'],
+  ): boolean {
+    const previous = previousProfiles?.find((item) => item.id === profile.id);
+    return !previous || JSON.stringify(profile) !== JSON.stringify(previous);
   }
 
   private isWebsiteBannerItem(value: unknown): value is WebsiteBannerItem {

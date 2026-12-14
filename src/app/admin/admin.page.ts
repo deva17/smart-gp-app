@@ -111,6 +111,10 @@ export class AdminPage {
   tenants: TenantSummary[] = [];
   selectedTenantSlug = '';
   config: TenantSiteConfig | null = null;
+  private savedCitizenProfileSnapshot: Pick<
+    TenantSiteConfig['citizenPortal'],
+    'administrativeOfficials' | 'panchayatOfficials' | 'staff'
+  > | null = null;
   saving = false;
   uploadingMedia = false;
   statusMessage = '';
@@ -223,6 +227,7 @@ export class AdminPage {
     this.tenantContent.getTenantConfig(slug).subscribe({
       next: (config) => {
         this.config = config;
+        this.savedCitizenProfileSnapshot = config ? this.citizenProfileSnapshot(config) : null;
         if (config?.id) {
           void this.loadTenantEventsAndPosts(config.id);
         } else {
@@ -233,6 +238,7 @@ export class AdminPage {
       },
       error: () => {
         this.config = null;
+        this.savedCitizenProfileSnapshot = null;
         this.events = [];
         this.posts = [];
         this.statusMessage = this.language.translate('loadSiteFailed');
@@ -315,23 +321,40 @@ export class AdminPage {
       return;
     }
 
+    const profileSnapshot = this.citizenProfileSnapshot(this.config);
+    const configToSave =
+      JSON.stringify(this.savedCitizenProfileSnapshot) !== JSON.stringify(profileSnapshot)
+        ? this.tenantContent.syncWebsiteManagerProfilesFromCitizenPortal(
+            this.config,
+            this.savedCitizenProfileSnapshot ?? undefined,
+          )
+        : this.config;
+
     this.saving = true;
     this.statusMessage = '';
-    this.tenantContent
-      .saveTenantConfig(this.config, this.auth.user()?.id, this.auth.isSuperAdmin())
-      .subscribe({
-        next: () => {
-          this.statusMessage = 'Website changes saved to Supabase.';
-          this.saving = false;
-          this.cdr.markForCheck();
-        },
-        error: (err) => {
-          this.statusMessage =
-            err instanceof Error ? err.message : this.language.translate('previewSaveFailed');
-          this.saving = false;
-          this.cdr.markForCheck();
-        },
-      });
+    this.tenantContent.saveTenantConfig(configToSave, this.auth.user()?.id, this.auth.isSuperAdmin()).subscribe({
+      next: () => {
+        this.savedCitizenProfileSnapshot = profileSnapshot;
+        this.statusMessage = 'Website changes saved to Supabase.';
+        this.saving = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.statusMessage = err instanceof Error ? err.message : this.language.translate('previewSaveFailed');
+        this.saving = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private citizenProfileSnapshot(
+    config: TenantSiteConfig,
+  ): Pick<TenantSiteConfig['citizenPortal'], 'administrativeOfficials' | 'panchayatOfficials' | 'staff'> {
+    return {
+      administrativeOfficials: config.citizenPortal.administrativeOfficials.map((profile) => ({ ...profile })),
+      panchayatOfficials: config.citizenPortal.panchayatOfficials.map((profile) => ({ ...profile })),
+      staff: config.citizenPortal.staff.map((profile) => ({ ...profile })),
+    };
   }
 
   async uploadBannerImage(event: Event, slideIndex: number): Promise<void> {
