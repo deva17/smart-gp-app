@@ -77,10 +77,20 @@ export class WebsiteManagerPage implements OnInit {
   ngOnInit(): void {
     this.tenantContent.listTenants().subscribe({
       next: (tenants) => {
-        this.tenants.set(tenants);
-        const firstSlug = tenants[0]?.slug;
+        const assignedSlugs = new Set(this.auth.assignedTenants().map((tenant) => tenant.slug));
+        const availableTenants = this.auth.isSuperAdmin()
+          ? tenants
+          : tenants.filter((tenant) => assignedSlugs.has(tenant.slug));
+        this.tenants.set(availableTenants);
+        const firstSlug = availableTenants[0]?.slug;
         if (firstSlug) {
           this.loadTenant(firstSlug);
+        } else {
+          this.statusMessage.set(
+            this.auth.isSuperAdmin()
+              ? 'कोणतीही सक्रिय ग्रामपंचायत वेबसाइट उपलब्ध नाही.'
+              : 'वेबसाइट अपडेटसाठी तुमच्या खात्याला सक्रिय ग्रामपंचायत नेमलेली नाही.',
+          );
         }
       },
       error: () => this.statusMessage.set('ग्रामपंचायत वेबसाइट सूची लोड करता आली नाही.'),

@@ -19,7 +19,10 @@ describe('WebsiteManagerPage', () => {
         { provide: TenantContentService, useValue: { listTenants: () => of([]) } },
         { provide: WebsiteConfigService, useValue: { getWebsiteConfig: () => of(null) } },
         { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
-        { provide: AuthService, useValue: { user: signal(null) } },
+        {
+          provide: AuthService,
+          useValue: { user: signal(null), isSuperAdmin: signal(false), assignedTenants: signal([]) },
+        },
       ],
     }).compileComponents();
 
@@ -58,5 +61,93 @@ describe('WebsiteManagerPage', () => {
     expect(page.gpStaff()).toHaveLength(1);
     page.removePerson('gpStaff', page.gpStaff()[0].id);
     expect(page.gpStaff()).toHaveLength(0);
+  });
+
+  it('limits operators to their assigned tenant websites', async () => {
+    const tenants = [
+      {
+        id: 'tenant-1',
+        slug: 'assigned',
+        domain: 'assigned.smartgpo.in',
+        name: { mr: 'Assigned', hi: 'Assigned', en: 'Assigned' },
+        villageName: { mr: '', hi: '', en: '' },
+      },
+      {
+        id: 'tenant-2',
+        slug: 'other',
+        domain: 'other.smartgpo.in',
+        name: { mr: 'Other', hi: 'Other', en: 'Other' },
+        villageName: { mr: '', hi: '', en: '' },
+      },
+    ];
+    const assignedTenant = {
+      id: 'tenant-1',
+      slug: 'assigned',
+      domain: 'assigned.smartgpo.in',
+      name: { mr: 'Assigned', hi: 'Assigned', en: 'Assigned' },
+      village_name: { mr: '', hi: '', en: '' },
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [WebsiteManagerPage],
+      providers: [
+        { provide: TenantContentService, useValue: { listTenants: () => of(tenants) } },
+        { provide: WebsiteConfigService, useValue: { getWebsiteConfig: () => of(null) } },
+        { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: {
+            user: signal(null),
+            isSuperAdmin: signal(false),
+            assignedTenants: signal([assignedTenant]),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(WebsiteManagerPage);
+    const page = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(page.tenants().map((tenant) => tenant.slug)).toEqual(['assigned']);
+    expect(page.selectedSlug()).toBe('assigned');
+  });
+
+  it('keeps all active tenant websites available to super admins', async () => {
+    const tenants = [
+      {
+        id: 'tenant-1',
+        slug: 'first',
+        domain: 'first.smartgpo.in',
+        name: { mr: 'First', hi: 'First', en: 'First' },
+        villageName: { mr: '', hi: '', en: '' },
+      },
+      {
+        id: 'tenant-2',
+        slug: 'second',
+        domain: 'second.smartgpo.in',
+        name: { mr: 'Second', hi: 'Second', en: 'Second' },
+        villageName: { mr: '', hi: '', en: '' },
+      },
+    ];
+
+    await TestBed.configureTestingModule({
+      imports: [WebsiteManagerPage],
+      providers: [
+        { provide: TenantContentService, useValue: { listTenants: () => of(tenants) } },
+        { provide: WebsiteConfigService, useValue: { getWebsiteConfig: () => of(null) } },
+        { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: { user: signal(null), isSuperAdmin: signal(true), assignedTenants: signal([]) },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(WebsiteManagerPage);
+    const page = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(page.tenants().map((tenant) => tenant.slug)).toEqual(['first', 'second']);
   });
 });
