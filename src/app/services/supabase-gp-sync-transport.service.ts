@@ -1,0 +1,81 @@
+import { Injectable, inject } from '@angular/core';
+
+import type { GpScope, GpStoredRecord, GpSyncTransport } from '../core/gp-store.service';
+import { SupabaseService } from './supabase.service';
+
+interface GpStoreRow {
+  tenant_slug: string;
+  gram_panchayat_id: string;
+  client_tx_id: string;
+  collection: GpStoredRecord['collection'];
+  data: GpStoredRecord['data'];
+  normalized_property_number?: string;
+  revision_history?: GpStoredRecord['revision_history'];
+  created_at: string;
+  updated_at: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class SupabaseGpSyncTransportService implements GpSyncTransport {
+  private readonly supabase = inject(SupabaseService).client;
+
+  async sync(records: readonly GpStoredRecord[]): Promise<void> {
+    if (records.length === 0) {
+      return;
+    }
+
+    const rows: GpStoreRow[] = records.map((record) => ({
+      tenant_slug: record.subdomain,
+      gram_panchayat_id: record.gram_panchayat_id,
+      client_tx_id: record.client_tx_id,
+      collection: record.collection,
+      data: record.data,
+      ...(record.normalized_property_number ? { normalized_property_number: record.normalized_property_number } : {}),
+      ...(record.revision_history ? { revision_history: record.revision_history } : {}),
+      created_at: record.created_at,
+      updated_at: record.updated_at,
+    }));
+
+    const { error } = await this.supabase
+      .from('gp_store_records')
+      .upsert(rows, { onConflict: 'tenant_slug,collection,client_tx_id' });
+    if (error) {
+      throw new Error(this.formatSupabaseError(error));
+    }
+  }
+
+  async pull(scope: GpScope): Promise<GpStoredRecord[]> {
+    const { data, error } = await this.supabase
+      .from('gp_store_records')
+      .select(
+        'tenant_slug, gram_panchayat_id, client_tx_id, collection, data, normalized_property_number, revision_history, created_at, updated_at',
+      )
+      .eq('tenant_slug', scope.subdomain)
+      .order('updated_at', { ascending: true });
+    if (error) {
+      throw new Error(this.formatSupabaseError(error));
+    }
+
+    return (data ?? []).map((row) => {
+      const record = row as unknown as GpStoreRow;
+      return {
+        collection: record.collection,
+        data: record.data,
+        gram_panchayat_id: record.gram_panchayat_id,
+        subdomain: record.tenant_slug,
+        client_tx_id: record.client_tx_id,
+        synced: true,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+        ...(record.normalized_property_number ? { normalized_property_number: record.normalized_property_number } : {}),
+        ...(record.revision_history ? { revision_history: record.revision_history } : {}),
+      } as GpStoredRecord;
+    });
+  }
+
+  private formatSupabaseError(error: { message: string; details?: string; hint?: string; code?: string }): string {
+    return [error.message, error.details, error.hint, error.code ? `(${error.code})` : undefined]
+      .filter(Boolean)
+      .join(' · ');
+  }
+}

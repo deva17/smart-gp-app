@@ -6,8 +6,10 @@ import { Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, 
 import { addIcons } from 'ionicons';
 import { arrowUndoOutline, createOutline, downloadOutline, refreshOutline } from 'ionicons/icons';
 
+import { AuthService } from '../core/auth.service';
 import type { FundOpeningData, GpStoredRecord, TransactionData } from '../core/gp-store.service';
 import { GpStoreService } from '../core/gp-store.service';
+import { TenDayCashbookComponent } from './ten-day-cashbook.component';
 
 interface FundOption {
   id: string;
@@ -19,11 +21,12 @@ interface FundOption {
   standalone: true,
   templateUrl: './cashbook.page.html',
   styleUrl: './cashbook.page.scss',
-  imports: [FormsModule, IonButton, IonContent, IonIcon],
+  imports: [FormsModule, IonButton, IonContent, IonIcon, TenDayCashbookComponent],
 })
 export class CashbookPage {
   private readonly store = inject(GpStoreService);
   private readonly document = inject(DOCUMENT);
+  readonly auth = inject(AuthService);
   private readonly records = signal<GpStoredRecord[]>([]);
 
   readonly pageTitle = input('जमा-खर्च / रोजकीर्द');
@@ -123,7 +126,11 @@ export class CashbookPage {
     effect(() => {
       this.store.scope();
       this.store.recordVersion();
-      void this.loadRecords();
+      if (this.auth.hasFullAdminAccess()) {
+        void this.loadRecords();
+      } else {
+        this.records.set([]);
+      }
     });
   }
 

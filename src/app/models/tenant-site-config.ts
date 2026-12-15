@@ -144,6 +144,7 @@ export interface TenantOperatorAssignment {
   id: string;
   tenant_id: string;
   role: 'operator' | 'tenant_admin';
+  cashbook_role: 'officer' | 'samanya_operator' | 'pani_operator' | null;
   allowed_modules: string[];
   is_active: boolean;
   tenant: {

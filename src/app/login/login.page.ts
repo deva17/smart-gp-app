@@ -27,7 +27,6 @@ export class LoginPage {
   private readonly router = inject(Router);
   readonly language = inject(LanguageService);
 
-  readonly role = signal<'officer' | 'operator'>('officer');
   readonly email = signal('');
   readonly password = signal('');
   readonly showPassword = signal(false);

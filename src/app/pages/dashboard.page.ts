@@ -24,6 +24,8 @@ import type {
   TransactionData,
 } from '../core/gp-store.service';
 import { GpStoreService } from '../core/gp-store.service';
+import { AuthService } from '../core/auth.service';
+import { TenDayCashbookService } from '../services/ten-day-cashbook.service';
 
 interface DashboardAction {
   label: string;
@@ -41,7 +43,10 @@ interface DashboardAction {
 })
 export class DashboardPage {
   private readonly store = inject(GpStoreService);
+  private readonly auth = inject(AuthService);
+  readonly tenDayCashbook = inject(TenDayCashbookService);
   private readonly records = signal<GpStoredRecord[]>([]);
+  readonly selectedCashbookMonth = signal(new Date().toISOString().slice(0, 7));
 
   readonly pendingCount = this.store.pendingCount;
   readonly syncMessage = signal('');
@@ -206,6 +211,16 @@ export class DashboardPage {
       this.store.recordVersion();
       void this.loadRecords();
     });
+    effect(() => {
+      const scope = this.store.scope();
+      const month = this.selectedCashbookMonth();
+      const userId = this.auth.user()?.id;
+      if (scope && userId) {
+        void this.tenDayCashbook.load(month);
+      } else {
+        this.tenDayCashbook.clear();
+      }
+    });
   }
 
   async syncNow(): Promise<void> {
@@ -232,6 +247,10 @@ export class DashboardPage {
 
   private formatCurrency(amount: number): string {
     return `₹ ${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(amount)}`;
+  }
+
+  formatTenDayCurrency(amount: number): string {
+    return this.formatCurrency(amount);
   }
 
   private sparkline(type: 'income' | 'expense' | 'tax' | 'balance'): string {

@@ -196,6 +196,27 @@ ion-menu ion-content {
   gap: 12px;
 }
 
+.tenant-switcher select {
+  max-width: 150px;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid rgba(203, 213, 225, 0.35);
+  border-radius: 8px;
+  background: #1e293b;
+  color: #fff;
+  font: inherit;
+  font-size: 10px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
 .session-badge {
   display: inline-flex;
   align-items: center;
@@ -286,6 +307,11 @@ ion-router-outlet {
 
   .header-actions {
     gap: 6px;
+  }
+
+  .tenant-switcher select {
+    max-width: 100px;
+    min-height: 30px;
   }
 
   .header-avatar {

@@ -187,6 +187,103 @@ h1 {
   padding: 19px;
 }
 
+.ten-day-panel {
+  margin-top: 16px;
+}
+
+.month-filter {
+  display: grid;
+  gap: 5px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.month-filter input {
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  color: #0f172a;
+  font: inherit;
+}
+
+.ten-day-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+  margin: 14px 0;
+}
+
+.ten-day-metrics article {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: #f8fafc;
+}
+
+.ten-day-metrics article span {
+  color: #64748b;
+  font-size: 10px;
+}
+
+.ten-day-metrics article strong {
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.ten-day-metrics article.cash {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+}
+
+.ten-day-metrics article.cash strong {
+  color: #047857;
+}
+
+.ten-day-table-wrap {
+  overflow-x: auto;
+}
+
+.ten-day-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.ten-day-table th,
+.ten-day-table td {
+  padding: 9px 7px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.ten-day-table th {
+  background: #f8fafc;
+  color: #475569;
+}
+
+.ten-day-table td {
+  color: #334155;
+}
+
+.ten-day-error,
+.ten-day-loading {
+  margin: 10px 0;
+  font-size: 11px;
+}
+
+.ten-day-error {
+  color: #b91c1c;
+}
+
+.ten-day-loading {
+  color: #64748b;
+}
+
 .panel-heading h2 {
   margin: 0;
   color: #0f172a;
@@ -406,6 +503,10 @@ h1 {
     grid-template-columns: 1fr;
   }
 
+  .ten-day-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .action-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -457,6 +558,10 @@ h1 {
 
   .panel {
     padding: 15px;
+  }
+
+  .ten-day-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .action-grid {

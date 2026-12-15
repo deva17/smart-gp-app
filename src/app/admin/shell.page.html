@@ -17,7 +17,7 @@
 
         <div class="nav-caption">मुख्य मेनू</div>
         <nav class="side-nav" aria-label="प्रशासन मेनू">
-          @for (item of navItems; track item.path) {
+          @for (item of navItems(); track item.path) {
           <a
             class="nav-link"
             [routerLink]="item.path"
@@ -60,11 +60,23 @@
         </ion-buttons>
         <ion-title>ग्रामपंचायत व्यवस्थापन</ion-title>
         <ion-buttons slot="end" class="header-actions">
+          @if (availableTenants().length > 1) {
+          <label class="tenant-switcher">
+            <span class="sr-only">ग्रामपंचायत निवडा</span>
+            <select [value]="scope()?.subdomain || ''" (change)="changeTenant($event)">
+              @for (tenant of availableTenants(); track tenant.id) {
+              <option [value]="tenant.slug">{{ tenant.slug }}</option>
+              }
+            </select>
+          </label>
+          }
           <span class="session-badge"><span></span> सत्र सुरू</span>
+          @if (auth.hasFullAdminAccess()) {
           <ion-button class="sync-button" fill="clear" (click)="syncNow()" aria-label="आता सिंक करा">
             <ion-icon slot="start" name="download-outline" aria-hidden="true"></ion-icon>
             <span>आता सिंक करा</span>
           </ion-button>
+          }
           <span class="header-avatar">प्र</span>
         </ion-buttons>
       </ion-toolbar>
@@ -80,7 +92,7 @@
     <ion-router-outlet></ion-router-outlet>
 
     <ion-tab-bar slot="bottom" class="mobile-tab-bar">
-      @for (item of mobileTabs; track item.path) {
+      @for (item of mobileTabs(); track item.path) {
       <ion-tab-button [routerLink]="item.path" routerLinkActive="tab-active">
         <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
         <ion-label>{{ item.label }}</ion-label>
