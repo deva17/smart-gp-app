@@ -28,10 +28,10 @@ export function resolveHostContext(hostname: string, search = '', isNativePlatfo
       return { mode: 'admin' };
     }
 
-    return {
-      mode: 'tenant',
-      tenantSlug: params.get('tenant') || 'ghatboriko',
-    };
+    const tenantSlug = params.get('tenant') || 'ghatboriko';
+    return TENANT_SLUG_PATTERN.test(tenantSlug)
+      ? { mode: 'tenant', tenantSlug }
+      : { mode: 'unrecognized', hostname: host };
   }
 
   const suffix = `.${ROOT_DOMAIN}`;

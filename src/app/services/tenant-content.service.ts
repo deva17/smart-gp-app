@@ -58,12 +58,14 @@ export class TenantContentService {
            banner, statistics, citizen_portal, summary_cards, sections
          )`,
       )
+      .setHeader('Cache-Control', 'no-cache')
       .or(`slug.eq.${lookup.slug},domain.eq.${lookup.domain}`)
       .eq('is_active', true)
       .maybeSingle();
     const globalConfigQuery = this.supabase
       .from('global_website_config')
       .select('admin_officers')
+      .setHeader('Cache-Control', 'no-cache')
       .eq('id', 'default')
       .maybeSingle();
 
@@ -154,11 +156,15 @@ export class TenantContentService {
 
   toPublicWebsiteConfig(website: PublicWebsiteConfig): PublicWebsiteConfig {
     const banners = [...website.banners]
-      .filter((banner) => banner.imageUrl.trim())
+      .filter((banner) => banner.visible !== false && banner.imageUrl.trim())
       .sort((left, right) => left.order - right.order);
     const sections = website.sections.filter(
       (section) => section.visible && (section.key !== 'onlineTax' || website.fixedStats.visible),
-    );
+    ).map((section) => ({
+      ...section,
+      title: this.displayText(section.title),
+      fields: section.fields.map((field) => ({ ...field, label: this.displayText(field.label) })),
+    }));
     const slides = banners.map((banner) => ({
       imageUrl: banner.imageUrl,
       title: { mr: banner.caption || '—', hi: banner.caption || '—', en: banner.caption || '—' },
@@ -169,6 +175,21 @@ export class TenantContentService {
     const visibleAdminOfficers = website.adminOfficers.filter((person) => person.visible);
     const visibleOfficeBearers = website.gpOfficeBearers.filter((person) => person.visible);
     const visibleStaff = website.gpStaff.filter((person) => person.visible);
+    const publicTenant: TenantSiteConfig = {
+      ...website.tenant,
+      name: this.localizedDisplayText(website.tenant.name),
+      subtitle: this.localizedDisplayText(website.tenant.subtitle),
+      villageName: this.localizedDisplayText(website.tenant.villageName),
+      panchayatSamiti: this.localizedDisplayText(website.tenant.panchayatSamiti),
+      district: this.localizedDisplayText(website.tenant.district),
+      state: this.localizedDisplayText(website.tenant.state),
+      welcomeTitle: this.localizedDisplayText(website.tenant.welcomeTitle),
+      welcomeMessage: this.localizedDisplayText(website.tenant.welcomeMessage),
+      announcement: {
+        label: this.localizedDisplayText(website.tenant.announcement.label),
+        title: this.localizedDisplayText(website.tenant.announcement.title),
+      },
+    };
 
     return {
       ...website,
@@ -180,14 +201,18 @@ export class TenantContentService {
       gpOfficeBearers: visibleOfficeBearers,
       gpStaff: visibleStaff,
       tenant: {
-        ...website.tenant,
+        ...publicTenant,
         statistics: {
           ...website.tenant.statistics,
           enabled: sections.some((section) => section.key === 'overview'),
           cards: visibleCards.map((card) => ({
             id: card.id,
-            label: { mr: card.label || '—', hi: card.label || '—', en: card.label || '—' },
-            value: card.value.trim() || '—',
+            label: {
+              mr: this.displayText(card.label),
+              hi: this.displayText(card.label),
+              en: this.displayText(card.label),
+            },
+            value: this.displayText(card.value),
             imageUrl:
               website.tenant.statistics.cards.find((statistic) => statistic.id === card.id)?.imageUrl ?? '',
             icon: card.icon || 'stats-chart-outline',
@@ -220,6 +245,7 @@ export class TenantContentService {
     tenant: TenantSiteConfig,
     data: WebsiteManagerData,
     userId?: string,
+    saveGlobalAdministrativeOfficials = true,
   ): Observable<void> {
     if (!tenant.id) {
       throw new Error('Missing tenant id');
@@ -232,6 +258,20 @@ export class TenantContentService {
     };
     const citizenPortal = {
       ...tenant.citizenPortal,
+      certificateServices: scopedData.citizenServices.map((service) => {
+        const existing = tenant.citizenPortal.certificateServices.find((item) => item.id === service.id);
+        return {
+          ...existing,
+          id: service.id,
+          title: service.title,
+          description: service.description,
+          icon: service.icon,
+          timeline: existing?.timeline ?? '—',
+          fee: existing?.fee ?? '—',
+          documents: service.description.trim() ? [service.description] : (existing?.documents ?? []),
+          portalUrl: existing?.portalUrl ?? '',
+        };
+      }),
       administrativeOfficials: scopedData.adminOfficers.map((person) =>
         this.toStoredCitizenProfile(
           person,
@@ -244,15 +284,45 @@ export class TenantContentService {
       staff: scopedData.gpStaff.map((person) => this.toStoredCitizenProfile(person, person.mobile)),
     };
     const slides = [...scopedData.banners]
+      .filter((banner) => banner.visible !== false)
       .sort((left, right) => left.order - right.order)
       .map((banner) => ({
         imageUrl: banner.imageUrl,
         title: { mr: banner.caption, hi: banner.caption, en: banner.caption },
         message: { mr: '', hi: '', en: '' },
       }));
+    const noticeText = scopedData.sections
+      .find((section) => section.key === 'announcements')
+      ?.fields.find((field) => field.id === 'notice-text')?.value;
+    const overviewSection = scopedData.sections.find((section) => section.key === 'overview');
+    const statistics = {
+      ...tenant.statistics,
+      enabled: overviewSection?.visible ?? tenant.statistics.enabled,
+      title: overviewSection
+        ? { ...tenant.statistics.title, mr: overviewSection.title }
+        : tenant.statistics.title,
+      cards: scopedData.overviewCards.map((card) => {
+        const existing = tenant.statistics.cards.find((item) => item.id === card.id);
+        return {
+          id: card.id,
+          label: { ...(existing?.label ?? { mr: '', hi: '', en: '' }), mr: card.label },
+          value: card.value,
+          imageUrl: existing?.imageUrl ?? '',
+          icon: card.icon,
+        };
+      }),
+    };
     return this.saveTenantConfig(
       {
         ...tenant,
+        statistics,
+        announcement:
+          noticeText === undefined
+            ? tenant.announcement
+            : {
+                ...tenant.announcement,
+                title: { ...tenant.announcement.title, mr: noticeText },
+              },
         banner: {
           ...tenant.banner,
           enabled: slides.length > 0,
@@ -263,7 +333,7 @@ export class TenantContentService {
       },
       userId,
       false,
-      scopedData.adminOfficers,
+      saveGlobalAdministrativeOfficials ? scopedData.adminOfficers : undefined,
     );
   }
 
@@ -537,6 +607,7 @@ export class TenantContentService {
         imageUrl: slide.imageUrl,
         caption: slide.title.mr || slide.message.mr,
         order: index + 1,
+        visible: true,
       })),
       overviewCards: tenant.statistics.cards.map((card) => ({
         id: card.id,
@@ -768,7 +839,8 @@ export class TenantContentService {
       typeof value['caption'] === 'string' &&
       typeof value['order'] === 'number' &&
       Number.isFinite(value['order']) &&
-      (value['storagePath'] === undefined || typeof value['storagePath'] === 'string')
+      (value['storagePath'] === undefined || typeof value['storagePath'] === 'string') &&
+      (value['visible'] === undefined || typeof value['visible'] === 'boolean')
     );
   }
 
@@ -811,5 +883,17 @@ export class TenantContentService {
 
   private isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
+  }
+
+  private displayText(value: string): string {
+    return value.trim() || '—';
+  }
+
+  private localizedDisplayText(value: TenantSiteConfig['name']): TenantSiteConfig['name'] {
+    return {
+      mr: this.displayText(value.mr),
+      hi: this.displayText(value.hi),
+      en: this.displayText(value.en),
+    };
   }
 }

@@ -20,6 +20,10 @@ describe('resolveHostContext', () => {
       tenantSlug: 'baudhnagar',
     });
     expect(resolveHostContext('localhost', '?view=admin')).toEqual({ mode: 'admin' });
+    expect(resolveHostContext('localhost', '?tenant=bad.slug')).toEqual({
+      mode: 'unrecognized',
+      hostname: 'localhost',
+    });
   });
 
   it('uses the mobile app context on native platforms and local mobile previews', () => {

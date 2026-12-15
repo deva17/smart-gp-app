@@ -12,7 +12,7 @@ import {
   locationOutline,
   trashOutline,
 } from 'ionicons/icons';
-import { forkJoin } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 
 import type { GovernmentBuilding, GovernmentBuildingsConfig, GovernmentVillage } from '../models/government-buildings';
 import type { LocalBusinessRecord } from '../models/local-business';
@@ -487,6 +487,8 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   }
 
   async saveLocalBusiness(business: LocalBusinessRecord): Promise<void> {
+    if (this.isSaving()) return;
+
     const tenant = this.tenants().find((item) => item.slug === this.selectedSlug());
     if (!tenant?.id || tenant.id !== business.gram_panchayat_id) {
       this.localBusinessesMessage.set('व्यवसाय जतन करण्यासाठी योग्य ग्रामपंचायत वेबसाइट निवडा.');
@@ -692,7 +694,9 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     return field.type === 'percentage' ? `${value}%` : value;
   }
 
-  save(): void {
+  async save(): Promise<void> {
+    if (this.isSaving()) return;
+
     const tenant = this.config();
     const currentBuildings = this.buildingsConfig();
     if (!tenant?.id) {
@@ -701,6 +705,14 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     }
     if (this.buildingsLoading() || !currentBuildings) {
       this.statusMessage.set('शासकीय इमारतींची माहिती लोड होईपर्यंत थांबा.');
+      return;
+    }
+    if (this.localBusinessesLoading()) {
+      this.statusMessage.set('स्थानिक व्यवसायांची माहिती लोड होईपर्यंत थांबा.');
+      return;
+    }
+    if (this.isImageUploadInProgress()) {
+      this.statusMessage.set('फोटो अपलोड पूर्ण होईपर्यंत थांबा.');
       return;
     }
 
@@ -727,35 +739,52 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
 
     this.isSaving.set(true);
     this.statusMessage.set('');
-    forkJoin({
-      website: this.websiteConfigService.saveWebsiteConfig(tenant.id, data.subdomain, data, this.auth.user()?.id),
-      buildings: this.gpBuildingsService.saveBuildingsConfig(buildingsData),
-    }).subscribe({
-      next: ({ website, buildings }) => {
-        this.config.set({ ...tenant, banner: { ...tenant.banner, websiteManager: data } });
-        this.buildingsConfig.set({ ...buildingsData, updated_at: new Date().toISOString() });
-        this.savedBanners.set(data.banners.map((banner) => ({ ...banner })));
-        this.savedSections.set(this.cloneSections(data.sections));
-        this.savedWebsiteConfig.set(this.cloneWebsiteConfig(data));
-        this.editingItemIds.set([]);
-        const messages = [
-          website.message,
-          buildings.message,
-          ...(!website.published ? ['वेबसाइटचे बदल subdomain वर प्रकाशित झाले नाहीत.'] : []),
-          ...(!buildings.published ? ['शासकीय इमारतींचे बदल subdomain वर प्रकाशित झाले नाहीत.'] : []),
-        ].filter((message): message is string => Boolean(message));
-        this.statusMessage.set(
-          messages.length
-            ? messages.join(' ')
-            : 'वेबसाइट आणि शासकीय इमारती डेटाबेसमध्ये जतन करून subdomain वर प्रकाशित झाल्या.',
+    try {
+      for (const business of this.localBusinesses()) {
+        const savedBusiness = await this.localBusinessesService.saveBusiness({
+          ...business,
+          gram_panchayat_id: tenant.id,
+          subdomain: data.subdomain,
+        });
+        this.releaseLocalBusinessPhotoPreview(business);
+        this.localBusinesses.update((businesses) =>
+          businesses.map((item) => (item.id === savedBusiness.id ? savedBusiness : item)),
         );
-        this.isSaving.set(false);
-      },
-      error: (error: unknown) => {
-        this.statusMessage.set(error instanceof Error ? error.message : 'वेबसाइट सेटिंग्ज जतन करता आल्या नाहीत.');
-        this.isSaving.set(false);
-      },
-    });
+      }
+
+      const buildings = await firstValueFrom(this.gpBuildingsService.saveBuildingsConfig(buildingsData));
+      if (!buildings.published) {
+        throw new Error(buildings.message || 'शासकीय इमारती Supabase मध्ये जतन झाल्या नाहीत.');
+      }
+
+      const website = await firstValueFrom(
+        this.websiteConfigService.saveWebsiteConfig(
+          tenant.id,
+          data.subdomain,
+          data,
+          this.auth.user()?.id,
+          this.auth.isSuperAdmin(),
+        ),
+      );
+      if (!website.published) {
+        throw new Error(website.message || 'वेबसाइट माहिती Supabase मध्ये जतन झाली नाही.');
+      }
+
+      this.config.set({ ...tenant, banner: { ...tenant.banner, websiteManager: data } });
+      this.buildingsConfig.set({ ...buildingsData, updated_at: new Date().toISOString() });
+      this.savedBanners.set(data.banners.map((banner) => ({ ...banner })));
+      this.savedSections.set(this.cloneSections(data.sections));
+      this.savedWebsiteConfig.set(this.cloneWebsiteConfig(data));
+      this.editingItemIds.set([]);
+      const warnings = [website.message, buildings.message].filter((message): message is string => Boolean(message));
+      this.statusMessage.set(
+        ['माहिती यशस्वीरित्या जतन झाली', ...warnings].join(' '),
+      );
+    } catch (error) {
+      this.statusMessage.set(this.formatSaveError(error));
+    } finally {
+      this.isSaving.set(false);
+    }
   }
 
   private applyWebsiteConfig(website: PublicWebsiteConfig): void {
@@ -934,5 +963,21 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       reader.onerror = () => reject(reader.error ?? new Error('फाईल वाचता आली नाही.'));
       reader.readAsDataURL(file);
     });
+  }
+
+  private formatSaveError(error: unknown): string {
+    if (error instanceof Error) return error.message;
+    if (typeof error === 'object' && error !== null && 'message' in error) {
+      const supabaseError = error as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
+      return [
+        supabaseError.message,
+        supabaseError.code,
+        supabaseError.details,
+        supabaseError.hint,
+      ]
+        .filter((part): part is string => typeof part === 'string' && part.length > 0)
+        .join(' · ');
+    }
+    return `वेबसाइट माहिती जतन करता आली नाही: ${String(error)}`;
   }
 }

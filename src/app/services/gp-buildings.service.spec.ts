@@ -80,7 +80,7 @@ describe('GpBuildingsService', () => {
       ],
     };
     await expect(firstValueFrom(service.saveBuildingsConfig(invalidConfig))).rejects.toThrow(
-      'Base64 फोटो जतन करता येत नाही',
+      'तात्पुरता फोटो URL जतन करता येत नाही',
     );
     expect(upsert).toHaveBeenCalledTimes(1);
   });

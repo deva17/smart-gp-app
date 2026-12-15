@@ -79,6 +79,7 @@ export class CitizenDashboardPage implements OnInit, OnDestroy {
   publicWebsite: PublicWebsiteConfig | null = null;
   loading = true;
   loadError = false;
+  publicLoadMessage = '';
   menuOpen = false;
   readonly animatedStatisticValues = signal<Record<string, string>>({});
   readonly statisticsVisible = signal(false);
@@ -234,10 +235,14 @@ export class CitizenDashboardPage implements OnInit, OnDestroy {
           this.publicWebsite = website;
           this.config = website?.tenant ?? null;
           this.loading = false;
+          this.loadError = false;
+          this.publicLoadMessage = '';
           this.cdr.markForCheck();
         },
-        error: () => {
-          this.loadError = true;
+        error: (error: unknown) => {
+          this.loadError = !this.config;
+          this.publicLoadMessage =
+            error instanceof Error ? error.message : 'सार्वजनिक वेबसाइटची नवीन माहिती लोड करता आली नाही.';
           this.loading = false;
           this.cdr.markForCheck();
         },
