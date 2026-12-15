@@ -4,8 +4,17 @@ import type { OnInit, WritableSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonButton, IonContent, IonIcon, IonToggle } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { checkmarkCircleOutline, eyeOutline, imageOutline, trashOutline } from 'ionicons/icons';
+import {
+  businessOutline,
+  checkmarkCircleOutline,
+  eyeOutline,
+  imageOutline,
+  locationOutline,
+  trashOutline,
+} from 'ionicons/icons';
+import { forkJoin } from 'rxjs';
 
+import type { GovernmentBuilding, GovernmentBuildingsConfig, GovernmentVillage } from '../models/government-buildings';
 import type {
   CitizenServiceItem,
   GpOfficeBearer,
@@ -21,6 +30,7 @@ import type {
   WebsitePersonItem,
 } from '../models/tenant-site-config';
 import { AuthService } from '../services/auth.service';
+import { GpBuildingsService } from '../services/gp-buildings.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
 import { TenantMediaService } from '../services/tenant-media.service';
@@ -39,6 +49,7 @@ export class WebsiteManagerPage implements OnInit {
   private readonly websiteConfigService = inject(WebsiteConfigService);
   private readonly tenantContent = inject(TenantContentService);
   private readonly tenantMedia = inject(TenantMediaService);
+  private readonly gpBuildingsService = inject(GpBuildingsService);
   private readonly auth = inject(AuthService);
   private readonly browserWindow = inject(DOCUMENT).defaultView;
 
@@ -54,6 +65,9 @@ export class WebsiteManagerPage implements OnInit {
   readonly adminOfficers = signal<WebsitePersonItem[]>([]);
   readonly gpOfficeBearers = signal<GpOfficeBearer[]>([]);
   readonly gpStaff = signal<GpStaffMember[]>([]);
+  readonly buildingsConfig = signal<GovernmentBuildingsConfig | null>(null);
+  readonly buildingsLoading = signal(false);
+  readonly buildingsLoadMessage = signal('');
   readonly fixedStatsVisible = signal(false);
   readonly savedWebsiteConfig = signal<WebsiteConfig | null>(null);
   readonly editingItemIds = signal<string[]>([]);
@@ -68,10 +82,11 @@ export class WebsiteManagerPage implements OnInit {
   readonly isSaving = signal(false);
   readonly uploadingBannerId = signal('');
   readonly uploadingPersonId = signal('');
+  readonly uploadingBuildingId = signal('');
   readonly statusMessage = signal('');
 
   constructor() {
-    addIcons({ checkmarkCircleOutline, eyeOutline, imageOutline, trashOutline });
+    addIcons({ businessOutline, checkmarkCircleOutline, eyeOutline, imageOutline, locationOutline, trashOutline });
   }
 
   ngOnInit(): void {
@@ -108,6 +123,8 @@ export class WebsiteManagerPage implements OnInit {
     this.adminOfficers.set([]);
     this.gpOfficeBearers.set([]);
     this.gpStaff.set([]);
+    this.buildingsConfig.set(null);
+    this.loadBuildingsConfig(slug);
     this.websiteConfigService.getWebsiteConfig(slug).subscribe({
       next: (website) => {
         if (this.selectedSlug() !== slug) return;
@@ -268,6 +285,133 @@ export class WebsiteManagerPage implements OnInit {
       this.removeItem(this.gpOfficeBearers, id);
     } else {
       this.removeItem(this.gpStaff, id);
+    }
+  }
+
+  updateBuildingsHeader(patch: Partial<Pick<GovernmentBuildingsConfig, 'visible' | 'title' | 'subtitle'>>): void {
+    this.buildingsConfig.update((config) => (config ? { ...config, ...patch } : config));
+  }
+
+  addGovernmentVillage(): void {
+    const id = this.createRecordId();
+    if (!id) return;
+    this.buildingsConfig.update((config) =>
+      config
+        ? {
+            ...config,
+            villages: [...config.villages, { id, villageName: '', settlementLabel: '', visible: true, buildings: [] }],
+          }
+        : config,
+    );
+    this.statusMessage.set('नवीन गाव / वाडी जोडले. बदल जतन करा.');
+  }
+
+  updateGovernmentVillage(id: string, patch: Partial<GovernmentVillage>): void {
+    this.buildingsConfig.update((config) =>
+      config
+        ? {
+            ...config,
+            villages: config.villages.map((village) => (village.id === id ? { ...village, ...patch } : village)),
+          }
+        : config,
+    );
+  }
+
+  removeGovernmentVillage(id: string): void {
+    this.buildingsConfig.update((config) =>
+      config ? { ...config, villages: config.villages.filter((village) => village.id !== id) } : config,
+    );
+    this.statusMessage.set('गाव / वाडी काढले. बदल जतन करा.');
+  }
+
+  addGovernmentBuilding(villageId: string): void {
+    const id = this.createRecordId();
+    if (!id) return;
+    const building: GovernmentBuilding = {
+      id,
+      categoryBadge: '',
+      buildingName: '',
+      settlement: '',
+      photoUrl: '',
+      visible: true,
+    };
+    this.buildingsConfig.update((config) =>
+      config
+        ? {
+            ...config,
+            villages: config.villages.map((village) =>
+              village.id === villageId ? { ...village, buildings: [...village.buildings, building] } : village,
+            ),
+          }
+        : config,
+    );
+    this.statusMessage.set('नवीन इमारत जोडली. बदल जतन करा.');
+  }
+
+  updateGovernmentBuilding(
+    villageId: string,
+    buildingId: string,
+    patch: Partial<GovernmentBuilding>,
+  ): void {
+    this.buildingsConfig.update((config) =>
+      config
+        ? {
+            ...config,
+            villages: config.villages.map((village) =>
+              village.id === villageId
+                ? {
+                    ...village,
+                    buildings: village.buildings.map((building) =>
+                      building.id === buildingId ? { ...building, ...patch } : building,
+                    ),
+                  }
+                : village,
+            ),
+          }
+        : config,
+    );
+  }
+
+  removeGovernmentBuilding(villageId: string, buildingId: string): void {
+    this.buildingsConfig.update((config) =>
+      config
+        ? {
+            ...config,
+            villages: config.villages.map((village) =>
+              village.id === villageId
+                ? { ...village, buildings: village.buildings.filter((building) => building.id !== buildingId) }
+                : village,
+            ),
+          }
+        : config,
+    );
+    this.statusMessage.set('इमारत काढली. बदल जतन करा.');
+  }
+
+  async uploadGovernmentBuildingPhoto(event: Event, villageId: string, buildingId: string): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const tenant = this.tenants().find((item) => item.slug === this.selectedSlug());
+    const building = this.buildingsConfig()
+      ?.villages.find((village) => village.id === villageId)
+      ?.buildings.find((item) => item.id === buildingId);
+    if (!tenant || !building) {
+      this.statusMessage.set('प्रथम ग्रामपंचायत वेबसाइट निवडा.');
+      return;
+    }
+
+    this.uploadingBuildingId.set(buildingId);
+    try {
+      const uploaded = await this.gpBuildingsService.uploadBuildingPhoto(tenant.slug, file);
+      this.updateGovernmentBuilding(villageId, buildingId, { photoUrl: uploaded.publicUrl });
+      this.statusMessage.set('इमारतीचा फोटो अपलोड झाला. बदल जतन करा.');
+    } catch (error) {
+      this.statusMessage.set(error instanceof Error ? error.message : 'इमारतीचा फोटो अपलोड करता आला नाही.');
+    } finally {
+      this.uploadingBuildingId.set('');
     }
   }
 
@@ -441,8 +585,13 @@ export class WebsiteManagerPage implements OnInit {
 
   save(): void {
     const tenant = this.config();
+    const currentBuildings = this.buildingsConfig();
     if (!tenant?.id) {
       this.statusMessage.set('जतन करण्यापूर्वी ग्रामपंचायत वेबसाइट निवडा.');
+      return;
+    }
+    if (this.buildingsLoading() || !currentBuildings) {
+      this.statusMessage.set('शासकीय इमारतींची माहिती लोड होईपर्यंत थांबा.');
       return;
     }
 
@@ -461,20 +610,35 @@ export class WebsiteManagerPage implements OnInit {
         fields: section.fields.map((field) => ({ ...field })),
       })),
     };
+    const buildingsData: GovernmentBuildingsConfig = {
+      ...currentBuildings,
+      gram_panchayat_id: tenant.id,
+      subdomain: data.subdomain,
+    };
 
     this.isSaving.set(true);
     this.statusMessage.set('');
-    this.websiteConfigService.saveWebsiteConfig(tenant.id, data.subdomain, data, this.auth.user()?.id).subscribe({
-      next: (result) => {
+    forkJoin({
+      website: this.websiteConfigService.saveWebsiteConfig(tenant.id, data.subdomain, data, this.auth.user()?.id),
+      buildings: this.gpBuildingsService.saveBuildingsConfig(buildingsData),
+    }).subscribe({
+      next: ({ website, buildings }) => {
         this.config.set({ ...tenant, banner: { ...tenant.banner, websiteManager: data } });
+        this.buildingsConfig.set({ ...buildingsData, updated_at: new Date().toISOString() });
         this.savedBanners.set(data.banners.map((banner) => ({ ...banner })));
         this.savedSections.set(this.cloneSections(data.sections));
         this.savedWebsiteConfig.set(this.cloneWebsiteConfig(data));
         this.editingItemIds.set([]);
+        const messages = [
+          website.message,
+          buildings.message,
+          ...(!website.published ? ['वेबसाइटचे बदल subdomain वर प्रकाशित झाले नाहीत.'] : []),
+          ...(!buildings.published ? ['शासकीय इमारतींचे बदल subdomain वर प्रकाशित झाले नाहीत.'] : []),
+        ].filter((message): message is string => Boolean(message));
         this.statusMessage.set(
-          result.published
-            ? result.message ?? 'वेबसाइट जतन करून subdomain वर प्रकाशित झाली.'
-            : result.message ?? 'बदल स्थानिक IndexedDB मध्ये जतन झाले; वेबसाइटवर प्रकाशित झालेले नाहीत.',
+          messages.length
+            ? messages.join(' ')
+            : 'वेबसाइट आणि शासकीय इमारती डेटाबेसमध्ये जतन करून subdomain वर प्रकाशित झाल्या.',
         );
         this.isSaving.set(false);
       },
@@ -499,6 +663,55 @@ export class WebsiteManagerPage implements OnInit {
     this.fixedStatsVisible.set(website.fixedStats.visible);
     this.savedWebsiteConfig.set(this.cloneWebsiteConfig(website));
     this.editingItemIds.set([]);
+  }
+
+  private loadBuildingsConfig(slug: string): void {
+    const tenant = this.tenants().find((item) => item.slug === slug);
+    if (!tenant?.id) {
+      this.buildingsLoading.set(false);
+      this.buildingsLoadMessage.set('ग्रामपंचायत ओळख उपलब्ध नसल्याने इमारती लोड करता आल्या नाहीत.');
+      return;
+    }
+
+    const tenantId = tenant.id;
+    const domain = tenant.domain?.trim().toLowerCase();
+    const subdomain = !domain || domain === 'smartgpo.in' || domain === slug ? `${slug}.smartgpo.in` : domain;
+    this.buildingsLoading.set(true);
+    this.buildingsLoadMessage.set('');
+    this.gpBuildingsService.getPublicBuildingsBySubdomain(subdomain).subscribe({
+      next: (result) => {
+        if (this.selectedSlug() !== slug) return;
+        this.buildingsConfig.set(
+          result.config ?? {
+            gram_panchayat_id: tenantId,
+            subdomain,
+            visible: true,
+            title: 'शासकीय इमारती',
+            subtitle: '',
+            villages: [],
+          },
+        );
+        this.buildingsLoadMessage.set(result.message ?? '');
+        this.buildingsLoading.set(false);
+      },
+      error: (error: unknown) => {
+        if (this.selectedSlug() !== slug) return;
+        this.buildingsConfig.set(null);
+        this.buildingsLoadMessage.set(
+          error instanceof Error ? error.message : 'शासकीय इमारतींची माहिती लोड करता आली नाही.',
+        );
+        this.buildingsLoading.set(false);
+      },
+    });
+  }
+
+  private createRecordId(): string | null {
+    const cryptoApi = this.browserWindow?.crypto;
+    if (!cryptoApi?.randomUUID) {
+      this.statusMessage.set('नवीन नोंदीसाठी सुरक्षित ID तयार करता येत नाही.');
+      return null;
+    }
+    return cryptoApi.randomUUID();
   }
 
   private cloneWebsiteConfig(config: WebsiteConfig): WebsiteConfig {

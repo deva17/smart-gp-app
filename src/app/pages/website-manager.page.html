@@ -6,7 +6,7 @@
         <h1>वेबसाइट व्यवस्थापन</h1>
         <p>ग्रामपंचायत बॅनर आणि सार्वजनिक विभाग संपादित करून थेट प्रकाशित करा.</p>
       </div>
-      <ion-button (click)="save()" [disabled]="isSaving()">
+      <ion-button (click)="save()" [disabled]="isSaving() || buildingsLoading() || !buildingsConfig()">
         <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
         {{ isSaving() ? 'जतन होत आहे…' : 'डेटाबेसमध्ये जतन करा व सबडोमेनवर प्रकाशित करा' }}
       </ion-button>
@@ -285,6 +285,186 @@
         </article>
         }
       </div>
+    </section>
+
+    <section class="panel government-buildings-panel">
+      <header class="panel-heading">
+        <div>
+          <p class="eyebrow">सार्वजनिक सुविधा</p>
+          <h2>शासकीय इमारती</h2>
+        </div>
+        <ion-button fill="outline" (click)="addGovernmentVillage()" [disabled]="buildingsLoading() || !buildingsConfig()">
+          + गाव / वाडी जोडा
+        </ion-button>
+      </header>
+      <p class="helper-text">
+        गाव, वाडी किंवा वस्तीप्रमाणे इमारती जोडा. फोटो gp-media मध्ये अपलोड होतो; URL डेटाबेसमध्ये जतन होते.
+      </p>
+
+      @if (buildingsLoading()) {
+      <p class="buildings-state" role="status">शासकीय इमारती लोड होत आहेत…</p>
+      } @else if (buildingsConfig(); as buildings) {
+      @if (buildingsLoadMessage()) {
+      <p class="buildings-state" role="status">{{ buildingsLoadMessage() }}</p>
+      }
+      <div class="buildings-settings">
+        <label class="editor-field">
+          <span>विभागाचे शीर्षक</span>
+          <input
+            type="text"
+            [ngModel]="buildings.title"
+            (ngModelChange)="updateBuildingsHeader({ title: $event })"
+            placeholder="शासकीय इमारती"
+          />
+        </label>
+        <label class="editor-field">
+          <span>उपशीर्षक</span>
+          <input
+            type="text"
+            [ngModel]="buildings.subtitle"
+            (ngModelChange)="updateBuildingsHeader({ subtitle: $event })"
+            placeholder="—"
+          />
+        </label>
+        <div class="visibility-control">
+          <span>{{ buildings.visible ? 'सार्वजनिक वेबसाइटवर दिसेल' : 'सार्वजनिक वेबसाइटवर लपवलेले' }}</span>
+          <ion-toggle
+            [checked]="buildings.visible"
+            (ionChange)="updateBuildingsHeader({ visible: $event.detail.checked })"
+          ></ion-toggle>
+        </div>
+      </div>
+
+      @if (buildings.villages.length === 0) {
+      <div class="empty-banners">गाव / वाडी जोडून शासकीय इमारतींची नोंद सुरू करा.</div>
+      }
+      <div class="government-village-list">
+        @for (village of buildings.villages; track village.id) {
+        <article class="government-village-editor">
+          <header class="village-editor-heading">
+            <div>
+              <p class="eyebrow">गाव / वाडी</p>
+              <h3>{{ village.villageName.trim() || 'नवीन गाव / वाडी' }}</h3>
+            </div>
+            <div class="village-editor-actions">
+              <div class="visibility-control">
+                <span>{{ village.visible ? 'दिसेल' : 'लपवलेले' }}</span>
+                <ion-toggle
+                  [checked]="village.visible"
+                  (ionChange)="updateGovernmentVillage(village.id, { visible: $event.detail.checked })"
+                ></ion-toggle>
+              </div>
+              <button type="button" class="remove-button" (click)="removeGovernmentVillage(village.id)">हटवा</button>
+            </div>
+          </header>
+
+          <div class="buildings-settings">
+            <label class="editor-field">
+              <span>गावाचे नाव</span>
+              <input
+                type="text"
+                [ngModel]="village.villageName"
+                (ngModelChange)="updateGovernmentVillage(village.id, { villageName: $event })"
+                placeholder="उदा. बौधनगर"
+              />
+            </label>
+            <label class="editor-field">
+              <span>वाडी / वस्तीचे नाव</span>
+              <input
+                type="text"
+                [ngModel]="village.settlementLabel ?? ''"
+                (ngModelChange)="updateGovernmentVillage(village.id, { settlementLabel: $event })"
+                placeholder="—"
+              />
+            </label>
+          </div>
+
+          <div class="government-building-list">
+            @for (building of village.buildings; track building.id) {
+            <article class="government-building-editor">
+              <div class="building-photo-preview">
+                @if (building.photoUrl.trim()) {
+                <img [src]="building.photoUrl" [alt]="building.buildingName || 'शासकीय इमारत'" />
+                } @else {
+                <div class="building-photo-placeholder"><ion-icon name="business-outline"></ion-icon><span>फोटो उपलब्ध नाही</span></div>
+                }
+              </div>
+              <div class="building-editor-content">
+                <div class="building-fields">
+                  <label class="editor-field">
+                    <span>प्रकार / बॅज</span>
+                    <input
+                      type="text"
+                      [ngModel]="building.categoryBadge"
+                      (ngModelChange)="updateGovernmentBuilding(village.id, building.id, { categoryBadge: $event })"
+                      placeholder="उदा. शाळा"
+                    />
+                  </label>
+                  <label class="editor-field">
+                    <span>इमारतीचे नाव</span>
+                    <input
+                      type="text"
+                      [ngModel]="building.buildingName"
+                      (ngModelChange)="updateGovernmentBuilding(village.id, building.id, { buildingName: $event })"
+                      placeholder="—"
+                    />
+                  </label>
+                  <label class="editor-field">
+                    <span>वाडी / वस्ती</span>
+                    <input
+                      type="text"
+                      [ngModel]="building.settlement ?? ''"
+                      (ngModelChange)="updateGovernmentBuilding(village.id, building.id, { settlement: $event })"
+                      placeholder="—"
+                    />
+                  </label>
+                  <label class="editor-field">
+                    <span>फोटो URL</span>
+                    <input
+                      type="url"
+                      [ngModel]="building.photoUrl"
+                      (ngModelChange)="updateGovernmentBuilding(village.id, building.id, { photoUrl: $event })"
+                      placeholder="—"
+                    />
+                  </label>
+                </div>
+                <div class="building-editor-actions">
+                  <label class="upload-button" [class.is-disabled]="uploadingBuildingId() === building.id">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      [disabled]="uploadingBuildingId() === building.id"
+                      (change)="uploadGovernmentBuildingPhoto($event, village.id, building.id)"
+                    />
+                    {{ uploadingBuildingId() === building.id ? 'अपलोड होत आहे…' : 'फोटो अपलोड करा' }}
+                  </label>
+                  <div class="visibility-control">
+                    <span>{{ building.visible ? 'दिसेल' : 'लपवलेले' }}</span>
+                    <ion-toggle
+                      [checked]="building.visible"
+                      (ionChange)="updateGovernmentBuilding(village.id, building.id, { visible: $event.detail.checked })"
+                    ></ion-toggle>
+                  </div>
+                  <button type="button" class="remove-button" (click)="removeGovernmentBuilding(village.id, building.id)">
+                    हटवा
+                  </button>
+                </div>
+              </div>
+            </article>
+            } @empty {
+            <div class="empty-banners">या गावासाठी अजून इमारती जोडलेल्या नाहीत.</div>
+            }
+          </div>
+          <ion-button fill="outline" (click)="addGovernmentBuilding(village.id)">+ इमारत जोडा</ion-button>
+        </article>
+        }
+      </div>
+      } @else {
+      <div class="buildings-state" role="alert">
+        <span>{{ buildingsLoadMessage() || 'शासकीय इमारतींची माहिती लोड करता आली नाही.' }}</span>
+        <ion-button size="small" fill="outline" (click)="loadTenant(selectedSlug())">पुन्हा प्रयत्न करा</ion-button>
+      </div>
+      }
     </section>
 
     <section class="sections-panel">

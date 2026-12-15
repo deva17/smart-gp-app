@@ -122,6 +122,9 @@
       [websiteSections]="tenantLanding ? publicWebsite?.sections : undefined"
     ></app-citizen-portal-sections>
     }
+    @if (tenantLanding && publicWebsite) {
+    <app-subdomain-buildings [subdomain]="publicWebsite.subdomain || tenantSlug"></app-subdomain-buildings>
+    }
     @if (publicSection('announcements'); as notices) {
     <section class="notice-card managed-announcement" id="announcements">
       <div class="notice-icon"><ion-icon name="megaphone-outline"></ion-icon></div>

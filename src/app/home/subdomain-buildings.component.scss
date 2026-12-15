@@ -1,0 +1,333 @@
+:host {
+  display: block;
+}
+
+.buildings-page-state {
+  width: min(1200px, calc(100% - 32px));
+  margin: 20px auto;
+  color: #475569;
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  font-size: 13px;
+}
+
+.government-buildings-section {
+  display: grid;
+  gap: 22px;
+  width: min(1200px, calc(100% - 32px));
+  margin: 28px auto;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  box-shadow: 0 14px 40px rgb(15 23 42 / 7%);
+}
+
+.buildings-heading,
+.gallery-heading,
+.public-village-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.buildings-eyebrow {
+  margin: 0 0 6px;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.buildings-heading h2 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1.3;
+}
+
+.buildings-subtitle {
+  margin: 7px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.total-building-count,
+.village-building-count {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.buildings-cache-message {
+  margin: -8px 0;
+  color: #475569;
+  font-size: 11px;
+}
+
+.village-filter {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scrollbar-width: thin;
+}
+
+.village-filter button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.village-filter button.active {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.village-filter button span {
+  opacity: 0.8;
+  font-size: 10px;
+}
+
+.buildings-gallery,
+.government-village-public {
+  display: grid;
+  gap: 14px;
+}
+
+.gallery-heading h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.gallery-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.gallery-controls button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: #fff;
+  color: #2563eb;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.gallery-controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.building-photo-strip {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 2px 2px 10px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.building-photo-slide {
+  position: relative;
+  flex: 0 0 clamp(230px, 32vw, 340px);
+  height: 205px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: #e2e8f0;
+  scroll-snap-align: start;
+}
+
+.building-photo-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.building-photo-slide > div {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 4px;
+  padding: 25px 14px 13px;
+  background: linear-gradient(transparent, rgb(15 23 42 / 88%));
+  color: #fff;
+}
+
+.building-photo-slide span {
+  color: #e2e8f0;
+  font-size: 11px;
+}
+
+.government-village-public-list {
+  display: grid;
+  gap: 22px;
+}
+
+.government-village-public {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.public-village-heading {
+  margin-bottom: 14px;
+}
+
+.public-village-heading h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 18px;
+}
+
+.public-village-heading p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.public-building-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr));
+  gap: 14px;
+}
+
+.public-building-card {
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.public-building-photo {
+  position: relative;
+  height: 170px;
+  background: #eff6ff;
+}
+
+.public-building-photo > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.public-photo-placeholder {
+  display: grid;
+  height: 100%;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.public-photo-placeholder ion-icon {
+  color: #2563eb;
+  font-size: 34px;
+}
+
+.category-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #10b981;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.public-building-copy {
+  display: grid;
+  gap: 8px;
+  padding: 13px;
+}
+
+.public-building-copy h4 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.public-building-copy p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.public-building-copy ion-icon {
+  color: #2563eb;
+}
+
+.empty-village-buildings {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .government-buildings-section {
+    gap: 17px;
+    width: calc(100% - 20px);
+    margin: 18px auto;
+    padding: 17px 13px;
+    border-radius: 16px;
+  }
+
+  .buildings-heading {
+    align-items: flex-start;
+  }
+
+  .total-building-count {
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+
+  .government-village-public {
+    padding: 12px;
+  }
+
+  .building-photo-slide {
+    flex-basis: 78vw;
+    height: 185px;
+  }
+
+  .public-building-photo {
+    height: 185px;
+  }
+}

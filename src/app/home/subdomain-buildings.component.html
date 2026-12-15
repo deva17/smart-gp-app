@@ -1,0 +1,119 @@
+@if (loading()) {
+  <p class="buildings-page-state" role="status">शासकीय इमारती लोड होत आहेत…</p>
+} @else if (loadError()) {
+  <p class="buildings-page-state" role="status">{{ loadError() }}</p>
+} @else if (config()?.visible) {
+  <section class="government-buildings-section" aria-labelledby="government-buildings-title">
+    <header class="buildings-heading">
+      <div>
+        <p class="buildings-eyebrow">सार्वजनिक सुविधा</p>
+        <h2 id="government-buildings-title">{{ config()?.title?.trim() || 'शासकीय इमारती' }}</h2>
+        <p class="buildings-subtitle">{{ config()?.subtitle?.trim() || '—' }}</p>
+      </div>
+      <span class="total-building-count">{{ buildingCountLabel(visibleBuildingCount()) }}</span>
+    </header>
+
+    @if (loadMessage()) {
+      <p class="buildings-cache-message" role="status">{{ loadMessage() }}</p>
+    }
+
+    <nav class="village-filter" aria-label="गाव / वाडी निवडा">
+      <button
+        type="button"
+        [class.active]="!selectedVillageId()"
+        [attr.aria-pressed]="!selectedVillageId()"
+        (click)="selectVillage('')"
+      >
+        सर्व
+      </button>
+      @for (village of visibleVillages(); track village.id) {
+        <button
+          type="button"
+          [class.active]="selectedVillageId() === village.id"
+          [attr.aria-pressed]="selectedVillageId() === village.id"
+          (click)="selectVillage(village.id)"
+        >
+          {{ villagePillLabel(village) }}
+          <span>{{ buildingCountLabel(village.buildings.length) }}</span>
+        </button>
+      }
+    </nav>
+
+    @if (photoItems().length) {
+      <div class="buildings-gallery">
+        <div class="gallery-heading">
+          <div>
+            <p class="buildings-eyebrow">फोटो गॅलरी</p>
+            <h3>इमारतींचे फोटो</h3>
+          </div>
+          <div class="gallery-controls">
+            <button
+              type="button"
+              aria-label="मागील फोटो"
+              [disabled]="photoItems().length < 2"
+              (click)="scrollPhotos(-1)"
+            >
+              <ion-icon name="chevron-back-outline"></ion-icon>
+            </button>
+            <button type="button" aria-label="पुढील फोटो" [disabled]="photoItems().length < 2" (click)="scrollPhotos(1)">
+              <ion-icon name="chevron-forward-outline"></ion-icon>
+            </button>
+          </div>
+        </div>
+        <div #photoStrip class="building-photo-strip" tabindex="0" aria-label="इमारतींचे फोटो">
+          @for (item of photoItems(); track item.building.id) {
+            <article class="building-photo-slide">
+              <img [src]="item.building.photoUrl" [alt]="item.building.buildingName || 'शासकीय इमारत'" loading="lazy" />
+              <div>
+                <strong>{{ item.building.buildingName.trim() || '—' }}</strong>
+                <span>{{ item.villageName }}</span>
+              </div>
+            </article>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="government-village-public-list">
+      @for (village of displayedVillages(); track village.id) {
+        <article class="government-village-public">
+          <header class="public-village-heading">
+            <div>
+              <h3>{{ village.villageName.trim() || '—' }}</h3>
+              <p>{{ village.settlementLabel?.trim() || '—' }}</p>
+            </div>
+            <span class="village-building-count">{{ buildingCountLabel(village.buildings.length) }}</span>
+          </header>
+
+          @if (village.buildings.length) {
+            <div class="public-building-grid">
+              @for (building of village.buildings; track building.id) {
+                <article class="public-building-card">
+                  <div class="public-building-photo">
+                    @if (building.photoUrl.trim()) {
+                      <img [src]="building.photoUrl" [alt]="building.buildingName || 'शासकीय इमारत'" loading="lazy" />
+                    } @else {
+                      <div class="public-photo-placeholder">
+                        <ion-icon name="business-outline"></ion-icon>
+                        <span>फोटो उपलब्ध नाही</span>
+                      </div>
+                    }
+                    <span class="category-badge">{{ building.categoryBadge.trim() || '—' }}</span>
+                  </div>
+                  <div class="public-building-copy">
+                    <h4>{{ building.buildingName.trim() || '—' }}</h4>
+                    <p><ion-icon name="business-outline"></ion-icon>{{ building.settlement?.trim() || '—' }}</p>
+                  </div>
+                </article>
+              }
+            </div>
+          } @else {
+            <p class="empty-village-buildings">या गावात सध्या सार्वजनिकरीत्या दाखवण्यासाठी इमारती नाहीत.</p>
+          }
+        </article>
+      } @empty {
+        <p class="empty-village-buildings">सध्या शासकीय इमारतींची माहिती उपलब्ध नाही.</p>
+      }
+    </div>
+  </section>
+}

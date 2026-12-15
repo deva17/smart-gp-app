@@ -428,6 +428,123 @@ h1 {
   grid-column: 1 / -1;
 }
 
+.government-buildings-panel {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.government-buildings-panel h2 {
+  font-size: 17px;
+}
+
+.government-village-editor {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid #dbeafe;
+  border-radius: 13px;
+  background: #f8fafc;
+}
+
+.village-editor-heading,
+.village-editor-actions,
+.building-editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.government-village-editor h3 {
+  font-size: 14px;
+}
+
+.village-editor-actions,
+.building-editor-actions {
+  flex-wrap: wrap;
+}
+
+.buildings-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.government-village-list,
+.government-building-list {
+  display: grid;
+  gap: 12px;
+}
+
+.government-building-editor {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.building-photo-preview,
+.building-photo-placeholder {
+  width: 100%;
+  min-height: 112px;
+  border-radius: 9px;
+  background: #eff6ff;
+}
+
+.building-photo-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 112px;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.building-photo-placeholder {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  color: #64748b;
+  font-size: 10px;
+}
+
+.building-photo-placeholder ion-icon {
+  color: #2563eb;
+  font-size: 24px;
+}
+
+.building-editor-content {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.building-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+}
+
+.buildings-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 11px;
+}
+
 .field-wide {
   grid-column: 1 / -1;
 }
@@ -490,6 +607,25 @@ h1 {
   }
 
   .section-heading {
+    flex-direction: column;
+  }
+
+  .government-building-editor {
+    grid-template-columns: 1fr;
+  }
+
+  .building-photo-preview,
+  .building-photo-placeholder {
+    min-height: 160px;
+  }
+
+  .building-photo-preview img {
+    min-height: 160px;
+  }
+
+  .village-editor-heading,
+  .buildings-state {
+    align-items: flex-start;
     flex-direction: column;
   }
 

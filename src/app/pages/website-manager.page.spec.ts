@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { WebsiteSection } from '../models/tenant-site-config';
 import { AuthService } from '../services/auth.service';
+import { GpBuildingsService } from '../services/gp-buildings.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import { TenantMediaService } from '../services/tenant-media.service';
 import { WebsiteConfigService } from '../services/website-config.service';
@@ -18,6 +19,14 @@ describe('WebsiteManagerPage', () => {
       providers: [
         { provide: TenantContentService, useValue: { listTenants: () => of([]) } },
         { provide: WebsiteConfigService, useValue: { getWebsiteConfig: () => of(null) } },
+        {
+          provide: GpBuildingsService,
+          useValue: {
+            getPublicBuildingsBySubdomain: () => of({ config: null, fromCache: false }),
+            saveBuildingsConfig: () => of({ published: true, localCached: true }),
+            uploadBuildingPhoto: vi.fn(),
+          },
+        },
         { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
         {
           provide: AuthService,
@@ -61,6 +70,30 @@ describe('WebsiteManagerPage', () => {
     expect(page.gpStaff()).toHaveLength(1);
     page.removePerson('gpStaff', page.gpStaff()[0].id);
     expect(page.gpStaff()).toHaveLength(0);
+
+    page.buildingsConfig.set({
+      gram_panchayat_id: 'tenant-1',
+      subdomain: 'tenant.smartgpo.in',
+      visible: true,
+      title: 'शासकीय इमारती',
+      subtitle: '',
+      villages: [],
+    });
+    page.addGovernmentVillage();
+    const village = page.buildingsConfig()?.villages[0];
+    expect(village?.villageName).toBe('');
+    if (!village) throw new Error('Expected the new village to be created.');
+    page.updateGovernmentVillage(village.id, { villageName: 'बौधनगर', settlementLabel: 'मुख्य गाव' });
+    page.addGovernmentBuilding(village.id);
+    const building = page.buildingsConfig()?.villages[0].buildings[0];
+    if (!building) throw new Error('Expected the new building to be created.');
+    page.updateGovernmentBuilding(village.id, building.id, { categoryBadge: 'शाळा', buildingName: 'जि. प. शाळा' });
+    expect(page.buildingsConfig()?.villages[0].buildings[0]).toMatchObject({
+      categoryBadge: 'शाळा',
+      buildingName: 'जि. प. शाळा',
+    });
+    page.removeGovernmentVillage(village.id);
+    expect(page.buildingsConfig()?.villages).toHaveLength(0);
   });
 
   it('limits operators to their assigned tenant websites', async () => {
@@ -93,6 +126,14 @@ describe('WebsiteManagerPage', () => {
       providers: [
         { provide: TenantContentService, useValue: { listTenants: () => of(tenants) } },
         { provide: WebsiteConfigService, useValue: { getWebsiteConfig: () => of(null) } },
+        {
+          provide: GpBuildingsService,
+          useValue: {
+            getPublicBuildingsBySubdomain: () => of({ config: null, fromCache: false }),
+            saveBuildingsConfig: () => of({ published: true, localCached: true }),
+            uploadBuildingPhoto: vi.fn(),
+          },
+        },
         { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
         {
           provide: AuthService,
@@ -136,6 +177,14 @@ describe('WebsiteManagerPage', () => {
       providers: [
         { provide: TenantContentService, useValue: { listTenants: () => of(tenants) } },
         { provide: WebsiteConfigService, useValue: { getWebsiteConfig: () => of(null) } },
+        {
+          provide: GpBuildingsService,
+          useValue: {
+            getPublicBuildingsBySubdomain: () => of({ config: null, fromCache: false }),
+            saveBuildingsConfig: () => of({ published: true, localCached: true }),
+            uploadBuildingPhoto: vi.fn(),
+          },
+        },
         { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
         {
           provide: AuthService,
