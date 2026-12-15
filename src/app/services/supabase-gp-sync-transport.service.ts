@@ -15,6 +15,8 @@ interface GpStoreRow {
   updated_at: string;
 }
 
+const PULL_PAGE_SIZE = 500;
+
 @Injectable({ providedIn: 'root' })
 export class SupabaseGpSyncTransportService implements GpSyncTransport {
   private readonly supabase = inject(SupabaseService).client;
@@ -45,32 +47,44 @@ export class SupabaseGpSyncTransportService implements GpSyncTransport {
   }
 
   async pull(scope: GpScope): Promise<GpStoredRecord[]> {
-    const { data, error } = await this.supabase
-      .from('gp_store_records')
-      .select(
-        'tenant_slug, gram_panchayat_id, client_tx_id, collection, data, normalized_property_number, revision_history, created_at, updated_at',
-      )
-      .eq('tenant_slug', scope.subdomain)
-      .order('updated_at', { ascending: true });
-    if (error) {
-      throw new Error(this.formatSupabaseError(error));
-    }
+    const records: GpStoredRecord[] = [];
+    for (let offset = 0; ; offset += PULL_PAGE_SIZE) {
+      const { data, error } = await this.supabase
+        .from('gp_store_records')
+        .select(
+          'tenant_slug, gram_panchayat_id, client_tx_id, collection, data, normalized_property_number, revision_history, created_at, updated_at',
+        )
+        .eq('tenant_slug', scope.subdomain)
+        .order('updated_at', { ascending: true })
+        .order('collection', { ascending: true })
+        .order('client_tx_id', { ascending: true })
+        .range(offset, offset + PULL_PAGE_SIZE - 1);
+      if (error) {
+        throw new Error(this.formatSupabaseError(error));
+      }
 
-    return (data ?? []).map((row) => {
-      const record = row as unknown as GpStoreRow;
-      return {
-        collection: record.collection,
-        data: record.data,
-        gram_panchayat_id: record.gram_panchayat_id,
-        subdomain: record.tenant_slug,
-        client_tx_id: record.client_tx_id,
-        synced: true,
-        created_at: record.created_at,
-        updated_at: record.updated_at,
-        ...(record.normalized_property_number ? { normalized_property_number: record.normalized_property_number } : {}),
-        ...(record.revision_history ? { revision_history: record.revision_history } : {}),
-      } as GpStoredRecord;
-    });
+      const page = (data ?? []).map((row) => {
+        const record = row as unknown as GpStoreRow;
+        return {
+          collection: record.collection,
+          data: record.data,
+          gram_panchayat_id: scope.gram_panchayat_id,
+          subdomain: record.tenant_slug,
+          client_tx_id: record.client_tx_id,
+          synced: true,
+          created_at: record.created_at,
+          updated_at: record.updated_at,
+          ...(record.normalized_property_number
+            ? { normalized_property_number: record.normalized_property_number }
+            : {}),
+          ...(record.revision_history ? { revision_history: record.revision_history } : {}),
+        } as GpStoredRecord;
+      });
+      records.push(...page);
+      if (page.length < PULL_PAGE_SIZE) {
+        return records;
+      }
+    }
   }
 
   private formatSupabaseError(error: { message: string; details?: string; hint?: string; code?: string }): string {

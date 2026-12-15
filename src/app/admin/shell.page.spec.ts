@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../core/auth.service';
 import { GpStoreService } from '../core/gp-store.service';
 import { LogoutFlowService } from '../core/logout-flow.service';
+import { TenDayCashbookService } from '../services/ten-day-cashbook.service';
 import { TenantContentService } from '../services/tenant-content.service';
 
 import { AdminShellPage } from './shell.page';
@@ -58,8 +59,10 @@ function createShell({
           pendingCount: signal(0),
           setScope: vi.fn(),
           syncNow: vi.fn(),
+          refreshFromRemote: vi.fn(),
         },
       },
+      { provide: TenDayCashbookService, useValue: { load: vi.fn() } },
       { provide: TenantContentService, useValue: { listTenants: () => of([]) } },
       { provide: LogoutFlowService, useValue: { requestLogout: vi.fn() } },
       {

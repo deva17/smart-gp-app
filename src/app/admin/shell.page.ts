@@ -43,6 +43,7 @@ import {
 import { AuthService } from '../core/auth.service';
 import { GpStoreService } from '../core/gp-store.service';
 import { LogoutFlowService } from '../core/logout-flow.service';
+import { TenDayCashbookService } from '../services/ten-day-cashbook.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
 
@@ -95,6 +96,7 @@ export class AdminShellPage {
   private readonly browserWindow = inject(DOCUMENT).defaultView;
   private readonly menuController = inject(MenuController);
   private readonly store = inject(GpStoreService);
+  private readonly tenDayCashbook = inject(TenDayCashbookService);
   private readonly tenantContent = inject(TenantContentService);
   private readonly logoutFlow = inject(LogoutFlowService);
   private tenantsLoading = false;
@@ -188,12 +190,12 @@ export class AdminShellPage {
         if (refreshKey !== this.lastRemoteRefreshKey) {
           this.lastRemoteRefreshKey = refreshKey;
           void this.store.refreshFromRemote().catch((error: unknown) => this.notice.set(this.errorMessage(error)));
+          void this.tenDayCashbook.load(new Date().toISOString().slice(0, 7));
         }
         return;
       }
 
-      void this.store
-        .setScope({ gram_panchayat_id: tenants[0].slug, subdomain: tenants[0].slug })
+      void this.activateTenant(tenants[0].slug, this.auth.user()?.id ?? '')
         .catch((error: unknown) => this.notice.set(this.errorMessage(error)));
     });
   }
@@ -207,7 +209,7 @@ export class AdminShellPage {
 
     this.notice.set('');
     try {
-      await this.store.setScope({ gram_panchayat_id: tenant.slug, subdomain: tenant.slug });
+      await this.activateTenant(tenant.slug, this.auth.user()?.id ?? '');
     } catch (error) {
       this.notice.set(this.errorMessage(error));
     }
@@ -243,6 +245,13 @@ export class AdminShellPage {
       },
       complete: () => (this.tenantsLoading = false),
     });
+  }
+
+  private async activateTenant(slug: string, userId: string): Promise<void> {
+    this.lastRemoteRefreshKey = `${userId}:${slug}`;
+    const scopeLoad = this.store.setScope({ gram_panchayat_id: slug, subdomain: slug });
+    const cashbookLoad = this.tenDayCashbook.load(new Date().toISOString().slice(0, 7));
+    await Promise.all([scopeLoad, cashbookLoad]);
   }
 
   private errorMessage(error: unknown): string {
