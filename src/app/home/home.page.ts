@@ -43,6 +43,7 @@ import {
 
 import { CitizenPortalSectionsComponent } from './citizen-portal-sections.component';
 import { SubdomainBuildingsComponent } from './subdomain-buildings.component';
+import { SubdomainLocalBusinessesComponent } from './subdomain-local-businesses.component';
 
 @Component({
   selector: 'app-citizen-dashboard',
@@ -60,6 +61,7 @@ import { SubdomainBuildingsComponent } from './subdomain-buildings.component';
     TenantBannerCarouselComponent,
     CitizenPortalSectionsComponent,
     SubdomainBuildingsComponent,
+    SubdomainLocalBusinessesComponent,
   ],
 })
 export class CitizenDashboardPage implements OnInit, OnDestroy {

@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { WebsiteSection } from '../models/tenant-site-config';
 import { AuthService } from '../services/auth.service';
 import { GpBuildingsService } from '../services/gp-buildings.service';
+import { LocalBusinessesService } from '../services/local-businesses.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import { TenantMediaService } from '../services/tenant-media.service';
 import { WebsiteConfigService } from '../services/website-config.service';
@@ -25,6 +26,14 @@ describe('WebsiteManagerPage', () => {
             getPublicBuildingsBySubdomain: () => of({ config: null, fromCache: false }),
             saveBuildingsConfig: () => of({ published: true, localCached: true }),
             uploadBuildingPhoto: vi.fn(),
+          },
+        },
+        {
+          provide: LocalBusinessesService,
+          useValue: {
+            getAdminBusinesses: vi.fn().mockResolvedValue([]),
+            saveBusiness: vi.fn(),
+            deleteBusiness: vi.fn(),
           },
         },
         { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
@@ -134,6 +143,14 @@ describe('WebsiteManagerPage', () => {
             uploadBuildingPhoto: vi.fn(),
           },
         },
+        {
+          provide: LocalBusinessesService,
+          useValue: {
+            getAdminBusinesses: vi.fn().mockResolvedValue([]),
+            saveBusiness: vi.fn(),
+            deleteBusiness: vi.fn(),
+          },
+        },
         { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
         {
           provide: AuthService,
@@ -183,6 +200,14 @@ describe('WebsiteManagerPage', () => {
             getPublicBuildingsBySubdomain: () => of({ config: null, fromCache: false }),
             saveBuildingsConfig: () => of({ published: true, localCached: true }),
             uploadBuildingPhoto: vi.fn(),
+          },
+        },
+        {
+          provide: LocalBusinessesService,
+          useValue: {
+            getAdminBusinesses: vi.fn().mockResolvedValue([]),
+            saveBusiness: vi.fn(),
+            deleteBusiness: vi.fn(),
           },
         },
         { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },

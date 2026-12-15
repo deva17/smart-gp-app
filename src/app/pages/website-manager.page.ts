@@ -15,6 +15,7 @@ import {
 import { forkJoin } from 'rxjs';
 
 import type { GovernmentBuilding, GovernmentBuildingsConfig, GovernmentVillage } from '../models/government-buildings';
+import type { LocalBusinessRecord } from '../models/local-business';
 import type {
   CitizenServiceItem,
   GpOfficeBearer,
@@ -31,6 +32,7 @@ import type {
 } from '../models/tenant-site-config';
 import { AuthService } from '../services/auth.service';
 import { GpBuildingsService } from '../services/gp-buildings.service';
+import { LocalBusinessesService } from '../services/local-businesses.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
 import { TenantMediaService } from '../services/tenant-media.service';
@@ -50,6 +52,7 @@ export class WebsiteManagerPage implements OnInit {
   private readonly tenantContent = inject(TenantContentService);
   private readonly tenantMedia = inject(TenantMediaService);
   private readonly gpBuildingsService = inject(GpBuildingsService);
+  private readonly localBusinessesService = inject(LocalBusinessesService);
   private readonly auth = inject(AuthService);
   private readonly browserWindow = inject(DOCUMENT).defaultView;
 
@@ -68,6 +71,10 @@ export class WebsiteManagerPage implements OnInit {
   readonly buildingsConfig = signal<GovernmentBuildingsConfig | null>(null);
   readonly buildingsLoading = signal(false);
   readonly buildingsLoadMessage = signal('');
+  readonly localBusinesses = signal<LocalBusinessRecord[]>([]);
+  readonly localBusinessesLoading = signal(false);
+  readonly localBusinessesMessage = signal('');
+  readonly savingBusinessId = signal('');
   readonly fixedStatsVisible = signal(false);
   readonly savedWebsiteConfig = signal<WebsiteConfig | null>(null);
   readonly editingItemIds = signal<string[]>([]);
@@ -83,6 +90,7 @@ export class WebsiteManagerPage implements OnInit {
   readonly uploadingBannerId = signal('');
   readonly uploadingPersonId = signal('');
   readonly uploadingBuildingId = signal('');
+  readonly businessCategories = ['कृषी व खते', 'आरोग्य', 'बांधकाम', 'शिक्षण / कोचिंग', 'मशीनरी व वाहतूक'];
   readonly statusMessage = signal('');
 
   constructor() {
@@ -124,7 +132,10 @@ export class WebsiteManagerPage implements OnInit {
     this.gpOfficeBearers.set([]);
     this.gpStaff.set([]);
     this.buildingsConfig.set(null);
+    this.localBusinesses.set([]);
+    this.localBusinessesMessage.set('');
     this.loadBuildingsConfig(slug);
+    this.loadLocalBusinesses(slug);
     this.websiteConfigService.getWebsiteConfig(slug).subscribe({
       next: (website) => {
         if (this.selectedSlug() !== slug) return;
@@ -412,6 +423,85 @@ export class WebsiteManagerPage implements OnInit {
       this.statusMessage.set(error instanceof Error ? error.message : 'इमारतीचा फोटो अपलोड करता आला नाही.');
     } finally {
       this.uploadingBuildingId.set('');
+    }
+  }
+
+  addLocalBusiness(): void {
+    const tenant = this.tenants().find((item) => item.slug === this.selectedSlug());
+    const id = this.createRecordId();
+    if (!tenant?.id || !id) return;
+    const tenantId = tenant.id;
+
+    this.localBusinesses.update((businesses) => [
+      ...businesses,
+      {
+        id,
+        gram_panchayat_id: tenantId,
+        subdomain: this.previewUrl().replace(/^https:\/\//, ''),
+        category: this.businessCategories[0],
+        business_name: '',
+        subtitle: '',
+        contact_number: '',
+        address_or_ward: '',
+        photo_url: '',
+        valid_until: null,
+        visible: true,
+        sort_order: businesses.length,
+        updated_at: new Date().toISOString(),
+        selectedPhoto: null,
+      },
+    ]);
+    this.localBusinessesMessage.set('नवीन व्यवसाय जोडला. नोंद जतन करण्यासाठी तपशील भरून जतन करा.');
+  }
+
+  updateLocalBusiness(id: string, patch: Partial<LocalBusinessRecord>): void {
+    this.localBusinesses.update((businesses) =>
+      businesses.map((business) => (business.id === id ? { ...business, ...patch } : business)),
+    );
+  }
+
+  selectLocalBusinessPhoto(event: Event, id: string): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.updateLocalBusiness(id, { selectedPhoto: file });
+    this.localBusinessesMessage.set('फोटो निवडला. व्यवसाय जतन करताना तो gp-media मध्ये अपलोड होईल.');
+  }
+
+  async saveLocalBusiness(business: LocalBusinessRecord): Promise<void> {
+    const tenant = this.tenants().find((item) => item.slug === this.selectedSlug());
+    if (!tenant?.id || tenant.id !== business.gram_panchayat_id) {
+      this.localBusinessesMessage.set('व्यवसाय जतन करण्यासाठी योग्य ग्रामपंचायत वेबसाइट निवडा.');
+      return;
+    }
+
+    const sortOrder = this.localBusinesses().findIndex((item) => item.id === business.id);
+    this.savingBusinessId.set(business.id);
+    this.localBusinessesMessage.set('');
+    try {
+      const saved = await this.localBusinessesService.saveBusiness({
+        ...business,
+        sort_order: Math.max(sortOrder, 0),
+      });
+      this.localBusinesses.update((businesses) => businesses.map((item) => (item.id === saved.id ? saved : item)));
+      this.localBusinessesMessage.set('व्यवसायाची माहिती Supabase मध्ये जतन झाली.');
+    } catch (error) {
+      this.localBusinessesMessage.set(error instanceof Error ? error.message : 'व्यवसायाची माहिती जतन करता आली नाही.');
+    } finally {
+      this.savingBusinessId.set('');
+    }
+  }
+
+  async removeLocalBusiness(id: string): Promise<void> {
+    this.localBusinessesMessage.set('');
+    try {
+      await this.localBusinessesService.deleteBusiness(id);
+      this.localBusinesses.update((businesses) => businesses.filter((business) => business.id !== id));
+      this.localBusinessesMessage.set('व्यवसायाची नोंद हटवली.');
+    } catch (error) {
+      this.localBusinessesMessage.set(error instanceof Error ? error.message : 'व्यवसाय हटवता आला नाही.');
     }
   }
 
@@ -703,6 +793,33 @@ export class WebsiteManagerPage implements OnInit {
         this.buildingsLoading.set(false);
       },
     });
+  }
+
+  private loadLocalBusinesses(slug: string): void {
+    const tenant = this.tenants().find((item) => item.slug === slug);
+    if (!tenant?.id) {
+      this.localBusinessesLoading.set(false);
+      this.localBusinessesMessage.set('व्यवसाय लोड करण्यासाठी ग्रामपंचायत ओळख उपलब्ध नाही.');
+      return;
+    }
+
+    this.localBusinessesLoading.set(true);
+    this.localBusinessesMessage.set('');
+    this.localBusinessesService.getAdminBusinesses(tenant.id).then(
+      (businesses) => {
+        if (this.selectedSlug() !== slug) return;
+        this.localBusinesses.set(businesses);
+        this.localBusinessesLoading.set(false);
+      },
+      (error: unknown) => {
+        if (this.selectedSlug() !== slug) return;
+        this.localBusinesses.set([]);
+        this.localBusinessesMessage.set(
+          error instanceof Error ? error.message : 'व्यवसाय व्यवस्थापनाच्या नोंदी लोड करता आल्या नाहीत.',
+        );
+        this.localBusinessesLoading.set(false);
+      },
+    );
   }
 
   private createRecordId(): string | null {

@@ -136,6 +136,11 @@
       </div>
     </section>
     }
+    @if (tenantLanding && publicWebsite) {
+    <app-subdomain-local-businesses
+      [subdomain]="publicWebsite.subdomain || tenantSlug"
+    ></app-subdomain-local-businesses>
+    }
     @if (!tenantLanding) {
     <div class="dashboard-content">
       <section id="about" class="welcome-banner">

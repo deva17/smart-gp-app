@@ -467,6 +467,139 @@
       }
     </section>
 
+    <section class="panel local-businesses-panel">
+      <header class="panel-heading">
+        <div>
+          <p class="eyebrow">सार्वजनिक निर्देशिका</p>
+          <h2>स्थानिक व्यवसाय / सेवा व्यवस्थापन</h2>
+        </div>
+        <ion-button
+          fill="outline"
+          (click)="addLocalBusiness()"
+          [disabled]="localBusinessesLoading() || !config()?.id"
+        >
+          + नवीन व्यवसाय जोडा
+        </ion-button>
+      </header>
+      <p class="helper-text">
+        गावातील दुकाने व सेवा नोंदवा. बदल प्रत्येक नोंदीवरील जतन बटणातून Supabase मध्ये प्रकाशित होतील.
+      </p>
+
+      @if (localBusinessesLoading()) {
+      <p class="local-business-state" role="status">स्थानिक व्यवसाय लोड होत आहेत…</p>
+      } @else {
+      @if (localBusinessesMessage()) {
+      <p class="local-business-state" role="status">{{ localBusinessesMessage() }}</p>
+      }
+      <datalist id="local-business-categories">
+        @for (category of businessCategories; track category) {
+        <option [value]="category"></option>
+        }
+      </datalist>
+      <div class="local-business-editor-list">
+        @for (business of localBusinesses(); track business.id) {
+        <article class="local-business-editor">
+          <div class="local-business-editor-photo">
+            @if (business.photo_url && business.photo_url !== '—') {
+            <img [src]="business.photo_url" [alt]="business.business_name || 'स्थानिक व्यवसाय'" />
+            } @else {
+            <div class="local-business-photo-placeholder">
+              <ion-icon name="business-outline"></ion-icon>
+              <span>{{ business.selectedPhoto?.name || 'फोटो उपलब्ध नाही' }}</span>
+            </div>
+            }
+          </div>
+          <div class="local-business-editor-fields">
+            <div class="local-business-fields-grid">
+              <label class="editor-field">
+                <span>व्यवसायाचे नाव</span>
+                <input
+                  type="text"
+                  [ngModel]="business.business_name"
+                  (ngModelChange)="updateLocalBusiness(business.id, { business_name: $event })"
+                  placeholder="उदा. जय किसान कृषी सेवा"
+                />
+              </label>
+              <label class="editor-field">
+                <span>विभाग / प्रकार</span>
+                <input
+                  type="text"
+                  list="local-business-categories"
+                  [ngModel]="business.category"
+                  (ngModelChange)="updateLocalBusiness(business.id, { category: $event })"
+                  placeholder="प्रकार निवडा किंवा लिहा"
+                />
+              </label>
+              <label class="editor-field">
+                <span>उपशीर्षक</span>
+                <input
+                  type="text"
+                  [ngModel]="business.subtitle"
+                  (ngModelChange)="updateLocalBusiness(business.id, { subtitle: $event })"
+                  placeholder="—"
+                />
+              </label>
+              <label class="editor-field">
+                <span>संपर्क क्रमांक</span>
+                <input
+                  type="tel"
+                  [ngModel]="business.contact_number"
+                  (ngModelChange)="updateLocalBusiness(business.id, { contact_number: $event })"
+                  placeholder="—"
+                />
+              </label>
+              <label class="editor-field">
+                <span>पत्ता / वार्ड</span>
+                <input
+                  type="text"
+                  [ngModel]="business.address_or_ward"
+                  (ngModelChange)="updateLocalBusiness(business.id, { address_or_ward: $event })"
+                  placeholder="—"
+                />
+              </label>
+              <label class="editor-field">
+                <span>वैधता समाप्ती तारीख</span>
+                <input
+                  type="date"
+                  [ngModel]="business.valid_until || ''"
+                  (ngModelChange)="updateLocalBusiness(business.id, { valid_until: $event || null })"
+                />
+              </label>
+            </div>
+            <div class="local-business-editor-actions">
+              <label class="upload-button">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  (change)="selectLocalBusinessPhoto($event, business.id)"
+                />
+                {{ business.selectedPhoto?.name || 'दुकानाचा फोटो निवडा' }}
+              </label>
+              <label class="item-visibility">
+                {{ business.visible ? 'सार्वजनिकरीत्या दिसेल' : 'लपवलेले' }}
+                <ion-toggle
+                  [checked]="business.visible"
+                  (ionChange)="updateLocalBusiness(business.id, { visible: $event.detail.checked })"
+                ></ion-toggle>
+              </label>
+              <ion-button
+                size="small"
+                (click)="saveLocalBusiness(business)"
+                [disabled]="savingBusinessId() === business.id"
+              >
+                {{ savingBusinessId() === business.id ? 'जतन होत आहे…' : 'जतन करा' }}
+              </ion-button>
+              <button type="button" class="remove-button" (click)="removeLocalBusiness(business.id)">हटवा</button>
+            </div>
+          </div>
+        </article>
+        } @empty {
+        <div class="empty-banners">अजून स्थानिक व्यवसाय नोंदवलेले नाहीत.</div>
+        }
+      </div>
+      }
+    </section>
+
     <section class="sections-panel">
       <header class="panel-heading section-list-heading">
         <div>

@@ -1,0 +1,73 @@
+@if (!loading() && businesses().length > 0) {
+  <section class="local-businesses-section" aria-labelledby="local-businesses-title">
+    <header class="local-businesses-heading">
+      <div>
+        <span class="local-businesses-badge">स्थानिक नोंदणी</span>
+        <h2 id="local-businesses-title">गावातील स्थानिक व्यवसाय / सेवा</h2>
+        <p>गावातील विश्वसनीय दुकाने व सेवांची माहिती.</p>
+      </div>
+      <span class="directory-count">{{ businesses().length }} नोंदी</span>
+    </header>
+
+    <nav class="business-category-filters" aria-label="व्यवसायाचा विभाग निवडा">
+      <button
+        type="button"
+        [class.active]="!selectedCategory()"
+        [attr.aria-pressed]="!selectedCategory()"
+        (click)="selectCategory('')"
+      >
+        सर्व
+      </button>
+      @for (category of categories(); track category) {
+        <button
+          type="button"
+          [class.active]="selectedCategory() === category"
+          [attr.aria-pressed]="selectedCategory() === category"
+          (click)="selectCategory(category)"
+        >
+          {{ category }}
+        </button>
+      }
+    </nav>
+
+    <div class="local-businesses-grid">
+      @for (business of displayedBusinesses(); track business.id) {
+        <article class="local-business-card">
+          <div class="local-business-card-photo">
+            @if (business.photo_url && business.photo_url !== '—') {
+              <img [src]="business.photo_url" [alt]="business.business_name" loading="lazy" />
+            } @else {
+              <div class="business-photo-placeholder">
+                <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
+                <span>{{ business.category || 'स्थानिक व्यवसाय' }}</span>
+              </div>
+            }
+          </div>
+          <div class="local-business-card-copy">
+            <span class="business-category-badge">{{ business.category || '—' }}</span>
+            <h3>{{ business.business_name || '—' }}</h3>
+            <p class="business-subtitle">{{ business.subtitle || '—' }}</p>
+            <div class="business-contact-details">
+              <p>
+                <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                <span>{{ business.address_or_ward || '—' }}</span>
+              </p>
+              <p>
+                <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+                @if (business.contact_number && business.contact_number !== '—') {
+                  <a [href]="'tel:' + business.contact_number">{{ business.contact_number }}</a>
+                } @else {
+                  <span>—</span>
+                }
+              </p>
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <p class="empty-business-category">या विभागात सध्या नोंदी उपलब्ध नाहीत.</p>
+      }
+    </div>
+  </section>
+} @else if (loadError()) {
+  <p class="local-business-load-error" role="status">{{ loadError() }}</p>
+}

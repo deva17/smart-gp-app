@@ -545,6 +545,89 @@ h1 {
   font-size: 11px;
 }
 
+.local-businesses-panel {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.local-business-editor-list {
+  display: grid;
+  gap: 12px;
+}
+
+.local-business-editor {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.local-business-editor-photo,
+.local-business-photo-placeholder {
+  min-height: 132px;
+  border-radius: 9px;
+  background: #eff6ff;
+}
+
+.local-business-editor-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 132px;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.local-business-photo-placeholder {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px;
+  color: #64748b;
+  font-size: 10px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.local-business-photo-placeholder ion-icon {
+  color: #2563eb;
+  font-size: 25px;
+}
+
+.local-business-editor-fields {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.local-business-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+}
+
+.local-business-editor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.local-business-state {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+}
+
 .field-wide {
   grid-column: 1 / -1;
 }
@@ -611,6 +694,10 @@ h1 {
   }
 
   .government-building-editor {
+    grid-template-columns: 1fr;
+  }
+
+  .local-business-editor {
     grid-template-columns: 1fr;
   }
 

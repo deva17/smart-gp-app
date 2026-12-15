@@ -1,0 +1,237 @@
+:host {
+  display: block;
+}
+
+.local-businesses-section {
+  display: grid;
+  gap: 20px;
+  width: min(1200px, calc(100% - 32px));
+  margin: 28px auto;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  box-shadow: 0 14px 40px rgb(15 23 42 / 5%);
+}
+
+.local-businesses-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.local-businesses-badge,
+.business-category-badge {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.local-businesses-badge {
+  padding: 7px 12px;
+}
+
+.local-businesses-heading h2 {
+  margin: 10px 0 5px;
+  font-size: clamp(21px, 3vw, 30px);
+  line-height: 1.35;
+}
+
+.local-businesses-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.directory-count {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.business-category-filters {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scrollbar-width: thin;
+}
+
+.business-category-filters button {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.business-category-filters button.active {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.local-businesses-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.local-business-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(15 23 42 / 4%);
+}
+
+.local-business-card-photo,
+.business-photo-placeholder {
+  height: 190px;
+  background: #eff6ff;
+}
+
+.local-business-card-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.business-photo-placeholder {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.business-photo-placeholder ion-icon {
+  color: #2563eb;
+  font-size: 36px;
+}
+
+.local-business-card-copy {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+
+.business-category-badge {
+  padding: 5px 9px;
+  font-size: 10px;
+}
+
+.local-business-card-copy h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.business-subtitle {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.business-contact-details {
+  display: grid;
+  gap: 7px;
+  margin-top: 5px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.business-contact-details p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #475569;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.business-contact-details ion-icon {
+  flex: 0 0 auto;
+  color: #2563eb;
+  font-size: 15px;
+}
+
+.business-contact-details a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.business-contact-details a:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.empty-business-category,
+.local-business-load-error {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.local-business-load-error {
+  width: min(1200px, calc(100% - 32px));
+  margin: 14px auto;
+}
+
+@media (max-width: 900px) {
+  .local-businesses-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .local-businesses-section {
+    gap: 16px;
+    margin: 20px auto;
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+
+  .local-businesses-heading {
+    align-items: flex-start;
+  }
+
+  .directory-count {
+    padding: 6px 9px;
+    font-size: 10px;
+  }
+
+  .local-businesses-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .local-business-card-photo,
+  .business-photo-placeholder {
+    height: 180px;
+  }
+}
