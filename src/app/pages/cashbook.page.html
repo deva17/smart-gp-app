@@ -1,4 +1,6 @@
 <ion-content class="page-content">
+  <app-ten-day-cashbook />
+  @if (!auth.usesTenDayCashbook()) {
   <main class="page-shell">
     <header class="page-heading">
       <div>
@@ -248,4 +250,5 @@
       </section>
     </div>
   </main>
+  }
 </ion-content>

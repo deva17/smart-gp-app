@@ -1,0 +1,322 @@
+<main class="ten-day-shell">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">१० दिवसांची जमा-खर्च नोंद</p>
+      <h1>{{ isOfficer() ? '१० दिवसांचे कॅशबुक एकत्रीकरण' : role() === 'pani_operator' ? 'पाणीपट्टी फंड' : 'सामान्य फंड' }}</h1>
+      <p>{{ cashbook.tenantSlug() || 'ग्रामपंचायत scope उपलब्ध नाही' }} · नोंद Supabase मध्ये लगेच जतन होते.</p>
+    </div>
+    <label class="field month-field">
+      <span>महिना</span>
+      <input type="month" [value]="selectedMonth()" (input)="selectedMonth.set($any($event.target).value)" />
+    </label>
+  </header>
+
+  @if (!isTrusted()) {
+    <p class="notice error" role="alert">
+      तुमची भूमिका अद्याप अधिकृत assignment मधून मंजूर झालेली नाही. tenant_operators.cashbook_role सेट केल्यानंतर पुन्हा लॉगिन करा.
+    </p>
+  }
+  @if (cashbook.error()) {
+    <p class="notice error" role="alert">{{ cashbook.error() }}</p>
+  }
+  @if (formMessage()) {
+    <p class="notice" role="status">{{ formMessage() }}</p>
+  }
+  @if (cashbook.isLoading()) {
+    <p class="notice" role="status">कॅशबुक नोंदी लोड होत आहेत…</p>
+  }
+
+  @if (isOfficer()) {
+    <section class="summary-grid" aria-label="महिन्याचा कॅशबुक सारांश">
+      <article>
+        <span>एकूण जमा</span><strong>{{ money(overallSummary().collections) }}</strong>
+      </article>
+      <article>
+        <span>बँकेत भरणा</span><strong>{{ money(overallSummary().bankDeposits) }}</strong>
+      </article>
+      <article>
+        <span>एकूण खर्च</span><strong>{{ money(overallSummary().expenses) }}</strong>
+      </article>
+      <article>
+        <span>अखेरची शिल्लक</span><strong>{{ money(overallSummary().closingBalance) }}</strong>
+      </article>
+      <article class="cash">
+        <span>हातातील शिल्लक (रोषवारा)</span><strong>{{ money(overallSummary().cashInHand) }}</strong>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="section-title">
+        <div>
+          <p class="eyebrow">१-१० · ११-२० · २१-अखेर</p>
+          <h2>निधीनिहाय एकत्रित नोंदी</h2>
+        </div>
+        <span class="hint">पुढील कालावधीची सुरुवात मागील कालावधीच्या अखेरच्या शिल्लकीतून मोजली जाते.</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>निधी</th>
+              <th>कालावधी</th>
+              <th>सुरुवात</th>
+              <th>एकूण जमा</th>
+              <th>बँक भरणा</th>
+              <th>खर्च</th>
+              <th>अखेरची शिल्लक</th>
+              <th>हातातील शिल्लक</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (summary of slotSummaries(); track summary.fundType + summary.slotKey) {
+              <tr>
+                <td>{{ fundLabel(summary.fundType) }}</td>
+                <td>{{ summary.slotKey }}</td>
+                <td>{{ money(summary.openingBalance) }}</td>
+                <td>{{ money(summary.collections) }}</td>
+                <td>{{ money(summary.bankDeposits) }}</td>
+                <td>{{ money(summary.expenses) }}</td>
+                <td>{{ money(summary.closingBalance) }}</td>
+                <td>{{ money(summary.cashInHand) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-tools">
+      <form class="card form-card" (ngSubmit)="saveOpeningBalance($event)">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">मासिक शिल्लक</p>
+            <h2>सुरुवातीची शिल्लक</h2>
+          </div>
+        </div>
+        <label class="field"
+          ><span>निधी</span>
+          <select [value]="openingFundType()" (change)="openingFundType.set($any($event.target).value)">
+            <option value="samanya">सामान्य फंड</option>
+            <option value="pani">पाणीपट्टी फंड</option>
+            <option value="finance15">१५ वा वित्त निधी</option>
+          </select>
+        </label>
+        <label class="field"
+          ><span>रक्कम (₹)</span>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            [value]="openingAmount()"
+            (input)="openingAmount.set($any($event.target).value)"
+            required
+          />
+        </label>
+        <p class="hint">सध्याची नोंद: {{ money(cashbook.openingBalance(openingFundType())) }}</p>
+        <button class="primary-button" type="submit" [disabled]="isSaving() || !isTrusted()">शिल्लक जतन करा</button>
+      </form>
+
+      <form class="card form-card" (ngSubmit)="saveFinance15($event)">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">धनादेश / १५ वा वित्त</p>
+            <h2>वित्त निधी नोंद</h2>
+          </div>
+        </div>
+        <label class="field"
+          ><span>कालावधी</span>
+          <select [value]="selectedSlot()" (change)="selectedSlot.set($any($event.target).value)">
+            <option value="1-10">१-१०</option>
+            <option value="11-20">११-२०</option>
+            <option value="21-end">२१-अखेर</option>
+          </select>
+        </label>
+        @for (item of finance15Expenses(); track trackLineItem($index); let index = $index) {
+          <div class="line-item">
+            <label class="field"
+              ><span>तारीख</span
+              ><input
+                type="date"
+                [value]="item.date"
+                (input)="updateLineItem('finance15', index, 'date', $any($event.target).value)"
+            /></label>
+            <label class="field"
+              ><span>रक्कम</span
+              ><input
+                type="number"
+                min="0.01"
+                step="0.01"
+                [value]="item.amount || ''"
+                (input)="updateLineItem('finance15', index, 'amount', $any($event.target).value)"
+            /></label>
+            <label class="field"
+              ><span>धनादेश क्रमांक</span
+              ><input
+                [value]="item.referenceNumber"
+                (input)="updateLineItem('finance15', index, 'referenceNumber', $any($event.target).value)"
+            /></label>
+            <label class="field"
+              ><span>तपशील</span
+              ><input
+                [value]="item.description"
+                (input)="updateLineItem('finance15', index, 'description', $any($event.target).value)"
+            /></label>
+            <button type="button" class="remove-button" (click)="removeLineItem('finance15', index)">काढा</button>
+          </div>
+        }
+        <button type="button" class="secondary-button" (click)="addLineItem('finance15')">+ धनादेश / खर्च जोडा</button>
+        <button class="primary-button" type="submit" [disabled]="isSaving() || !isTrusted()">वित्त नोंद जतन करा</button>
+      </form>
+    </section>
+  } @else if (isOperator()) {
+    <section class="card form-card operator-form">
+      <div class="section-title">
+        <div>
+          <p class="eyebrow">ऑपरेटर नोंद</p>
+          <h2>{{ role() === 'pani_operator' ? 'पाणीपट्टी फंड' : 'सामान्य फंड' }} · {{ selectedSlot() }}</h2>
+        </div>
+        @if (selectedEntry()) {
+          <span class="saved-tag">या कालावधीची नोंद उपलब्ध</span>
+        }
+      </div>
+      <form (ngSubmit)="saveSubmission($event)">
+        <div class="form-grid">
+          <label class="field"
+            ><span>कालावधी</span>
+            <select [value]="selectedSlot()" (change)="selectedSlot.set($any($event.target).value)">
+              <option value="1-10">१-१०</option>
+              <option value="11-20">११-२०</option>
+              <option value="21-end">२१-अखेर</option>
+            </select>
+          </label>
+          <label class="field"
+            ><span>महिना</span>
+            <input type="month" [value]="selectedMonth()" (input)="selectedMonth.set($any($event.target).value)" />
+          </label>
+          <label class="field field-wide"
+            ><span>पावती क्रमांकाची रेंज</span>
+            <input
+              [value]="receiptRange()"
+              (input)="receiptRange.set($any($event.target).value)"
+              placeholder="उदा. १ ते २५"
+            />
+          </label>
+        </div>
+
+        <div class="collection-grid">
+          @for (category of categoryOptions(); track category.id) {
+            <fieldset>
+              <legend>{{ category.label }}</legend>
+              <label class="field"
+                ><span>मागील (₹)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [value]="categoryValues()[category.id].previous"
+                  (input)="setCollectionValue(category.id, 'previous', $any($event.target).value)"
+                />
+              </label>
+              <label class="field"
+                ><span>चालू (₹)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [value]="categoryValues()[category.id].current"
+                  (input)="setCollectionValue(category.id, 'current', $any($event.target).value)"
+                />
+              </label>
+            </fieldset>
+          }
+        </div>
+
+        <section class="list-editor">
+          <div class="list-title">
+            <h3>बँकेत भरणा</h3>
+            <button type="button" class="secondary-button" (click)="addLineItem('bank')">+ बँक भरणा जोडा</button>
+          </div>
+          @for (item of bankDeposits(); track trackLineItem($index); let index = $index) {
+            <div class="line-item">
+              <label class="field"
+                ><span>तारीख</span
+                ><input
+                  type="date"
+                  [value]="item.date"
+                  (input)="updateLineItem('bank', index, 'date', $any($event.target).value)"
+              /></label>
+              <label class="field"
+                ><span>रक्कम (₹)</span
+                ><input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [value]="item.amount || ''"
+                  (input)="updateLineItem('bank', index, 'amount', $any($event.target).value)"
+              /></label>
+              <label class="field"
+                ><span>धनादेश / संदर्भ क्रमांक</span
+                ><input
+                  [value]="item.referenceNumber"
+                  (input)="updateLineItem('bank', index, 'referenceNumber', $any($event.target).value)"
+              /></label>
+              <label class="field"
+                ><span>तपशील</span
+                ><input
+                  [value]="item.description"
+                  (input)="updateLineItem('bank', index, 'description', $any($event.target).value)"
+              /></label>
+              <button type="button" class="remove-button" (click)="removeLineItem('bank', index)">काढा</button>
+            </div>
+          }
+        </section>
+
+        <section class="list-editor">
+          <div class="list-title">
+            <h3>खर्च</h3>
+            <button type="button" class="secondary-button" (click)="addLineItem('expense')">+ खर्च जोडा</button>
+          </div>
+          @for (item of expenses(); track trackLineItem($index); let index = $index) {
+            <div class="line-item">
+              <label class="field"
+                ><span>तारीख</span
+                ><input
+                  type="date"
+                  [value]="item.date"
+                  (input)="updateLineItem('expense', index, 'date', $any($event.target).value)"
+              /></label>
+              <label class="field"
+                ><span>रक्कम (₹)</span
+                ><input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [value]="item.amount || ''"
+                  (input)="updateLineItem('expense', index, 'amount', $any($event.target).value)"
+              /></label>
+              <label class="field"
+                ><span>तपशील</span
+                ><input
+                  [value]="item.description"
+                  (input)="updateLineItem('expense', index, 'description', $any($event.target).value)"
+              /></label>
+              <label class="field"
+                ><span>धनादेश / संदर्भ (ऐच्छिक)</span
+                ><input
+                  [value]="item.referenceNumber"
+                  (input)="updateLineItem('expense', index, 'referenceNumber', $any($event.target).value)"
+              /></label>
+              <button type="button" class="remove-button" (click)="removeLineItem('expense', index)">काढा</button>
+            </div>
+          }
+        </section>
+
+        <button class="primary-button" type="submit" [disabled]="isSaving() || !isTrusted()">
+          {{ isSaving() ? 'जतन होत आहे…' : '१० दिवसांची नोंद जतन करा' }}
+        </button>
+      </form>
+    </section>
+  } @else {
+    <p class="notice error" role="alert">या खात्यासाठी कॅशबुक भूमिका नेमलेली नाही. प्रशासकाशी संपर्क साधा.</p>
+  }
+</main>

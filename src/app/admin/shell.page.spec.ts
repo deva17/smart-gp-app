@@ -64,7 +64,15 @@ function createShell({
       { provide: LogoutFlowService, useValue: { requestLogout: vi.fn() } },
       {
         provide: AuthService,
-        useValue: { activeOperator: signal(null), activeGpSession: signal(null) },
+        useValue: {
+          activeOperator: signal(null),
+          activeGpSession: signal(null),
+          assignedTenants: signal([]),
+          isSuperAdmin: signal(false),
+          hasFullAdminAccess: signal(false),
+          hasTrustedCashbookRole: signal(false),
+          accessError: signal(null),
+        },
       },
     ],
   });

@@ -51,24 +51,7 @@
           <p>ग्रामपंचायत कामकाज नियंत्रण कक्ष</p>
         </header>
 
-        <div class="role-selector" role="group" aria-label="लॉगिन भूमिका निवडा">
-          <button
-            type="button"
-            [class.active]="role() === 'officer'"
-            [attr.aria-pressed]="role() === 'officer'"
-            (click)="role.set('officer')"
-          >
-            ग्रामपंचायत अधिकारी
-          </button>
-          <button
-            type="button"
-            [class.active]="role() === 'operator'"
-            [attr.aria-pressed]="role() === 'operator'"
-            (click)="role.set('operator')"
-          >
-            ऑपरेटर
-          </button>
-        </div>
+        <p class="role-hint">तुमची प्रवेश भूमिका ग्रामपंचायतच्या अधिकृत assignment मधून निश्चित होते.</p>
 
         <form class="login-form" (submit)="onSubmit($event)">
           <label class="form-field" for="login-email">

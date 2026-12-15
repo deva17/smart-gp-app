@@ -128,6 +128,7 @@ export type GpStoredRecord = GpRecordInput &
 
 export interface GpSyncTransport {
   sync(records: readonly GpStoredRecord[]): Promise<void>;
+  pull?(scope: GpScope): Promise<GpStoredRecord[]>;
 }
 
 export const GP_SYNC_TRANSPORT = new InjectionToken<GpSyncTransport>('GP_SYNC_TRANSPORT');
@@ -224,17 +225,13 @@ export class GpStoreService {
     let failure: Error | null = null;
     request.onsuccess = () => {
       const record = request.result as GpStoredRecord | undefined;
-      if (
-        !record ||
-        record.gram_panchayat_id !== scope.gram_panchayat_id ||
-        record.subdomain !== scope.subdomain
-      ) {
+      if (!record || record.gram_panchayat_id !== scope.gram_panchayat_id || record.subdomain !== scope.subdomain) {
         failure = new Error('सिंक स्थिती बदलण्यासाठी नोंद सापडली नाही.');
         transaction.abort();
         return;
       }
 
-      store.put({ ...record, synced: true, updated_at: new Date().toISOString() });
+      store.put({ ...record, synced: true });
     };
 
     await this.waitForTransaction(transaction).catch((error: unknown) => {
@@ -354,6 +351,14 @@ export class GpStoreService {
   async syncNow(): Promise<void> {
     if (!this.isOnline()) {
       throw new Error('इंटरनेट उपलब्ध झाल्यावर पुन्हा सिंक करा.');
+    }
+
+    await this.syncPending();
+  }
+
+  async refreshFromRemote(): Promise<void> {
+    if (!this.isOnline()) {
+      return;
     }
 
     await this.syncPending();
@@ -491,8 +496,10 @@ export class GpStoreService {
       throw new Error('सिंक करण्यासाठी ग्रामपंचायत scope सेट केलेला नाही.');
     }
 
-    const pending = (await this.listRecords()).filter((record) => !record.synced);
-    if (pending.length === 0) {
+    const pending = (await this.listRecords()).filter(
+      (record) => !record.synced && this.isRemoteSyncCollection(record.collection),
+    );
+    if (pending.length === 0 && !this.syncTransport?.pull) {
       this.syncState.set('idle');
       this.syncError.set(null);
       this.pendingCount.set(0);
@@ -500,33 +507,82 @@ export class GpStoreService {
     }
 
     if (!this.syncTransport) {
-      throw new Error('सर्व्हर सिंक सेवा कॉन्फिगर केलेली नाही. नोंदी या डिव्हाइसवर सुरक्षित आहेत.');
+      if (pending.length > 0) {
+        throw new Error('सर्व्हर सिंक सेवा कॉन्फिगर केलेली नाही. नोंदी या डिव्हाइसवर सुरक्षित आहेत.');
+      }
+      return;
     }
 
     this.syncState.set('syncing');
     this.syncError.set(null);
     try {
-      await this.syncTransport.sync(pending);
-      const database = await this.openDatabase();
-      const transaction = database.transaction(STORE_NAME, 'readwrite');
-      const store = transaction.objectStore(STORE_NAME);
-      const updatedAt = new Date().toISOString();
-      for (const syncedRecord of pending) {
-        const request = store.get(syncedRecord.client_tx_id);
-        request.onsuccess = () => {
-          const current = request.result as GpStoredRecord | undefined;
-          if (current?.updated_at === syncedRecord.updated_at) {
-            store.put({ ...current, synced: true, updated_at: updatedAt });
-          }
-        };
+      if (pending.length > 0) {
+        await this.syncTransport.sync(pending);
       }
-      await this.waitForTransaction(transaction);
+
+      const remoteRecords = this.syncTransport.pull ? await this.syncTransport.pull(scope) : [];
+      await this.mergeRemoteRecords(remoteRecords, scope);
+      if (pending.length > 0) {
+        await this.markSyncedRecords(pending);
+      }
       await this.refreshPendingCount();
       this.syncState.set('idle');
     } catch (error) {
       this.recordSyncError(error);
       throw error;
     }
+  }
+
+  private async markSyncedRecords(records: readonly GpStoredRecord[]): Promise<void> {
+    const database = await this.openDatabase();
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    for (const syncedRecord of records) {
+      const request = store.get(syncedRecord.client_tx_id);
+      request.onsuccess = () => {
+        const current = request.result as GpStoredRecord | undefined;
+        if (current?.updated_at === syncedRecord.updated_at) {
+          store.put({ ...current, synced: true });
+        }
+      };
+    }
+    await this.waitForTransaction(transaction);
+  }
+
+  private isRemoteSyncCollection(collection: GpCollection): boolean {
+    return (
+      collection === 'transactions' ||
+      collection === 'fundOpenings' ||
+      collection === 'namuna8' ||
+      collection === 'taxPayments'
+    );
+  }
+
+  private async mergeRemoteRecords(records: readonly GpStoredRecord[], scope: GpScope): Promise<void> {
+    if (records.length === 0) {
+      return;
+    }
+
+    const database = await this.openDatabase();
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.index('scope').getAll(IDBKeyRange.only([scope.gram_panchayat_id, scope.subdomain]));
+    request.onsuccess = () => {
+      const localRecords = request.result as GpStoredRecord[];
+      const localById = new Map(localRecords.map((record) => [record.client_tx_id, record]));
+      for (const remoteRecord of records) {
+        if (remoteRecord.gram_panchayat_id !== scope.gram_panchayat_id || remoteRecord.subdomain !== scope.subdomain) {
+          continue;
+        }
+
+        const localRecord = localById.get(remoteRecord.client_tx_id);
+        if (!localRecord || (localRecord.synced && remoteRecord.updated_at >= localRecord.updated_at)) {
+          store.put({ ...remoteRecord, synced: true });
+        }
+      }
+    };
+    await this.waitForTransaction(transaction);
+    this.recordVersion.update((version) => version + records.length);
   }
 
   private async refreshPendingCount(): Promise<void> {

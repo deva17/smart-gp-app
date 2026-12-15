@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import {
   IonButton,
@@ -44,6 +44,7 @@ import { AuthService } from '../core/auth.service';
 import { GpStoreService } from '../core/gp-store.service';
 import { LogoutFlowService } from '../core/logout-flow.service';
 import { TenantContentService } from '../services/tenant-content.service';
+import type { TenantSummary } from '../services/tenant-content.service';
 
 interface AdminNavItem {
   label: string;
@@ -76,34 +77,7 @@ interface AdminNavItem {
   ],
 })
 export class AdminShellPage {
-  private readonly browserWindow = inject(DOCUMENT).defaultView;
-  private readonly menuController = inject(MenuController);
-  private readonly store = inject(GpStoreService);
-  private readonly tenantContent = inject(TenantContentService);
-  private readonly logoutFlow = inject(LogoutFlowService);
-  readonly auth = inject(AuthService);
-
-  readonly notice = signal('');
-  readonly syncState = this.store.syncState;
-  readonly scope = this.store.scope;
-  readonly pendingCount = this.store.pendingCount;
-  readonly syncDescription = computed(() => {
-    if (!this.scope()) {
-      return 'ग्रामपंचायत scope सेट केलेला नाही';
-    }
-
-    if (this.syncState() === 'syncing') {
-      return 'नोंदी सिंक होत आहेत';
-    }
-
-    if (this.syncState() === 'error') {
-      return this.store.syncError() ?? 'सिंक अयशस्वी';
-    }
-
-    return this.pendingCount() > 0 ? `${this.pendingCount()} नोंदी सिंक बाकी` : 'सर्व नोंदी सिंक आहेत';
-  });
-
-  readonly navItems: AdminNavItem[] = [
+  private readonly allNavItems: AdminNavItem[] = [
     { label: 'डॅशबोर्ड', path: '/admin/dashboard', icon: 'home-outline' },
     { label: 'जमा-खर्च / रोजकीर्द', path: '/admin/cashbook', icon: 'cash-outline' },
     { label: 'नमुना ८ कर', path: '/admin/namuna-8', icon: 'receipt-outline' },
@@ -118,8 +92,61 @@ export class AdminShellPage {
     { label: 'पुश नोटिफिकेशन', path: '/admin/notifications', icon: 'megaphone-outline' },
     { label: 'प्रोफाईल', path: '/admin/profile', icon: 'people-outline' },
   ];
+  private readonly browserWindow = inject(DOCUMENT).defaultView;
+  private readonly menuController = inject(MenuController);
+  private readonly store = inject(GpStoreService);
+  private readonly tenantContent = inject(TenantContentService);
+  private readonly logoutFlow = inject(LogoutFlowService);
+  private tenantsLoading = false;
+  private lastRemoteRefreshKey = '';
+  readonly auth = inject(AuthService);
 
-  readonly mobileTabs = [this.navItems[0], this.navItems[1], this.navItems[2], this.navItems[4], this.navItems[12]];
+  readonly notice = signal('');
+  readonly allTenants = signal<TenantSummary[]>([]);
+  readonly syncState = this.store.syncState;
+  readonly scope = this.store.scope;
+  readonly pendingCount = this.store.pendingCount;
+  readonly availableTenants = computed(() => {
+    if (this.auth.isSuperAdmin()) {
+      return this.allTenants();
+    }
+    return this.auth.assignedTenants().map((tenant) => ({
+      id: tenant.id,
+      slug: tenant.slug,
+      domain: tenant.domain,
+      name: tenant.name,
+      villageName: tenant.village_name,
+    }));
+  });
+  readonly navItems = computed(() => (this.auth.hasFullAdminAccess() ? this.allNavItems : [this.allNavItems[1]]));
+  readonly mobileTabs = computed(() =>
+    this.auth.hasFullAdminAccess()
+      ? [this.allNavItems[0], this.allNavItems[1], this.allNavItems[2], this.allNavItems[4], this.allNavItems[12]]
+      : [this.allNavItems[1]],
+  );
+  readonly syncDescription = computed(() => {
+    if (this.auth.accessError()) {
+      return this.auth.accessError()!;
+    }
+    if (!this.auth.hasFullAdminAccess()) {
+      return this.auth.hasTrustedCashbookRole()
+        ? '१० दिवसांचे कॅशबुक Supabase मध्ये जतन होते'
+        : 'कॅशबुक भूमिका अधिकृत assignment मधून मंजूर नाही';
+    }
+    if (!this.scope()) {
+      return 'ग्रामपंचायत scope सेट केलेला नाही';
+    }
+
+    if (this.syncState() === 'syncing') {
+      return 'नोंदी सिंक होत आहेत';
+    }
+
+    if (this.syncState() === 'error') {
+      return this.store.syncError() ?? 'सिंक अयशस्वी';
+    }
+
+    return this.pendingCount() > 0 ? `${this.pendingCount()} नोंदी सिंक बाकी` : 'सर्व नोंदी सिंक आहेत';
+  });
 
   constructor() {
     addIcons({
@@ -143,22 +170,46 @@ export class AdminShellPage {
       walletOutline,
     });
 
-    if (!this.store.scope()) {
-      this.tenantContent.listTenants().subscribe({
-        next: (tenants) => {
-          const tenant = tenants[0];
-          if (!tenant) {
-            return;
-          }
+    effect(() => {
+      const isSuperAdmin = this.auth.isSuperAdmin();
+      const assignedTenants = this.auth.assignedTenants();
+      const tenants = isSuperAdmin ? this.allTenants() : assignedTenants.map((tenant) => ({ slug: tenant.slug }));
+      if (isSuperAdmin && tenants.length === 0 && !this.tenantsLoading) {
+        this.loadTenants();
+        return;
+      }
 
-          void this.store
-            .setScope({
-              gram_panchayat_id: tenant.slug,
-              subdomain: tenant.slug,
-            })
-            .catch(() => undefined);
-        },
-      });
+      const currentScope = this.scope();
+      if (!tenants.length) {
+        return;
+      }
+      if (tenants.some((tenant) => tenant.slug === currentScope?.subdomain)) {
+        const refreshKey = `${this.auth.user()?.id ?? ''}:${currentScope?.subdomain ?? ''}`;
+        if (refreshKey !== this.lastRemoteRefreshKey) {
+          this.lastRemoteRefreshKey = refreshKey;
+          void this.store.refreshFromRemote().catch((error: unknown) => this.notice.set(this.errorMessage(error)));
+        }
+        return;
+      }
+
+      void this.store
+        .setScope({ gram_panchayat_id: tenants[0].slug, subdomain: tenants[0].slug })
+        .catch((error: unknown) => this.notice.set(this.errorMessage(error)));
+    });
+  }
+
+  async changeTenant(event: Event): Promise<void> {
+    const slug = (event.target as HTMLSelectElement).value;
+    const tenant = this.availableTenants().find((item) => item.slug === slug);
+    if (!tenant) {
+      return;
+    }
+
+    this.notice.set('');
+    try {
+      await this.store.setScope({ gram_panchayat_id: tenant.slug, subdomain: tenant.slug });
+    } catch (error) {
+      this.notice.set(this.errorMessage(error));
     }
   }
 
@@ -180,5 +231,21 @@ export class AdminShellPage {
     if (this.browserWindow?.matchMedia('(max-width: 991px)').matches) {
       void this.menuController.close('admin-menu');
     }
+  }
+
+  private loadTenants(): void {
+    this.tenantsLoading = true;
+    this.tenantContent.listTenants().subscribe({
+      next: (tenants) => this.allTenants.set(tenants),
+      error: (error: unknown) => {
+        this.tenantsLoading = false;
+        this.notice.set(this.errorMessage(error));
+      },
+      complete: () => (this.tenantsLoading = false),
+    });
+  }
+
+  private errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : 'ग्रामपंचायत माहिती लोड करता आली नाही.';
   }
 }

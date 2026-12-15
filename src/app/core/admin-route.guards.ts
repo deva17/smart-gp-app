@@ -15,7 +15,7 @@ async function waitForAuthInitialization(auth: AuthService): Promise<void> {
   await firstValueFrom(toObservable(auth.initialized).pipe(filter(Boolean), take(1)));
 }
 
-export const adminAuthGuard: CanActivateFn = async () => {
+export const adminAuthGuard: CanActivateFn = async (_route, state) => {
   const router = inject(Router);
   if (inject(HostContextService).context.mode !== 'admin') {
     return router.createUrlTree(['/']);
@@ -23,7 +23,13 @@ export const adminAuthGuard: CanActivateFn = async () => {
 
   const auth = inject(AuthService);
   await waitForAuthInitialization(auth);
-  return auth.isAuthenticated() ? true : router.createUrlTree(['/login']);
+  if (!auth.isAuthenticated()) {
+    return router.createUrlTree(['/login']);
+  }
+  if (!auth.hasFullAdminAccess() && !state.url.startsWith('/admin/cashbook')) {
+    return router.createUrlTree(['/admin/cashbook']);
+  }
+  return true;
 };
 
 export const adminLoginGuard: CanActivateFn = async () => {
@@ -38,5 +44,7 @@ export const adminLoginGuard: CanActivateFn = async () => {
 
   const auth = inject(AuthService);
   await waitForAuthInitialization(auth);
-  return auth.isAuthenticated() ? router.createUrlTree(['/admin/dashboard']) : true;
+  return auth.isAuthenticated()
+    ? router.createUrlTree([auth.hasFullAdminAccess() ? '/admin/dashboard' : '/admin/cashbook'])
+    : true;
 };

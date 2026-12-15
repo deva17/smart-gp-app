@@ -97,6 +97,77 @@
       </article>
     </section>
 
+    <section class="panel ten-day-panel" aria-label="१० दिवसांचे कॅशबुक">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">सामान्य · पाणीपट्टी · १५ वा वित्त</p>
+          <h2>१० दिवसांचे कॅशबुक एकत्रीकरण</h2>
+        </div>
+        <label class="month-filter">
+          <span>महिना</span>
+          <input
+            type="month"
+            [value]="selectedCashbookMonth()"
+            (input)="selectedCashbookMonth.set($any($event.target).value)"
+          />
+        </label>
+      </div>
+      @if (tenDayCashbook.error()) {
+      <p class="ten-day-error" role="alert">{{ tenDayCashbook.error() }}</p>
+      } @if (tenDayCashbook.isLoading()) {
+      <p class="ten-day-loading" role="status">१० दिवसांच्या नोंदी लोड होत आहेत…</p>
+      }
+      <div class="ten-day-metrics">
+        <article>
+          <span>एकूण जमा</span><strong>{{ formatTenDayCurrency(tenDayCashbook.officerSummary().collections) }}</strong>
+        </article>
+        <article>
+          <span>बँकेत भरणा</span><strong>{{ formatTenDayCurrency(tenDayCashbook.officerSummary().bankDeposits) }}</strong>
+        </article>
+        <article>
+          <span>एकूण खर्च</span><strong>{{ formatTenDayCurrency(tenDayCashbook.officerSummary().expenses) }}</strong>
+        </article>
+        <article>
+          <span>अखेरची शिल्लक</span
+          ><strong>{{ formatTenDayCurrency(tenDayCashbook.officerSummary().closingBalance) }}</strong>
+        </article>
+        <article class="cash">
+          <span>हातातील शिल्लक (रोषवारा)</span
+          ><strong>{{ formatTenDayCurrency(tenDayCashbook.officerSummary().cashInHand) }}</strong>
+        </article>
+      </div>
+      <div class="ten-day-table-wrap">
+        <table class="ten-day-table">
+          <thead>
+            <tr>
+              <th>निधी</th>
+              <th>कालावधी</th>
+              <th>सुरुवातीची शिल्लक</th>
+              <th>जमा</th>
+              <th>बँक भरणा</th>
+              <th>खर्च</th>
+              <th>अखेरची शिल्लक</th>
+              <th>हातातील शिल्लक</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of tenDayCashbook.slotSummaries(); track row.fundType + row.slotKey) {
+            <tr>
+              <td>{{ row.fundType === 'samanya' ? 'सामान्य' : row.fundType === 'pani' ? 'पाणीपट्टी' : '१५ वा वित्त' }}</td>
+              <td>{{ row.slotKey }}</td>
+              <td>{{ formatTenDayCurrency(row.openingBalance) }}</td>
+              <td>{{ formatTenDayCurrency(row.collections) }}</td>
+              <td>{{ formatTenDayCurrency(row.bankDeposits) }}</td>
+              <td>{{ formatTenDayCurrency(row.expenses) }}</td>
+              <td>{{ formatTenDayCurrency(row.closingBalance) }}</td>
+              <td>{{ formatTenDayCurrency(row.cashInHand) }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <footer class="status-bar">
       <div class="offline-status">
         <span class="offline-dot"></span>

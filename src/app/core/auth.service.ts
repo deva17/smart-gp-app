@@ -13,6 +13,8 @@ export interface LogoutResult {
   count: number;
 }
 
+export type CashbookRole = 'officer' | 'samanya_operator' | 'pani_operator';
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly supabase = inject(SupabaseService).client;
@@ -27,6 +29,44 @@ export class AuthService {
   readonly user = computed<User | null>(() => this.session()?.user ?? null);
   readonly profile = signal<UserProfile | null>(null);
   readonly assignments = signal<TenantOperatorAssignment[]>([]);
+  readonly accessError = signal<string | null>(null);
+  readonly metadataCashbookRole = computed(() => {
+    const role = this.user()?.user_metadata?.['cashbook_role'];
+    return role === 'officer' || role === 'samanya_operator' || role === 'pani_operator' ? role : null;
+  });
+  readonly activeTenantAssignment = computed(() => {
+    if (this.profile()?.is_active !== true) {
+      return null;
+    }
+    const scope = this.gpStore.scope();
+    const activeAssignments = this.assignments().filter((assignment) => assignment.is_active && assignment.tenant);
+    if (scope) {
+      return activeAssignments.find((assignment) => assignment.tenant.slug === scope.subdomain) ?? null;
+    }
+
+    return activeAssignments.length === 1 ? activeAssignments[0] : null;
+  });
+  readonly assignedCashbookRole = computed<CashbookRole | null>(() => {
+    if (this.isSuperAdmin()) {
+      return 'officer';
+    }
+
+    const assignment = this.activeTenantAssignment();
+    if (!assignment) {
+      return null;
+    }
+    if (assignment.role === 'tenant_admin') {
+      return 'officer';
+    }
+
+    return assignment.cashbook_role;
+  });
+  readonly cashbookRole = computed(() => this.assignedCashbookRole() ?? this.metadataCashbookRole());
+  readonly hasTrustedCashbookRole = computed(() => this.isSuperAdmin() || this.assignedCashbookRole() !== null);
+  readonly hasFullAdminAccess = computed(
+    () => this.isSuperAdmin() || (this.hasTrustedCashbookRole() && this.assignedCashbookRole() === 'officer'),
+  );
+  readonly usesTenDayCashbook = computed(() => !this.hasFullAdminAccess());
   readonly activeOperator = computed(() => {
     const user = this.user();
     if (!user) return null;
@@ -55,10 +95,13 @@ export class AuthService {
       this.session.set(session);
       this.isAuthenticated.set(Boolean(session?.user));
       if (session?.user) {
-        void this.loadAccessContext(session.user.id);
+        void this.loadAccessContext(session.user.id).catch((error: unknown) => {
+          this.accessError.set(this.errorMessage(error));
+        });
       } else {
         this.profile.set(null);
         this.assignments.set([]);
+        this.accessError.set(null);
       }
     });
   }
@@ -69,15 +112,21 @@ export class AuthService {
       this.session.set(data.session);
       this.isAuthenticated.set(Boolean(data.session?.user));
       if (data.session?.user) {
-        await this.loadAccessContext(data.session.user.id);
+        try {
+          await this.loadAccessContext(data.session.user.id);
+        } catch (error) {
+          this.accessError.set(this.errorMessage(error));
+        }
       }
+    } catch (error) {
+      this.accessError.set(this.errorMessage(error));
     } finally {
       this.initialized.set(true);
     }
   }
 
   private async loadAccessContext(userId: string): Promise<void> {
-    const [{ data: profileData }, { data: operatorData }] = await Promise.all([
+    const [profileResult, operatorResult] = await Promise.all([
       this.supabase
         .from('user_profiles')
         .select('id, email, full_name, mobile_number, global_role, is_active')
@@ -85,17 +134,27 @@ export class AuthService {
         .maybeSingle(),
       this.supabase
         .from('tenant_operators')
-        .select('id, tenant_id, role, allowed_modules, is_active, tenant:tenants(id, slug, domain, name, village_name)')
+        .select(
+          'id, tenant_id, role, cashbook_role, allowed_modules, is_active, tenant:tenants(id, slug, domain, name, village_name)',
+        )
         .eq('user_id', userId)
         .eq('is_active', true),
     ]);
+
+    if (profileResult.error) {
+      throw new Error(this.formatSupabaseError(profileResult.error));
+    }
+    if (operatorResult.error) {
+      throw new Error(this.formatSupabaseError(operatorResult.error));
+    }
 
     if (this.user()?.id !== userId) {
       return;
     }
 
-    this.profile.set((profileData as UserProfile | null) ?? null);
-    this.assignments.set((operatorData as unknown as TenantOperatorAssignment[]) ?? []);
+    this.profile.set((profileResult.data as UserProfile | null) ?? null);
+    this.assignments.set((operatorResult.data as unknown as TenantOperatorAssignment[]) ?? []);
+    this.accessError.set(null);
   }
 
   async signIn(email: string, password: string): Promise<void> {
@@ -159,5 +218,16 @@ export class AuthService {
     this.isAuthenticated.set(false);
     this.profile.set(null);
     this.assignments.set([]);
+    this.accessError.set(null);
+  }
+
+  private formatSupabaseError(error: { message: string; details?: string; hint?: string; code?: string }): string {
+    return [error.message, error.details, error.hint, error.code ? `(${error.code})` : undefined]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  private errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : 'वापरकर्ता प्रवेश माहिती वाचता आली नाही.';
   }
 }
