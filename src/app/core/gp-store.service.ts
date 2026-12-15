@@ -179,7 +179,7 @@ export class GpStoreService {
     this.scope.set(scope);
     await this.refreshPendingCount();
     if (scope && this.isOnline()) {
-      void this.syncPending().catch((error: unknown) => this.recordSyncError(error));
+      await this.syncPending();
     }
   }
 
@@ -554,7 +554,10 @@ export class GpStoreService {
       collection === 'transactions' ||
       collection === 'fundOpenings' ||
       collection === 'namuna8' ||
-      collection === 'taxPayments'
+      collection === 'taxPayments' ||
+      collection === 'tours' ||
+      collection === 'schedules' ||
+      collection === 'financeReports'
     );
   }
 
@@ -571,13 +574,14 @@ export class GpStoreService {
       const localRecords = request.result as GpStoredRecord[];
       const localById = new Map(localRecords.map((record) => [record.client_tx_id, record]));
       for (const remoteRecord of records) {
-        if (remoteRecord.gram_panchayat_id !== scope.gram_panchayat_id || remoteRecord.subdomain !== scope.subdomain) {
+        if (remoteRecord.subdomain !== scope.subdomain) {
           continue;
         }
 
-        const localRecord = localById.get(remoteRecord.client_tx_id);
+        const scopedRemoteRecord = { ...remoteRecord, gram_panchayat_id: scope.gram_panchayat_id };
+        const localRecord = localById.get(scopedRemoteRecord.client_tx_id);
         if (!localRecord || (localRecord.synced && remoteRecord.updated_at >= localRecord.updated_at)) {
-          store.put({ ...remoteRecord, synced: true });
+          store.put({ ...scopedRemoteRecord, synced: true });
         }
       }
     };

@@ -91,6 +91,11 @@ export class DashboardPage {
         0,
       ),
   );
+  readonly totalDemand = computed(() =>
+    this.properties().reduce((total, record) => total + record.data.previousArrears + record.data.currentDemand, 0),
+  );
+  readonly totalCollected = computed(() => this.taxPayments().reduce((total, record) => total + record.data.amount, 0));
+  readonly pendingDemand = computed(() => Math.max(0, this.totalDemand() - this.totalCollected()));
   readonly balanceTotal = computed(() => {
     const fundIds = ['gram-nidhi', '15th-finance', 'water-supply', '5-percent', '10-percent', '15-percent'];
     const today = new Date().toISOString().slice(0, 10);
@@ -124,16 +129,12 @@ export class DashboardPage {
     }, 0);
   });
   readonly collectionPercent = computed(() => {
-    const demand = this.properties().reduce(
-      (total, record) => total + record.data.previousArrears + record.data.currentDemand,
-      0,
-    );
+    const demand = this.totalDemand();
     if (demand <= 0) {
       return null;
     }
 
-    const collected = this.taxPayments().reduce((total, record) => total + record.data.amount, 0);
-    return Math.min(100, Math.round((collected / demand) * 100));
+    return Math.min(100, Math.round((this.totalCollected() / demand) * 100));
   });
   readonly metrics = computed(() => [
     {
@@ -245,7 +246,7 @@ export class DashboardPage {
     }
   }
 
-  private formatCurrency(amount: number): string {
+  formatCurrency(amount: number): string {
     return `₹ ${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(amount)}`;
   }
 

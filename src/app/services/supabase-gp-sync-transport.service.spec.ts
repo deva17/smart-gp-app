@@ -30,13 +30,45 @@ describe('SupabaseGpSyncTransportService', () => {
     );
   });
 
+  it('upserts tour, schedule, and finance report records', async () => {
+    const query = createQuery();
+    const transport = createTransport(vi.fn(() => query));
+    const record = createRecord();
+
+    await transport.sync([
+      { ...record, collection: 'tours', data: { visitedAt: '2026-12-01', purpose: 'Inspection' } },
+      { ...record, collection: 'schedules', data: { title: 'Meeting', startsAt: '2026-12-05T10:00:00.000Z' } },
+      {
+        ...record,
+        collection: 'financeReports',
+        data: {
+          financialYear: '2026-27',
+          boundGrant: 10,
+          unboundGrant: 20,
+          interestReceived: 0,
+          asskPayment: 0,
+          otherPayment: 0,
+        },
+      },
+    ]);
+
+    expect(query.upsert).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ collection: 'tours' }),
+        expect.objectContaining({ collection: 'schedules' }),
+        expect.objectContaining({ collection: 'financeReports' }),
+      ]),
+      { onConflict: 'tenant_slug,collection,client_tx_id' },
+    );
+  });
+
   it('pulls remote records and maps them back to synced IndexedDB records', async () => {
     const record = createRecord();
     const query = createQuery({
       data: [
         {
           tenant_slug: record.subdomain,
-          gram_panchayat_id: record.gram_panchayat_id,
+          gram_panchayat_id: 'tenant-database-id',
           client_tx_id: record.client_tx_id,
           collection: record.collection,
           data: record.data,
@@ -57,6 +89,27 @@ describe('SupabaseGpSyncTransportService', () => {
       }),
     ]);
   });
+
+  it('fetches all pages instead of truncating tenants at the Supabase row limit', async () => {
+    const record = createRecord();
+    const rows = Array.from({ length: 501 }, (_unused, index) => ({
+      tenant_slug: record.subdomain,
+      gram_panchayat_id: record.gram_panchayat_id,
+      client_tx_id: `tx-${index}`,
+      collection: record.collection,
+      data: record.data,
+      created_at: record.created_at,
+      updated_at: record.updated_at,
+    }));
+    const query = createQuery({ data: rows });
+    const transport = createTransport(vi.fn(() => query));
+
+    await expect(transport.pull({ gram_panchayat_id: 'gp-baudhnagar', subdomain: 'baudhnagar' })).resolves.toHaveLength(
+      501,
+    );
+    expect(query.range).toHaveBeenNthCalledWith(1, 0, 499);
+    expect(query.range).toHaveBeenNthCalledWith(2, 500, 999);
+  });
 });
 
 function createTransport(from: ReturnType<typeof vi.fn>): SupabaseGpSyncTransportService {
@@ -71,10 +124,17 @@ function createQuery(response: { data?: unknown[]; error?: null | { message: str
     upsert: vi.fn().mockResolvedValue({ error: response.error ?? null }),
     select: vi.fn(),
     eq: vi.fn(),
-    order: vi.fn().mockResolvedValue({ data: response.data ?? [], error: response.error ?? null }),
+    order: vi.fn(),
+    range: vi.fn((start: number, end: number) =>
+      Promise.resolve({
+        data: (response.data ?? []).slice(start, end + 1),
+        error: response.error ?? null,
+      }),
+    ),
   };
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
+  query.order.mockReturnValue(query);
   return query;
 }
 

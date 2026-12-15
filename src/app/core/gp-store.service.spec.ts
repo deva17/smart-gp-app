@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import type { GpStoredRecord } from './gp-store.service';
-import { GpStoreService } from './gp-store.service';
+import { GP_SYNC_TRANSPORT, GpStoreService } from './gp-store.service';
 
 describe('GpStoreService pendingSyncCount', () => {
   it('counts unsynced records only for the active gram panchayat', async () => {
@@ -69,5 +69,24 @@ describe('GpStoreService pendingSyncCount', () => {
     ] satisfies GpStoredRecord[]);
 
     await expect(store.pendingSyncCount()).resolves.toBe(1);
+  });
+});
+
+describe('GpStoreService remote hydration', () => {
+  it('awaits the remote pull before scope selection resolves', async () => {
+    const transport = {
+      sync: vi.fn().mockResolvedValue(undefined),
+      pull: vi.fn().mockResolvedValue([]),
+    };
+    TestBed.configureTestingModule({
+      providers: [GpStoreService, { provide: GP_SYNC_TRANSPORT, useValue: transport }],
+    });
+    const store = TestBed.inject(GpStoreService);
+    vi.spyOn(store, 'listRecords').mockResolvedValue([]);
+    store.isOnline.set(true);
+
+    await store.setScope({ gram_panchayat_id: 'gp-baudhnagar', subdomain: 'baudhnagar' });
+
+    expect(transport.pull).toHaveBeenCalledWith({ gram_panchayat_id: 'gp-baudhnagar', subdomain: 'baudhnagar' });
   });
 });
