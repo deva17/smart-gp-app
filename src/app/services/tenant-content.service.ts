@@ -122,7 +122,10 @@ export class TenantContentService {
           summaryCards: cfg?.summary_cards ?? [],
           sections: cfg?.sections ?? [],
         };
-        return this.applyGlobalAdministrativeOfficials(tenant, globalOfficials);
+        return this.applyGlobalAdministrativeOfficials(
+          this.syncTenantBannerSlidesFromWebsiteManager(tenant),
+          globalOfficials,
+        );
       }),
     );
   }
@@ -185,7 +188,8 @@ export class TenantContentService {
             id: card.id,
             label: { mr: card.label || '—', hi: card.label || '—', en: card.label || '—' },
             value: card.value.trim() || '—',
-            imageUrl: '',
+            imageUrl:
+              website.tenant.statistics.cards.find((statistic) => statistic.id === card.id)?.imageUrl ?? '',
             icon: card.icon || 'stats-chart-outline',
           })),
         },
@@ -239,10 +243,22 @@ export class TenantContentService {
       ),
       staff: scopedData.gpStaff.map((person) => this.toStoredCitizenProfile(person, person.mobile)),
     };
+    const slides = [...scopedData.banners]
+      .sort((left, right) => left.order - right.order)
+      .map((banner) => ({
+        imageUrl: banner.imageUrl,
+        title: { mr: banner.caption, hi: banner.caption, en: banner.caption },
+        message: { mr: '', hi: '', en: '' },
+      }));
     return this.saveTenantConfig(
       {
         ...tenant,
-        banner: { ...tenant.banner, websiteManager: scopedData },
+        banner: {
+          ...tenant.banner,
+          enabled: slides.length > 0,
+          slides,
+          websiteManager: scopedData,
+        },
         citizenPortal,
       },
       userId,
@@ -325,6 +341,38 @@ export class TenantContentService {
             }),
             ...manager.gpStaff.filter((person) => !staffIds.has(person.id)),
           ],
+        },
+      },
+    };
+  }
+
+  syncWebsiteManagerBannersFromTenantConfig(config: TenantSiteConfig): TenantSiteConfig {
+    const subdomain = this.getTenantSubdomain(config);
+    const defaults = this.createDefaultWebsiteManagerData(config, subdomain);
+    const manager = this.mergeWebsiteManagerData(config.banner.websiteManager, defaults);
+    const previousBanners = [...manager.banners].sort((left, right) => left.order - right.order);
+    const banners = config.banner.enabled
+      ? config.banner.slides.map((slide, index) => {
+          const previous = previousBanners[index];
+          return {
+            ...previous,
+            id: previous?.id ?? `existing-${config.slug}-${index + 1}`,
+            imageUrl: slide.imageUrl,
+            caption: slide.title.mr || slide.message.mr,
+            order: index + 1,
+          };
+        })
+      : [];
+
+    return {
+      ...config,
+      banner: {
+        ...config.banner,
+        websiteManager: {
+          ...manager,
+          gram_panchayat_id: config.id ?? '',
+          subdomain,
+          banners,
         },
       },
     };
@@ -418,6 +466,29 @@ export class TenantContentService {
       banner: websiteManager
         ? { ...tenant.banner, websiteManager }
         : tenant.banner,
+    };
+  }
+
+  private syncTenantBannerSlidesFromWebsiteManager(config: TenantSiteConfig): TenantSiteConfig {
+    const manager = config.banner.websiteManager;
+    if (
+      !manager ||
+      !Array.isArray(manager.banners) ||
+      !manager.banners.every((banner) => this.isWebsiteBannerItem(banner))
+    ) {
+      return config;
+    }
+
+    const slides = [...manager.banners]
+      .sort((left, right) => left.order - right.order)
+      .map((banner) => ({
+        imageUrl: banner.imageUrl,
+        title: { mr: banner.caption, hi: banner.caption, en: banner.caption },
+        message: { mr: '', hi: '', en: '' },
+      }));
+    return {
+      ...config,
+      banner: { ...config.banner, enabled: slides.length > 0, slides },
     };
   }
 

@@ -6,7 +6,10 @@
         <h1>वेबसाइट व्यवस्थापन</h1>
         <p>ग्रामपंचायत बॅनर आणि सार्वजनिक विभाग संपादित करून थेट प्रकाशित करा.</p>
       </div>
-      <ion-button (click)="save()" [disabled]="isSaving() || buildingsLoading() || !buildingsConfig()">
+      <ion-button
+        (click)="save()"
+        [disabled]="isSaving() || buildingsLoading() || !buildingsConfig() || isImageUploadInProgress()"
+      >
         <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
         {{ isSaving() ? 'जतन होत आहे…' : 'डेटाबेसमध्ये जतन करा व सबडोमेनवर प्रकाशित करा' }}
       </ion-button>

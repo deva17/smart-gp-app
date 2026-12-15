@@ -327,12 +327,13 @@ export class AdminPage {
     const administrativeOfficialsChanged =
       JSON.stringify(this.savedCitizenProfileSnapshot?.administrativeOfficials) !==
       JSON.stringify(profileSnapshot.administrativeOfficials);
+    const configWithSyncedBanners = this.tenantContent.syncWebsiteManagerBannersFromTenantConfig(this.config);
     const configToSave = profilesChanged
       ? this.tenantContent.syncWebsiteManagerProfilesFromCitizenPortal(
-          this.config,
+          configWithSyncedBanners,
           this.savedCitizenProfileSnapshot ?? undefined,
         )
-      : this.config;
+      : configWithSyncedBanners;
 
     this.saving = true;
     this.statusMessage = '';

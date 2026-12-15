@@ -227,7 +227,15 @@ describe('TenantContentService public website config', () => {
     const savedConfig = upsert.mock.calls[0][0];
     expect(savedConfig).toMatchObject({
       tenant_id: 'gp-42',
-      banner: { websiteManager: { ...website, gram_panchayat_id: 'gp-42', subdomain: tenant.domain } },
+      banner: {
+        slides: [
+          {
+            imageUrl: 'https://cdn.example/hero.jpg',
+            title: { mr: 'Updated hero', hi: 'Updated hero', en: 'Updated hero' },
+          },
+        ],
+        websiteManager: { ...website, gram_panchayat_id: 'gp-42', subdomain: tenant.domain },
+      },
       citizen_portal: {
         administrativeOfficials: [
           {
@@ -271,10 +279,22 @@ describe('TenantContentService public website config', () => {
     const published = await firstValueFrom(service.getPublicWebsiteConfig(tenant.domain));
     expect(published?.banners).toEqual(website.banners);
     expect(published?.adminOfficers).toEqual(website.adminOfficers);
+    expect(published?.tenant.banner.slides[0].imageUrl).toBe('https://cdn.example/hero.jpg');
   });
 
   it('publishes ordered banners and only visible sections for the subdomain portal', () => {
-    const tenant = { ...MOCK_TENANT_CONFIGS[0], id: 'gp-1' };
+    const tenant = {
+      ...MOCK_TENANT_CONFIGS[0],
+      id: 'gp-1',
+      statistics: {
+        ...MOCK_TENANT_CONFIGS[0].statistics,
+        cards: MOCK_TENANT_CONFIGS[0].statistics.cards.map((card, index) =>
+          index === 0
+            ? { ...card, id: 'visible-card', imageUrl: 'https://cdn.example/population.jpg' }
+            : card,
+        ),
+      },
+    };
     const website: PublicWebsiteConfig = {
       tenant,
       gram_panchayat_id: 'gp-1',
@@ -324,6 +344,7 @@ describe('TenantContentService public website config', () => {
     expect(result.value?.gpOfficeBearers[0].mobile).toBe('');
     expect(result.value?.gpStaff[0].id).toBe('staff-1');
     expect(result.value?.tenant.statistics.cards.map((card) => card.id)).toEqual(['visible-card']);
+    expect(result.value?.tenant.statistics.cards[0].imageUrl).toBe('https://cdn.example/population.jpg');
     expect(result.value?.tenant.citizenPortal.certificateServices[0].description).toBe('सेवा वर्णन');
     expect(result.value?.tenant.citizenPortal.staff[0].phone).toBe('123');
   });
@@ -475,6 +496,55 @@ describe('TenantContentService public website config', () => {
         name: 'Manager-only person',
         designation: 'Officer',
         visible: true,
+      },
+    ]);
+  });
+
+  it('syncs site-content banner edits into the public website manager config', () => {
+    const tenant = {
+      ...MOCK_TENANT_CONFIGS[0],
+      id: 'gp-42',
+      domain: 'ghatboriko.smartgpo.in',
+      banner: {
+        ...MOCK_TENANT_CONFIGS[0].banner,
+        enabled: true,
+        slides: [
+          {
+            imageUrl: 'https://cdn.example/new-hero.jpg',
+            title: { mr: 'नवीन बॅनर', hi: 'नया बैनर', en: 'New banner' },
+            message: { mr: '', hi: '', en: '' },
+          },
+        ],
+        websiteManager: {
+          gram_panchayat_id: 'gp-42',
+          subdomain: 'ghatboriko.smartgpo.in',
+          banners: [
+            {
+              id: 'hero-id',
+              imageUrl: 'https://cdn.example/old-hero.jpg',
+              caption: 'जुना बॅनर',
+              order: 1,
+            },
+          ],
+          overviewCards: [],
+          citizenServices: [],
+          fixedStats: { visible: false },
+          adminOfficers: [],
+          gpOfficeBearers: [],
+          gpStaff: [],
+          sections: [],
+        },
+      },
+    };
+
+    const synced = service.syncWebsiteManagerBannersFromTenantConfig(tenant);
+
+    expect(synced.banner.websiteManager?.banners).toEqual([
+      {
+        id: 'hero-id',
+        imageUrl: 'https://cdn.example/new-hero.jpg',
+        caption: 'नवीन बॅनर',
+        order: 1,
       },
     ]);
   });

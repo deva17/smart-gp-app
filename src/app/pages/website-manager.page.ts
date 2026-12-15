@@ -90,6 +90,9 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   readonly uploadingBannerId = signal('');
   readonly uploadingPersonId = signal('');
   readonly uploadingBuildingId = signal('');
+  readonly isImageUploadInProgress = computed(
+    () => !!this.uploadingBannerId() || !!this.uploadingPersonId() || !!this.uploadingBuildingId(),
+  );
   readonly businessCategories = ['कृषी व खते', 'आरोग्य', 'बांधकाम', 'शिक्षण / कोचिंग', 'मशीनरी व वाहतूक'];
   readonly statusMessage = signal('');
 

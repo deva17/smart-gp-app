@@ -445,7 +445,9 @@
       @if (statusMessage) {
       <p role="status">{{ statusMessage }}</p>
       }
-      <app-button [loading]="saving" (pressed)="save()">Save Website Settings</app-button>
+      <app-button [disabled]="saving || uploadingMedia" [loading]="saving" (pressed)="save()">
+        Save Website Settings
+      </app-button>
     </div>
 
     <section class="editor-card">
@@ -508,7 +510,7 @@
         </div>
 
         <div class="action-row">
-          <app-button [loading]="eventSaving" (pressed)="saveEvent()">
+          <app-button [disabled]="eventSaving || uploadingMedia" [loading]="eventSaving" (pressed)="saveEvent()">
             {{ editingEventId ? 'Update Event' : 'Create Event' }}
           </app-button>
           @if (editingEventId) {
@@ -615,7 +617,7 @@
         </div>
 
         <div class="action-row">
-          <app-button [loading]="postSaving" (pressed)="savePost()">
+          <app-button [disabled]="postSaving || uploadingMedia" [loading]="postSaving" (pressed)="savePost()">
             {{ editingPostId ? 'Update Post' : 'Publish Post' }}
           </app-button>
           @if (editingPostId) {
