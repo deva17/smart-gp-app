@@ -13,4 +13,5 @@ export interface LocalBusinessRecord {
   sort_order: number;
   updated_at: string;
   selectedPhoto?: File | null;
+  photoPreviewUrl?: string;
 }

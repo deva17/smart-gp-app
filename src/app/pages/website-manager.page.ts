@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import type { OnInit, WritableSignal } from '@angular/core';
+import type { OnDestroy, OnInit, WritableSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonButton, IonContent, IonIcon, IonToggle } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -47,7 +47,7 @@ const MAX_BANNER_SIZE = 5 * 1024 * 1024;
   styleUrl: './website-manager.page.scss',
   imports: [FormsModule, IonButton, IonContent, IonIcon, IonToggle],
 })
-export class WebsiteManagerPage implements OnInit {
+export class WebsiteManagerPage implements OnInit, OnDestroy {
   private readonly websiteConfigService = inject(WebsiteConfigService);
   private readonly tenantContent = inject(TenantContentService);
   private readonly tenantMedia = inject(TenantMediaService);
@@ -120,6 +120,10 @@ export class WebsiteManagerPage implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    this.localBusinesses().forEach((business) => this.releaseLocalBusinessPhotoPreview(business));
+  }
+
   loadTenant(slug: string): void {
     this.selectedSlug.set(slug);
     this.statusMessage.set('');
@@ -132,6 +136,7 @@ export class WebsiteManagerPage implements OnInit {
     this.gpOfficeBearers.set([]);
     this.gpStaff.set([]);
     this.buildingsConfig.set(null);
+    this.localBusinesses().forEach((business) => this.releaseLocalBusinessPhotoPreview(business));
     this.localBusinesses.set([]);
     this.localBusinessesMessage.set('');
     this.loadBuildingsConfig(slug);
@@ -466,8 +471,16 @@ export class WebsiteManagerPage implements OnInit {
     input.value = '';
     if (!file) return;
 
-    this.updateLocalBusiness(id, { selectedPhoto: file });
-    this.localBusinessesMessage.set('फोटो निवडला. व्यवसाय जतन करताना तो gp-media मध्ये अपलोड होईल.');
+    const business = this.localBusinesses().find((item) => item.id === id);
+    if (!business) return;
+
+    this.releaseLocalBusinessPhotoPreview(business);
+    const urlApi = this.browserWindow?.URL;
+    const photoPreviewUrl = typeof urlApi?.createObjectURL === 'function' ? urlApi.createObjectURL(file) : undefined;
+    this.updateLocalBusiness(id, { selectedPhoto: file, photoPreviewUrl });
+    this.localBusinessesMessage.set(
+      'फोटो preview दिसत आहे. Supabase वर अपलोड व नोंद जतन करण्यासाठी “फोटो अपलोड व जतन करा” दाबा.',
+    );
   }
 
   async saveLocalBusiness(business: LocalBusinessRecord): Promise<void> {
@@ -485,6 +498,7 @@ export class WebsiteManagerPage implements OnInit {
         ...business,
         sort_order: Math.max(sortOrder, 0),
       });
+      this.releaseLocalBusinessPhotoPreview(business);
       this.localBusinesses.update((businesses) => businesses.map((item) => (item.id === saved.id ? saved : item)));
       this.localBusinessesMessage.set('व्यवसायाची माहिती Supabase मध्ये जतन झाली.');
     } catch (error) {
@@ -498,6 +512,8 @@ export class WebsiteManagerPage implements OnInit {
     this.localBusinessesMessage.set('');
     try {
       await this.localBusinessesService.deleteBusiness(id);
+      const business = this.localBusinesses().find((item) => item.id === id);
+      if (business) this.releaseLocalBusinessPhotoPreview(business);
       this.localBusinesses.update((businesses) => businesses.filter((business) => business.id !== id));
       this.localBusinessesMessage.set('व्यवसायाची नोंद हटवली.');
     } catch (error) {
@@ -820,6 +836,13 @@ export class WebsiteManagerPage implements OnInit {
         this.localBusinessesLoading.set(false);
       },
     );
+  }
+
+  private releaseLocalBusinessPhotoPreview(business: LocalBusinessRecord): void {
+    const urlApi = this.browserWindow?.URL;
+    if (business.photoPreviewUrl?.startsWith('blob:') && typeof urlApi?.revokeObjectURL === 'function') {
+      urlApi.revokeObjectURL(business.photoPreviewUrl);
+    }
   }
 
   private createRecordId(): string | null {

@@ -482,7 +482,7 @@
         </ion-button>
       </header>
       <p class="helper-text">
-        गावातील दुकाने व सेवा नोंदवा. बदल प्रत्येक नोंदीवरील जतन बटणातून Supabase मध्ये प्रकाशित होतील.
+        गावातील दुकाने व सेवा नोंदवा. फोटो निवडल्यानंतर त्याचा preview दिसेल; फोटो अपलोड व नोंद जतन करण्यासाठी त्या नोंदीचे जतन बटण दाबा.
       </p>
 
       @if (localBusinessesLoading()) {
@@ -500,8 +500,11 @@
         @for (business of localBusinesses(); track business.id) {
         <article class="local-business-editor">
           <div class="local-business-editor-photo">
-            @if (business.photo_url && business.photo_url !== '—') {
-            <img [src]="business.photo_url" [alt]="business.business_name || 'स्थानिक व्यवसाय'" />
+            @if (business.photoPreviewUrl || (business.photo_url && business.photo_url !== '—')) {
+            <img
+              [src]="business.photoPreviewUrl || business.photo_url"
+              [alt]="business.business_name || 'स्थानिक व्यवसाय'"
+            />
             } @else {
             <div class="local-business-photo-placeholder">
               <ion-icon name="business-outline"></ion-icon>
@@ -587,7 +590,13 @@
                 (click)="saveLocalBusiness(business)"
                 [disabled]="savingBusinessId() === business.id"
               >
-                {{ savingBusinessId() === business.id ? 'जतन होत आहे…' : 'जतन करा' }}
+                {{
+                  savingBusinessId() === business.id
+                    ? 'अपलोड व जतन होत आहे…'
+                    : business.selectedPhoto
+                      ? 'फोटो अपलोड व जतन करा'
+                      : 'जतन करा'
+                }}
               </ion-button>
               <button type="button" class="remove-button" (click)="removeLocalBusiness(business.id)">हटवा</button>
             </div>
