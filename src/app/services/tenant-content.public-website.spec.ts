@@ -36,7 +36,7 @@ describe('TenantContentService public website config', () => {
     });
     const eq = vi.fn().mockReturnValue({ maybeSingle });
     const or = vi.fn().mockReturnValue({ eq });
-    const select = vi.fn().mockReturnValue({ or });
+    const select = vi.fn().mockReturnValue({ setHeader: vi.fn().mockReturnValue({ or }) });
     const globalMaybeSingle = vi.fn().mockResolvedValue({
       data: {
         admin_officers: [
@@ -52,7 +52,7 @@ describe('TenantContentService public website config', () => {
       error: null,
     });
     const globalEq = vi.fn().mockReturnValue({ maybeSingle: globalMaybeSingle });
-    const globalSelect = vi.fn().mockReturnValue({ eq: globalEq });
+    const globalSelect = vi.fn().mockReturnValue({ setHeader: vi.fn().mockReturnValue({ eq: globalEq }) });
     supabaseFrom.mockImplementation((table: string) =>
       table === 'tenants' ? { select } : { select: globalSelect },
     );
@@ -97,13 +97,13 @@ describe('TenantContentService public website config', () => {
     });
     const eq = vi.fn().mockReturnValue({ maybeSingle });
     const or = vi.fn().mockReturnValue({ eq });
-    const select = vi.fn().mockReturnValue({ or });
+    const select = vi.fn().mockReturnValue({ setHeader: vi.fn().mockReturnValue({ or }) });
     const globalMaybeSingle = vi.fn().mockResolvedValue({
       data: { admin_officers: [] },
       error: null,
     });
     const globalEq = vi.fn().mockReturnValue({ maybeSingle: globalMaybeSingle });
-    const globalSelect = vi.fn().mockReturnValue({ eq: globalEq });
+    const globalSelect = vi.fn().mockReturnValue({ setHeader: vi.fn().mockReturnValue({ eq: globalEq }) });
     supabaseFrom.mockImplementation((table: string) =>
       table === 'tenants' ? { select } : { select: globalSelect },
     );
@@ -155,13 +155,13 @@ describe('TenantContentService public website config', () => {
     });
     const eq = vi.fn().mockReturnValue({ maybeSingle });
     const or = vi.fn().mockReturnValue({ eq });
-    const select = vi.fn().mockReturnValue({ or });
+    const select = vi.fn().mockReturnValue({ setHeader: vi.fn().mockReturnValue({ or }) });
     const globalMaybeSingle = vi.fn().mockResolvedValue({
       data: { admin_officers: sharedOfficials },
       error: null,
     });
     const globalEq = vi.fn().mockReturnValue({ maybeSingle: globalMaybeSingle });
-    const globalSelect = vi.fn().mockReturnValue({ eq: globalEq });
+    const globalSelect = vi.fn().mockReturnValue({ setHeader: vi.fn().mockReturnValue({ eq: globalEq }) });
     supabaseFrom.mockImplementation((table: string) =>
       table === 'tenants' ? { select } : { select: globalSelect },
     );
@@ -190,8 +190,18 @@ describe('TenantContentService public website config', () => {
       gram_panchayat_id: 'wrong-id',
       subdomain: 'wrong.example',
       banners: [{ id: 'hero', imageUrl: 'https://cdn.example/hero.jpg', caption: 'Updated hero', order: 1 }],
-      overviewCards: [],
-      citizenServices: [],
+      overviewCards: [
+        { id: 'population', label: 'लोकसंख्या', value: '२५००', icon: 'people-outline', visible: true },
+      ],
+      citizenServices: [
+        {
+          id: 'birth-certificate',
+          title: 'जन्म दाखला',
+          description: 'अर्जासह ओळखपत्र जोडा',
+          icon: 'document-outline',
+          visible: true,
+        },
+      ],
       fixedStats: { visible: false },
       adminOfficers: [
         {
@@ -204,7 +214,15 @@ describe('TenantContentService public website config', () => {
       ],
       gpOfficeBearers: [],
       gpStaff: [],
-      sections: [],
+      sections: [
+        { key: 'overview', title: 'एका नजरेत', visible: true, fields: [] },
+        {
+          key: 'announcements',
+          title: 'महत्त्वाच्या सूचना',
+          visible: true,
+          fields: [{ id: 'notice-text', label: 'सूचना मजकूर', type: 'text', value: 'नवीन सूचना', optional: true }],
+        },
+      ],
     };
     const single = vi.fn().mockResolvedValue({ data: { tenant_id: 'gp-42' }, error: null });
     const selectWrite = vi.fn().mockReturnValue({ single });
@@ -247,6 +265,21 @@ describe('TenantContentService public website config', () => {
         ],
       },
     });
+    expect(savedConfig.citizen_portal.certificateServices).toContainEqual(
+      expect.objectContaining({
+        id: 'birth-certificate',
+        title: 'जन्म दाखला',
+        description: 'अर्जासह ओळखपत्र जोडा',
+      }),
+    );
+    expect(savedConfig.statistics.cards).toContainEqual(
+      expect.objectContaining({
+        id: 'population',
+        label: expect.objectContaining({ mr: 'लोकसंख्या' }),
+        value: '२५००',
+      }),
+    );
+    expect(savedConfig.announcement.title.mr).toBe('नवीन सूचना');
     expect(upsert).toHaveBeenCalledWith(expect.anything(), { onConflict: 'tenant_id' });
     expect(selectWrite).toHaveBeenCalledWith('tenant_id');
 
@@ -265,13 +298,13 @@ describe('TenantContentService public website config', () => {
     });
     const eq = vi.fn().mockReturnValue({ maybeSingle });
     const or = vi.fn().mockReturnValue({ eq });
-    const selectRead = vi.fn().mockReturnValue({ or });
+    const selectRead = vi.fn().mockReturnValue({ setHeader: vi.fn().mockReturnValue({ or }) });
     const globalReadMaybeSingle = vi.fn().mockResolvedValue({
       data: { admin_officers: website.adminOfficers },
       error: null,
     });
     const globalReadEq = vi.fn().mockReturnValue({ maybeSingle: globalReadMaybeSingle });
-    const globalReadSelect = vi.fn().mockReturnValue({ eq: globalReadEq });
+    const globalReadSelect = vi.fn().mockReturnValue({ setHeader: vi.fn().mockReturnValue({ eq: globalReadEq }) });
     supabaseFrom.mockImplementation((table: string) =>
       table === 'tenants' ? { select: selectRead } : { select: globalReadSelect },
     );
@@ -301,6 +334,7 @@ describe('TenantContentService public website config', () => {
       subdomain: 'ghatboriko.smartgpo.in',
       banners: [
         { id: 'second', imageUrl: 'second.jpg', caption: 'दुसरा', order: 2 },
+        { id: 'hidden', imageUrl: 'hidden.jpg', caption: 'लपवा', order: 0, visible: false },
         { id: 'empty', imageUrl: '', caption: '', order: 3 },
         { id: 'first', imageUrl: 'first.jpg', caption: 'पहिला', order: 1 },
       ],
@@ -373,7 +407,14 @@ describe('TenantContentService public website config', () => {
       ],
       gpOfficeBearers: [],
       gpStaff: [],
-      sections: [],
+      sections: [
+        {
+          key: 'announcements',
+          title: 'महत्त्वाच्या सूचना',
+          visible: true,
+          fields: [{ id: 'notice-text', label: 'सूचना मजकूर', type: 'text', value: 'नवीन सूचना', optional: true }],
+        },
+      ],
     };
     const save = vi.spyOn(service, 'saveTenantConfig').mockReturnValue(of(undefined));
 
@@ -382,6 +423,7 @@ describe('TenantContentService public website config', () => {
     const savedConfig = save.mock.calls[0][0];
     expect(savedConfig.banner.websiteManager?.gram_panchayat_id).toBe('gp-42');
     expect(savedConfig.banner.websiteManager?.subdomain).toBe('ghatboriko.smartgpo.in');
+    expect(savedConfig.announcement.title.mr).toBe('नवीन सूचना');
     expect(savedConfig.citizenPortal.administrativeOfficials).toContainEqual({
       id: 'manager-official',
       name: 'Website manager official',

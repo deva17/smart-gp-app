@@ -3,6 +3,7 @@ export interface WebsiteBannerItem {
   imageUrl: string;
   caption: string;
   order: number;
+  visible?: boolean;
   storagePath?: string;
 }
 

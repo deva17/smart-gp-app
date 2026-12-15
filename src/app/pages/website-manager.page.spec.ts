@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
+import { MOCK_TENANT_CONFIGS } from '../data/mock-tenant-configs';
+import type { LocalBusinessRecord } from '../models/local-business';
 import type { WebsiteSection } from '../models/tenant-site-config';
 import { AuthService } from '../services/auth.service';
 import { GpBuildingsService } from '../services/gp-buildings.service';
@@ -14,6 +16,106 @@ import { WebsiteConfigService } from '../services/website-config.service';
 import { WebsiteManagerPage } from './website-manager.page';
 
 describe('WebsiteManagerPage', () => {
+  it('saves business rows and buildings before publishing the website config', async () => {
+    const calls: string[] = [];
+    const saveWebsiteConfig = vi.fn(() => {
+      calls.push('website');
+      return of({ published: true, localCached: true });
+    });
+    const saveBuildingsConfig = vi.fn(() => {
+      calls.push('buildings');
+      return of({ published: true, localCached: true });
+    });
+    const saveBusiness = vi.fn(async (record: LocalBusinessRecord) => {
+      calls.push('business');
+      return { ...record, selectedPhoto: null };
+    });
+    const tenant = {
+      ...MOCK_TENANT_CONFIGS[0],
+      id: 'tenant-1',
+      slug: 'baudhnagar',
+      domain: 'baudhnagar.smartgpo.in',
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [WebsiteManagerPage],
+      providers: [
+        { provide: TenantContentService, useValue: { listTenants: () => of([]) } },
+        { provide: WebsiteConfigService, useValue: { getWebsiteConfig: () => of(null), saveWebsiteConfig } },
+        {
+          provide: GpBuildingsService,
+          useValue: {
+            getPublicBuildingsBySubdomain: () => of({ config: null, fromCache: false }),
+            saveBuildingsConfig,
+            uploadBuildingPhoto: vi.fn(),
+          },
+        },
+        {
+          provide: LocalBusinessesService,
+          useValue: { getAdminBusinesses: vi.fn().mockResolvedValue([]), saveBusiness, deleteBusiness: vi.fn() },
+        },
+        { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: { user: signal(null), isSuperAdmin: signal(true), assignedTenants: signal([]) },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(WebsiteManagerPage);
+    const page = fixture.componentInstance;
+    fixture.detectChanges();
+    page.tenants.set([
+      {
+        id: tenant.id,
+        slug: tenant.slug,
+        domain: tenant.domain,
+        name: tenant.name,
+        villageName: tenant.villageName,
+      },
+    ]);
+    page.selectedSlug.set(tenant.slug);
+    page.config.set(tenant);
+    page.buildingsConfig.set({
+      gram_panchayat_id: tenant.id,
+      subdomain: tenant.domain,
+      visible: true,
+      title: 'शासकीय इमारती',
+      subtitle: '',
+      villages: [],
+    });
+    page.localBusinesses.set([
+      {
+        id: 'business-1',
+        gram_panchayat_id: tenant.id,
+        subdomain: tenant.domain,
+        category: 'कृषी',
+        business_name: 'जय किसान',
+        subtitle: '',
+        contact_number: '',
+        address_or_ward: '',
+        photo_url: '',
+        valid_until: null,
+        visible: true,
+        sort_order: 0,
+        updated_at: new Date().toISOString(),
+        selectedPhoto: null,
+      },
+    ]);
+
+    await page.save();
+
+    expect(calls).toEqual(['business', 'buildings', 'website']);
+    expect(saveWebsiteConfig).toHaveBeenCalledWith(
+      tenant.id,
+      tenant.domain,
+      expect.objectContaining({ gram_panchayat_id: tenant.id }),
+      undefined,
+      true,
+    );
+    expect(page.statusMessage()).toContain('माहिती यशस्वीरित्या जतन झाली');
+  });
+
   it('adds an unlimited number of banners and marks changed optional fields', async () => {
     await TestBed.configureTestingModule({
       imports: [WebsiteManagerPage],

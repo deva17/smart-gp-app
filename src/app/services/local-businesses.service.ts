@@ -31,7 +31,16 @@ export class LocalBusinessesService {
     const today = this.today();
     return (data ?? [])
       .filter((record) => !record.valid_until || record.valid_until >= today)
-      .map((record) => ({ ...record, selectedPhoto: null }));
+      .map((record) => ({
+        ...record,
+        category: this.normalizeText(record.category),
+        business_name: this.normalizeText(record.business_name),
+        subtitle: this.normalizeText(record.subtitle),
+        contact_number: this.normalizeText(record.contact_number),
+        address_or_ward: this.normalizeText(record.address_or_ward),
+        photo_url: record.photo_url.trim() || '',
+        selectedPhoto: null,
+      }));
   }
 
   async getAdminBusinesses(gpId: string): Promise<LocalBusinessRecord[]> {
@@ -61,6 +70,9 @@ export class LocalBusinessesService {
     let photoUrl = record.photo_url.trim();
     if (record.selectedPhoto) {
       photoUrl = await this.uploadBusinessPhoto(record.gram_panchayat_id, record.selectedPhoto);
+    }
+    if (/^(blob:|data:)/i.test(photoUrl)) {
+      throw new Error('तात्पुरता फोटो URL जतन करता येत नाही. फोटो आधी gp-media storage मध्ये अपलोड करा.');
     }
 
     const payload = {
@@ -153,7 +165,7 @@ export class LocalBusinessesService {
     return `${date.getFullYear()}-${month}-${day}`;
   }
 
-  private errorMessage(error: { message: string }): string {
-    return error.message || 'अज्ञात Supabase त्रुटी.';
+  private errorMessage(error: { message: string; code?: string; details?: string; hint?: string }): string {
+    return [error.message, error.code, error.details, error.hint].filter(Boolean).join(' · ') || 'अज्ञात Supabase त्रुटी.';
   }
 }

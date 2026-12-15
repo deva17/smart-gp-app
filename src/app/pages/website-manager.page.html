@@ -8,7 +8,7 @@
       </div>
       <ion-button
         (click)="save()"
-        [disabled]="isSaving() || buildingsLoading() || !buildingsConfig() || isImageUploadInProgress()"
+        [disabled]="isSaving() || buildingsLoading() || localBusinessesLoading() || !!savingBusinessId() || !buildingsConfig() || isImageUploadInProgress()"
       >
         <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
         {{ isSaving() ? 'जतन होत आहे…' : 'डेटाबेसमध्ये जतन करा व सबडोमेनवर प्रकाशित करा' }}
@@ -80,6 +80,7 @@
                 (ngModelChange)="updateBannerOrder(banner.id, $event)"
               />
             </label>
+            <label class="item-visibility">दिसेल <ion-toggle [checked]="banner.visible !== false" (ionChange)="updateBanner(banner.id, { visible: $event.detail.checked })"></ion-toggle></label>
             <label class="upload-button" [class.is-disabled]="uploadingBannerId() === banner.id">
               <input
                 type="file"

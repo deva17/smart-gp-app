@@ -60,6 +60,9 @@
   </header>
 
   <main class="dashboard-shell" [class.banner-hidden]="!config.banner.enabled">
+    @if (publicLoadMessage) {
+    <p class="page-state page-error" role="status">{{ publicLoadMessage }}</p>
+    }
     @if (config.banner.enabled) {
     <app-tenant-banner-carousel
       id="site-home"

@@ -136,8 +136,8 @@ export class GpBuildingsService {
     if (!this.isValidVillages(config.villages)) {
       throw new Error('गाव आणि इमारतींची माहिती योग्य स्वरूपात नाही.');
     }
-    if (this.hasInlinePhoto(config.villages)) {
-      throw new Error('Base64 फोटो जतन करता येत नाही. फोटो आधी gp-media storage मध्ये अपलोड करा.');
+    if (this.hasTemporaryPhoto(config.villages)) {
+      throw new Error('तात्पुरता फोटो URL जतन करता येत नाही. फोटो आधी gp-media storage मध्ये अपलोड करा.');
     }
 
     const payload: GovernmentBuildingsConfig = {
@@ -306,9 +306,9 @@ export class GpBuildingsService {
     });
   }
 
-  private hasInlinePhoto(villages: GovernmentVillage[]): boolean {
+  private hasTemporaryPhoto(villages: GovernmentVillage[]): boolean {
     return villages.some((village) =>
-      village.buildings.some((building: GovernmentBuilding) => building.photoUrl.trim().startsWith('data:')),
+      village.buildings.some((building: GovernmentBuilding) => /^(data:|blob:)/i.test(building.photoUrl.trim())),
     );
   }
 
@@ -318,6 +318,12 @@ export class GpBuildingsService {
 
   private errorMessage(error: unknown): string {
     if (error instanceof Error) return error.message;
+    if (typeof error === 'object' && error !== null && 'message' in error) {
+      const supabaseError = error as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
+      return [supabaseError.message, supabaseError.code, supabaseError.details, supabaseError.hint]
+        .filter((part): part is string => typeof part === 'string' && part.length > 0)
+        .join(' · ');
+    }
     return String(error);
   }
 }

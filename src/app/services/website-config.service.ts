@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
-import { catchError, from, map, of, switchMap, throwError } from 'rxjs';
+import { EMPTY, catchError, concat, from, ignoreElements, map, of, switchMap, throwError } from 'rxjs';
 import type { Observable } from 'rxjs';
 
 import type { PublicWebsiteConfig, TenantSiteConfig, WebsiteConfig } from '../models/tenant-site-config';
@@ -52,28 +52,32 @@ export class WebsiteConfigService {
   }
 
   getPublicWebsiteConfig(subdomain: string): Observable<PublicWebsiteConfig | null> {
-    return this.tenantContent.getPublicWebsiteConfig(subdomain).pipe(
-      switchMap((website) => {
-        if (website) return of(website);
-        return from(this.readLocal(subdomain)).pipe(
-          map((record) => (record ? this.tenantContent.toPublicWebsiteConfig(record.website) : null)),
-        );
-      }),
-      catchError((apiError: unknown) =>
-        from(this.readLocal(subdomain)).pipe(
-          switchMap((record) =>
-            record
-              ? of(this.tenantContent.toPublicWebsiteConfig(record.website))
-              : throwError(() => apiError),
-          ),
-          catchError((storageError: unknown) =>
-            throwError(
-              () =>
-                new Error(
-                  `वेबसाइट API आणि स्थानिक IndexedDB दोन्ही उपलब्ध नाहीत. API: ${this.errorMessage(apiError)}; IndexedDB: ${this.errorMessage(storageError)}`,
+    const freshWebsite = this.tenantContent.getWebsiteManagerConfig(subdomain).pipe(
+      switchMap((website) =>
+        website
+          ? concat(
+              of(this.tenantContent.toPublicWebsiteConfig(website)),
+              from(this.writeLocal(website)).pipe(
+                ignoreElements(),
+                catchError((error: unknown) =>
+                  throwError(
+                    () =>
+                      new Error(
+                        `नवीन वेबसाइट डेटा मिळाला; IndexedDB cache अद्ययावत करता आली नाही: ${this.errorMessage(error)}`,
+                      ),
+                  ),
                 ),
-            ),
-          ),
+              ),
+            )
+          : of(null),
+      ),
+    );
+
+    return from(this.readLocal(subdomain).catch(() => null)).pipe(
+      switchMap((record) =>
+        concat(
+          record ? of(this.tenantContent.toPublicWebsiteConfig(record.website)) : EMPTY,
+          freshWebsite,
         ),
       ),
     );
@@ -84,6 +88,7 @@ export class WebsiteConfigService {
     subdomain: string,
     config: WebsiteConfig,
     userId?: string,
+    saveGlobalAdministrativeOfficials = false,
   ): Observable<WebsiteConfigSaveResult> {
     return this.getWebsiteConfig(subdomain).pipe(
       switchMap((current) => {
@@ -99,6 +104,7 @@ export class WebsiteConfigService {
           gram_panchayat_id: gpId,
           subdomain: current.subdomain,
         };
+        this.assertPermanentImageUrls(scopedConfig);
         const website: PublicWebsiteConfig = {
           ...scopedConfig,
           tenant: {
@@ -117,7 +123,12 @@ export class WebsiteConfigService {
           },
         } satisfies TenantSiteConfig;
 
-        return this.tenantContent.saveWebsiteManagerConfig(persistedConfig, scopedConfig, userId).pipe(
+        return this.tenantContent.saveWebsiteManagerConfig(
+          persistedConfig,
+          scopedConfig,
+          userId,
+          saveGlobalAdministrativeOfficials,
+        ).pipe(
           switchMap(() =>
             from(this.writeLocal(website)).pipe(
               map(() => ({ published: true, localCached: true })),
@@ -130,26 +141,21 @@ export class WebsiteConfigService {
               ),
             ),
           ),
-          catchError((apiError: unknown) =>
-            from(this.writeLocal(website)).pipe(
-              map(() => ({
-                published: false,
-                localCached: true,
-                message: `Save API अयशस्वी; बदल फक्त या डिव्हाइसवर जतन झाले: ${this.errorMessage(apiError)}`,
-              })),
-              catchError((storageError: unknown) =>
-                throwError(
-                  () =>
-                    new Error(
-                      `Save API आणि IndexedDB fallback अयशस्वी. API: ${this.errorMessage(apiError)}; IndexedDB: ${this.errorMessage(storageError)}`,
-                    ),
-                ),
-              ),
-            ),
-          ),
         );
       }),
     );
+  }
+
+  private assertPermanentImageUrls(config: WebsiteConfig): void {
+    const imageUrls = [
+      ...config.banners.map((banner) => banner.imageUrl),
+      ...config.adminOfficers.map((person) => person.photoUrl),
+      ...config.gpOfficeBearers.map((person) => person.photoUrl),
+      ...config.gpStaff.map((person) => person.photoUrl),
+    ];
+    if (imageUrls.some((url) => /^(blob:|data:)/i.test(url.trim()))) {
+      throw new Error('तात्पुरता फोटो URL जतन करता येत नाही. फोटो आधी Supabase Storage मध्ये अपलोड करा.');
+    }
   }
 
   private readLocal(subdomain: string): Promise<StoredWebsiteConfig | null> {
@@ -214,6 +220,17 @@ export class WebsiteConfigService {
 
   private errorMessage(error: unknown): string {
     if (error instanceof Error) return error.message;
+    if (typeof error === 'object' && error !== null && 'message' in error) {
+      const supabaseError = error as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
+      return [
+        supabaseError.message,
+        supabaseError.code,
+        supabaseError.details,
+        supabaseError.hint,
+      ]
+        .filter((part): part is string => typeof part === 'string' && part.length > 0)
+        .join(' · ');
+    }
     return String(error);
   }
 }
