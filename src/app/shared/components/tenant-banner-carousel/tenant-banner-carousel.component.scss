@@ -36,6 +36,7 @@
   background: linear-gradient(120deg, #53452e, #9a7643 58%, #d2bd72);
 }
 
+.slide-backdrop,
 .slide-image,
 .slide-shade {
   position: absolute;
@@ -44,11 +45,19 @@
   inset: 0;
 }
 
-.slide-image {
+.slide-backdrop {
   object-fit: cover;
+  filter: blur(18px) brightness(0.42);
+  transform: scale(1.05);
+}
+
+.slide-image {
+  z-index: 1;
+  object-fit: contain;
 }
 
 .slide-shade {
+  z-index: 1;
   background: linear-gradient(90deg, rgba(8, 39, 43, 0.86), rgba(8, 39, 43, 0.55) 48%, rgba(8, 39, 43, 0.12));
 }
 

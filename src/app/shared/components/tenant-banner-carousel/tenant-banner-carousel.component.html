@@ -22,6 +22,7 @@
           "
         >
           @if (slide.imageUrl) {
+            <img class="slide-backdrop" [src]="slide.imageUrl" alt="" aria-hidden="true" />
             <img
               class="slide-image"
               [src]="slide.imageUrl"
