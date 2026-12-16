@@ -23,8 +23,9 @@
 }
 
 .footer-shell {
-  width: min(1380px, 100%);
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 
 .utility-bar {

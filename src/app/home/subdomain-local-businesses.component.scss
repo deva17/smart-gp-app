@@ -5,8 +5,8 @@
 .local-businesses-section {
   display: grid;
   gap: 20px;
-  width: min(1200px, calc(100% - 32px));
-  margin: 28px auto;
+  width: 100%;
+  margin: 28px 0;
   padding: clamp(18px, 3vw, 32px);
   border: 1px solid #e2e8f0;
   border-radius: 22px;
@@ -199,8 +199,9 @@
 }
 
 .local-business-load-error {
-  width: min(1200px, calc(100% - 32px));
-  margin: 14px auto;
+  width: 100%;
+  margin: 14px 0;
+  padding: 0 clamp(16px, 2.4vw, 32px);
 }
 
 @media (max-width: 900px) {
@@ -212,6 +213,7 @@
 @media (max-width: 600px) {
   .local-businesses-section {
     gap: 16px;
+    width: calc(100% - 20px);
     margin: 20px auto;
     padding: 18px 14px;
     border-radius: 16px;

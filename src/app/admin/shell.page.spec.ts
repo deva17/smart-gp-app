@@ -1,9 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { NavigationEnd, Router } from '@angular/router';
 import { MenuController } from '@ionic/angular';
-import { Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../core/auth.service';
@@ -40,10 +40,10 @@ describe('AdminShellPage menu', () => {
     expect(close).not.toHaveBeenCalled();
   });
 
-  it('marks Website Management as active and opens the dialog for unfinished modules', async () => {
+  it('keeps Website Management as the landing item and lets operators open other modules', () => {
     const close = vi.fn().mockResolvedValue(true);
     const matchMedia = vi.fn().mockReturnValue({ matches: false });
-    const { showUnderDevelopment, router } = createShell({ close, matchMedia });
+    const { navigationEnd, router, showUnderDevelopment } = createShell({ close, matchMedia });
 
     const page = TestBed.runInInjectionContext(() => new AdminShellPage());
     const websiteItem = page.navItems().find((item) => item.path === '/admin/website');
@@ -54,10 +54,35 @@ describe('AdminShellPage menu', () => {
     expect(page.navItems().some((item) => item.path === '/admin/profile')).toBe(true);
     expect(page.mobileTabs().map((item) => item.path)).toEqual(['/admin/website', '/admin/profile']);
 
+    navigationEnd.next(new NavigationEnd(1, '/admin/dashboard', '/admin/dashboard'));
+
+    expect(showUnderDevelopment).toHaveBeenCalledOnce();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('navigates to Website Management only when the popup primary action is selected', async () => {
+    const close = vi.fn().mockResolvedValue(true);
+    const matchMedia = vi.fn().mockReturnValue({ matches: false });
+    const { navigationEnd, router, showUnderDevelopment } = createShell({ close, matchMedia });
+
+    TestBed.runInInjectionContext(() => new AdminShellPage());
     showUnderDevelopment.mockResolvedValue(true);
-    await page.openUnderDevelopment('डॅशबोर्ड');
-    expect(showUnderDevelopment).toHaveBeenCalledWith('डॅशबोर्ड');
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/admin/website');
+    navigationEnd.next(new NavigationEnd(1, '/admin/cashbook', '/admin/cashbook'));
+
+    await vi.waitFor(() => expect(router.navigateByUrl).toHaveBeenCalledWith('/admin/website'));
+  });
+
+  it('never exposes a raw PostgREST missing-column error in the sync banner', () => {
+    const close = vi.fn().mockResolvedValue(true);
+    const matchMedia = vi.fn().mockReturnValue({ matches: false });
+    const { syncError } = createShell({ close, matchMedia });
+
+    syncError.set('column gp_store_records.normalized_property_number does not exist (42703)');
+    const page = TestBed.runInInjectionContext(() => new AdminShellPage());
+
+    expect(page.syncDescription()).toBe('डेटाबेसची रचना अद्ययावत आवश्यक आहे. कृपया प्रशासनाशी संपर्क साधा.');
+    expect(page.syncDescription()).not.toContain('42703');
+    expect(page.syncDescription()).not.toContain('normalized_property_number');
   });
 });
 
@@ -67,21 +92,35 @@ function createShell({
 }: {
   close: ReturnType<typeof vi.fn>;
   matchMedia: ReturnType<typeof vi.fn>;
-}): { showUnderDevelopment: ReturnType<typeof vi.fn>; router: { url: string; navigateByUrl: ReturnType<typeof vi.fn> } } {
+}): {
+  showUnderDevelopment: ReturnType<typeof vi.fn>;
+  router: { url: string; navigateByUrl: ReturnType<typeof vi.fn>; events: Subject<NavigationEnd> };
+  navigationEnd: Subject<NavigationEnd>;
+  syncError: ReturnType<typeof signal<string | null>>;
+} {
   const showUnderDevelopment = vi.fn().mockResolvedValue(false);
-  const router = { url: '/admin/dashboard', navigateByUrl: vi.fn().mockResolvedValue(true) };
+  const navigationEnd = new Subject<NavigationEnd>();
+  const syncError = signal<string | null>(null);
+  const router = {
+    url: '/admin/dashboard',
+    navigateByUrl: vi.fn().mockResolvedValue(true),
+    events: navigationEnd,
+  };
   TestBed.configureTestingModule({
     providers: [
       { provide: DOCUMENT, useValue: { defaultView: { matchMedia } } },
       { provide: MenuController, useValue: { close } },
       { provide: Router, useValue: router },
-      { provide: UnderDevelopmentDialogService, useValue: { show: showUnderDevelopment } },
+      {
+        provide: UnderDevelopmentDialogService,
+        useValue: { show: showUnderDevelopment, isOpen: signal(false), dismiss: vi.fn() },
+      },
       {
         provide: GpStoreService,
         useValue: {
-          scope: signal(null),
-          syncState: signal('idle'),
-          syncError: signal(null),
+          scope: signal({ gram_panchayat_id: 'baudhnagar', subdomain: 'baudhnagar' }),
+          syncState: signal('error'),
+          syncError,
           pendingCount: signal(0),
           setScope: vi.fn(),
           syncNow: vi.fn(),
@@ -98,12 +137,12 @@ function createShell({
           activeGpSession: signal(null),
           assignedTenants: signal([]),
           isSuperAdmin: signal(false),
-          hasFullAdminAccess: signal(false),
+          hasFullAdminAccess: signal(true),
           hasTrustedCashbookRole: signal(false),
           accessError: signal(null),
         },
       },
     ],
   });
-  return { showUnderDevelopment, router };
+  return { showUnderDevelopment, router, navigationEnd, syncError };
 }

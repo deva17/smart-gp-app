@@ -1,34 +1,40 @@
-import { TestBed } from '@angular/core/testing';
-import { AlertController } from '@ionic/angular';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { UnderDevelopmentDialogService } from './under-development-dialog.service';
 
 describe('UnderDevelopmentDialogService', () => {
-  afterEach(() => TestBed.resetTestingModule());
+  it('keeps the active dialog open until the user chooses an action', async () => {
+    const service = new UnderDevelopmentDialogService();
+    const pendingAction = service.show();
 
-  it('presents the development notice and returns whether the website action was chosen', async () => {
-    const alert = {
-      present: vi.fn().mockResolvedValue(undefined),
-      onDidDismiss: vi.fn().mockResolvedValue({ role: 'confirm' }),
-    };
-    const create = vi.fn().mockResolvedValue(alert);
-    TestBed.configureTestingModule({
-      providers: [{ provide: AlertController, useValue: { create } }],
-    });
+    expect(service.isOpen()).toBe(true);
 
-    const service = TestBed.inject(UnderDevelopmentDialogService);
-    await expect(service.show('डॅशबोर्ड')).resolves.toBe(true);
+    service.dismiss(false);
 
-    expect(create).toHaveBeenCalledWith({
-      header: 'विभाग विकासाधीन आहे (Under Development)',
-      message:
-        "'डॅशबोर्ड' हा विभाग सध्या विकासाधीन आहे आणि लवकरच उपलब्ध होईल. कृपया सध्या 'वेबसाइट व्यवस्थापन' मधून ग्रामपंचायतीची माहिती व बॅनर अद्ययावत करा.",
-      buttons: [
-        { text: 'ठीक आहे', role: 'cancel' },
-        { text: 'वेबसाइट व्यवस्थापनावर जा', role: 'confirm' },
-      ],
-    });
-    expect(alert.present).toHaveBeenCalledOnce();
+    await expect(pendingAction).resolves.toBe(false);
+    expect(service.isOpen()).toBe(false);
+  });
+
+  it('returns to Website Management when the primary action is selected', async () => {
+    const service = new UnderDevelopmentDialogService();
+    const pendingAction = service.show();
+
+    service.dismiss(true);
+
+    await expect(pendingAction).resolves.toBe(true);
+    expect(service.isOpen()).toBe(false);
+  });
+
+  it('reuses one active dialog promise and ignores extra dismissals', async () => {
+    const service = new UnderDevelopmentDialogService();
+    const firstAction = service.show();
+    const secondAction = service.show();
+
+    expect(secondAction).toBe(firstAction);
+
+    service.dismiss(false);
+    service.dismiss(true);
+
+    await expect(firstAction).resolves.toBe(false);
   });
 });
