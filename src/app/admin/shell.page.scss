@@ -102,19 +102,6 @@ ion-menu ion-content {
   flex: 1;
 }
 
-.nav-link-disabled {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.nav-link-disabled:hover {
-  background: rgba(148, 163, 184, 0.1);
-}
-
 .nav-link ion-icon {
   flex: 0 0 auto;
   color: #94a3b8;
@@ -343,6 +330,96 @@ ion-router-outlet {
   background: #f8fafc;
 }
 
+.under-development-backdrop {
+  position: fixed;
+  z-index: 20000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.under-development-card {
+  width: min(100%, 440px);
+  padding: 30px 28px 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24);
+  color: #0f172a;
+  text-align: center;
+  animation: development-card-enter 180ms ease-out;
+}
+
+.under-development-icon {
+  display: grid;
+  width: 62px;
+  height: 62px;
+  place-items: center;
+  margin: 0 auto 17px;
+  border: 1px solid #fde68a;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #fef3c7, #ffedd5);
+  color: #b45309;
+  font-size: 30px;
+}
+
+.under-development-icon ion-icon {
+  font-size: 30px;
+}
+
+.under-development-card h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 850;
+  line-height: 1.45;
+}
+
+.under-development-card p {
+  margin: 10px 0 24px;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.under-development-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.under-development-actions ion-button {
+  min-height: 46px;
+  margin: 0;
+  --border-radius: 13px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.under-development-primary {
+  --background: #059669;
+  --background-hover: #047857;
+  --color: #fff;
+}
+
+.under-development-secondary {
+  --border-color: #cbd5e1;
+  --color: #334155;
+}
+
+@keyframes development-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (max-width: 991px) {
   .admin-header ion-toolbar {
     --min-height: 58px;
@@ -406,5 +483,22 @@ ion-router-outlet {
 
   .mobile-tab-bar ion-tab-button ion-icon {
     font-size: 19px;
+  }
+}
+
+@media (max-width: 420px) {
+  .under-development-card {
+    padding: 25px 18px 20px;
+    border-radius: 22px;
+  }
+
+  .under-development-card h2 {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .under-development-card {
+    animation: none;
   }
 }

@@ -6,7 +6,6 @@ import { filter, firstValueFrom, take } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
 import { HostContextService } from '../services/host-context.service';
-import { UnderDevelopmentDialogService } from '../admin/under-development-dialog.service';
 
 async function waitForAuthInitialization(auth: AuthService): Promise<void> {
   if (auth.initialized()) {
@@ -43,15 +42,4 @@ export const adminLoginGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   await waitForAuthInitialization(auth);
   return auth.isAuthenticated() ? router.createUrlTree(['/admin/website']) : true;
-};
-
-export const underDevelopmentRouteGuard: CanActivateFn = async (route) => {
-  const dialog = inject(UnderDevelopmentDialogService);
-  const router = inject(Router);
-  const sectionName =
-    typeof route.data['underDevelopmentLabel'] === 'string'
-      ? route.data['underDevelopmentLabel']
-      : route.routeConfig?.path ?? 'हा विभाग';
-  await dialog.show(sectionName);
-  return router.createUrlTree(['/admin/website']);
 };

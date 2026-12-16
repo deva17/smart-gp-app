@@ -3,8 +3,9 @@
 }
 
 .buildings-page-state {
-  width: min(1200px, calc(100% - 32px));
-  margin: 20px auto;
+  width: 100%;
+  margin: 20px 0;
+  padding: 0 clamp(16px, 2.4vw, 32px);
   color: #475569;
   font-family: 'Noto Sans Devanagari', sans-serif;
   font-size: 13px;
@@ -13,8 +14,8 @@
 .government-buildings-section {
   display: grid;
   gap: 22px;
-  width: min(1200px, calc(100% - 32px));
-  margin: 28px auto;
+  width: 100%;
+  margin: 28px 0;
   padding: clamp(18px, 3vw, 32px);
   border: 1px solid #e2e8f0;
   border-radius: 22px;

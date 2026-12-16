@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import type { GpScope, GpStoredRecord, GpSyncTransport } from '../core/gp-store.service';
+
 import { SupabaseService } from './supabase.service';
 
 interface GpStoreRow {
@@ -88,6 +89,13 @@ export class SupabaseGpSyncTransportService implements GpSyncTransport {
   }
 
   private formatSupabaseError(error: { message: string; details?: string; hint?: string; code?: string }): string {
+    if (
+      error.code === '42703' ||
+      /\b42703\b|column .* does not exist/i.test([error.message, error.details, error.hint].filter(Boolean).join(' '))
+    ) {
+      return 'डेटाबेसची रचना अद्ययावत आवश्यक आहे. कृपया प्रशासनाशी संपर्क साधा.';
+    }
+
     return [error.message, error.details, error.hint, error.code ? `(${error.code})` : undefined]
       .filter(Boolean)
       .join(' · ');

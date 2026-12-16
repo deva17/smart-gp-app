@@ -2,12 +2,7 @@
   <ion-menu menuId="admin-menu" contentId="main-content" type="overlay" side="start">
     <ion-content>
       <aside class="sidebar">
-        <a
-          class="brand"
-          routerLink="/admin/website"
-          aria-label="वेबसाइट व्यवस्थापन"
-          (click)="closeMenuOnMobile()"
-        >
+        <a class="brand" routerLink="/admin/website" aria-label="वेबसाइट व्यवस्थापन" (click)="closeMenuOnMobile()">
           <span class="brand-mark"><ion-icon name="home-outline" aria-hidden="true"></ion-icon></span>
           <span>
             <strong>ग्रामसेतू</strong>
@@ -18,16 +13,6 @@
         <div class="nav-caption">मुख्य मेनू</div>
         <nav class="side-nav" aria-label="प्रशासन मेनू">
           @for (item of navItems(); track item.path) {
-          @if (item.inDevelopment) {
-          <button type="button" class="nav-link nav-link-disabled" (click)="openUnderDevelopment(item.label)">
-            <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
-            <span class="nav-label">{{ item.label }}</span>
-            <span class="nav-badge nav-badge-development">
-              <ion-icon name="construct-outline" aria-hidden="true"></ion-icon>
-              लवकरच
-            </span>
-          </button>
-          } @else {
           <a
             class="nav-link"
             [class.nav-link-featured]="item.featured"
@@ -38,11 +23,15 @@
           >
             <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
             <span class="nav-label">{{ item.label }}</span>
-            @if (item.featured) {
+            @if (item.inDevelopment) {
+            <span class="nav-badge nav-badge-development">
+              <ion-icon name="construct-outline" aria-hidden="true"></ion-icon>
+              लवकरच
+            </span>
+            } @if (item.featured) {
             <span class="nav-badge nav-badge-active">सक्रिय</span>
             }
           </a>
-          }
           }
         </nav>
 
@@ -116,3 +105,35 @@
     </ion-tab-bar>
   </main>
 </ion-split-pane>
+
+@if (underDevelopmentDialog.isOpen()) {
+<div
+  class="under-development-backdrop"
+  role="presentation"
+  (click)="dismissUnderDevelopment()"
+  (keydown.escape)="dismissUnderDevelopment()"
+>
+  <section
+    class="under-development-card"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="under-development-title"
+    aria-describedby="under-development-message"
+    (click)="$event.stopPropagation()"
+  >
+    <span class="under-development-icon" aria-hidden="true">
+      <ion-icon name="construct-outline"></ion-icon>
+    </span>
+    <h2 id="under-development-title">विभाग विकासाधीन आहे</h2>
+    <p id="under-development-message">हा विभाग सध्या विकासाधीन आहे, लवकरच उपलब्ध होईल.</p>
+    <div class="under-development-actions">
+      <ion-button expand="block" class="under-development-primary" (click)="goToWebsiteManagement()">
+        वेबसाइट व्यवस्थापनावर जा
+      </ion-button>
+      <ion-button expand="block" fill="outline" class="under-development-secondary" (click)="dismissUnderDevelopment()">
+        विभाग पहा (बंद करा)
+      </ion-button>
+    </div>
+  </section>
+</div>
+}

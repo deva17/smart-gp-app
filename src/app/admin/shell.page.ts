@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {
   IonButton,
   IonButtons,
@@ -40,14 +41,16 @@ import {
   sparklesOutline,
   walletOutline,
 } from 'ionicons/icons';
+import { filter } from 'rxjs';
 
 import { AuthService } from '../core/auth.service';
 import { GpStoreService } from '../core/gp-store.service';
 import { LogoutFlowService } from '../core/logout-flow.service';
-import { UnderDevelopmentDialogService } from './under-development-dialog.service';
 import { TenDayCashbookService } from '../services/ten-day-cashbook.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
+
+import { UnderDevelopmentDialogService } from './under-development-dialog.service';
 
 interface AdminNavItem {
   label: string;
@@ -104,14 +107,17 @@ export class AdminShellPage {
   ];
   private readonly browserWindow = inject(DOCUMENT).defaultView;
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly menuController = inject(MenuController);
   private readonly store = inject(GpStoreService);
   private readonly tenDayCashbook = inject(TenDayCashbookService);
   private readonly tenantContent = inject(TenantContentService);
   private readonly logoutFlow = inject(LogoutFlowService);
-  private readonly underDevelopmentDialog = inject(UnderDevelopmentDialogService);
+  readonly underDevelopmentDialog = inject(UnderDevelopmentDialogService);
   private tenantsLoading = false;
   private lastRemoteRefreshKey = '';
+  private lastDevelopmentPath = '';
+  private isShowingDevelopmentNotice = false;
   readonly auth = inject(AuthService);
 
   readonly notice = signal('');
@@ -137,7 +143,7 @@ export class AdminShellPage {
   });
   readonly syncDescription = computed(() => {
     if (this.auth.accessError()) {
-      return this.auth.accessError()!;
+      return this.safeErrorMessage(this.auth.accessError()!);
     }
     if (!this.auth.hasFullAdminAccess()) {
       return this.auth.hasTrustedCashbookRole()
@@ -153,7 +159,7 @@ export class AdminShellPage {
     }
 
     if (this.syncState() === 'error') {
-      return this.store.syncError() ?? 'सिंक अयशस्वी';
+      return this.safeErrorMessage(this.store.syncError() ?? 'सिंक अयशस्वी');
     }
 
     return this.pendingCount() > 0 ? `${this.pendingCount()} नोंदी सिंक बाकी` : 'सर्व नोंदी सिंक आहेत';
@@ -182,6 +188,13 @@ export class AdminShellPage {
       walletOutline,
     });
 
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((event) => this.handleNavigationEnd(event.urlAfterRedirects));
+
     effect(() => {
       const isSuperAdmin = this.auth.isSuperAdmin();
       const assignedTenants = this.auth.assignedTenants();
@@ -205,8 +218,9 @@ export class AdminShellPage {
         return;
       }
 
-      void this.activateTenant(tenants[0].slug, this.auth.user()?.id ?? '')
-        .catch((error: unknown) => this.notice.set(this.errorMessage(error)));
+      void this.activateTenant(tenants[0].slug, this.auth.user()?.id ?? '').catch((error: unknown) =>
+        this.notice.set(this.errorMessage(error)),
+      );
     });
   }
 
@@ -231,7 +245,7 @@ export class AdminShellPage {
       await this.store.syncNow();
       this.notice.set('सिंक पूर्ण झाले');
     } catch (error) {
-      this.notice.set(error instanceof Error ? error.message : 'सिंक करताना अनपेक्षित त्रुटी आली');
+      this.notice.set(this.errorMessage(error));
     }
   }
 
@@ -245,26 +259,48 @@ export class AdminShellPage {
     }
   }
 
-  async openUnderDevelopment(sectionName: string): Promise<void> {
-    const shouldNavigate = await this.underDevelopmentDialog.show(sectionName);
-    if (!shouldNavigate) {
+  dismissUnderDevelopment(): void {
+    this.underDevelopmentDialog.dismiss();
+  }
+
+  goToWebsiteManagement(): void {
+    this.underDevelopmentDialog.dismiss(true);
+  }
+
+  private handleNavigationEnd(url: string): void {
+    const path = url.split(/[?#]/, 1)[0];
+    const section = this.allNavItems.find((item) => item.inDevelopment && item.path === path);
+    if (!section) {
+      this.lastDevelopmentPath = '';
+      return;
+    }
+    if (path === this.lastDevelopmentPath || this.isShowingDevelopmentNotice) {
       return;
     }
 
-    this.notice.set('');
-    if (!this.router.url.startsWith('/admin/website')) {
-      try {
-        const navigated = await this.router.navigateByUrl('/admin/website');
-        if (!navigated) {
-          this.notice.set('वेबसाइट व्यवस्थापन उघडता आले नाही.');
-          return;
-        }
-      } catch (error) {
-        this.notice.set(this.errorMessage(error));
+    this.lastDevelopmentPath = path;
+    this.isShowingDevelopmentNotice = true;
+    void this.showUnderDevelopmentNotice();
+  }
+
+  private async showUnderDevelopmentNotice(): Promise<void> {
+    try {
+      if (!(await this.underDevelopmentDialog.show())) {
         return;
       }
+
+      this.notice.set('');
+      const navigated = await this.router.navigateByUrl('/admin/website');
+      if (!navigated) {
+        this.notice.set('वेबसाइट व्यवस्थापन उघडता आले नाही.');
+        return;
+      }
+      this.closeMenuOnMobile();
+    } catch (error) {
+      this.notice.set(this.errorMessage(error));
+    } finally {
+      this.isShowingDevelopmentNotice = false;
     }
-    this.closeMenuOnMobile();
   }
 
   private loadTenants(): void {
@@ -287,6 +323,13 @@ export class AdminShellPage {
   }
 
   private errorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : 'ग्रामपंचायत माहिती लोड करता आली नाही.';
+    const message = error instanceof Error ? error.message : 'ग्रामपंचायत माहिती लोड करता आली नाही.';
+    return this.safeErrorMessage(message);
+  }
+
+  private safeErrorMessage(message: string): string {
+    return /\b42703\b|column .* does not exist/i.test(message)
+      ? 'डेटाबेसची रचना अद्ययावत आवश्यक आहे. कृपया प्रशासनाशी संपर्क साधा.'
+      : message;
   }
 }

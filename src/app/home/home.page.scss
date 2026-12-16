@@ -1,12 +1,21 @@
 :host {
   display: flex;
+  width: 100%;
+  max-width: 100%;
   min-height: 0;
   flex: 1;
   flex-direction: column;
+  overflow-x: clip;
 }
 
 .dashboard-page {
   --background: #f4f7fb;
+  width: 100%;
+  max-width: 100%;
+}
+
+.dashboard-page::part(scroll) {
+  overflow-x: hidden;
 }
 
 .topbar {
@@ -18,10 +27,9 @@
 }
 .topbar-inner {
   position: relative;
-  width: min(1440px, 100%);
+  width: 100%;
   min-height: 72px;
-  margin: 0 auto;
-  padding: 8px 32px;
+  padding: 8px clamp(16px, 2.4vw, 32px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -102,16 +110,19 @@
 
 .dashboard-shell {
   width: 100%;
+  max-width: 100%;
   margin: 0;
   padding: 0;
+  overflow-x: clip;
 }
 .dashboard-shell.banner-hidden {
   padding-top: 0;
 }
 .village-statistics {
-  width: min(1180px, 100%);
-  margin: 0 auto;
-  padding: 30px 24px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 30px clamp(16px, 2.4vw, 32px);
 }
 .village-statistics-heading {
   display: flex;
@@ -210,9 +221,10 @@
   }
 }
 .dashboard-content {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 30px 24px 96px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 30px clamp(16px, 2.4vw, 32px) 96px;
 }
 .welcome-banner {
   min-height: 150px;

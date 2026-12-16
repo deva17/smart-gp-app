@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 
 import type { GpStoredRecord } from '../core/gp-store.service';
-import { SupabaseService } from './supabase.service';
 
 import { SupabaseGpSyncTransportService } from './supabase-gp-sync-transport.service';
+import { SupabaseService } from './supabase.service';
 
 describe('SupabaseGpSyncTransportService', () => {
   afterEach(() => TestBed.resetTestingModule());
@@ -113,6 +113,24 @@ describe('SupabaseGpSyncTransportService', () => {
     expect(query.range).toHaveBeenNthCalledWith(1, 0, 499);
     expect(query.range).toHaveBeenNthCalledWith(2, 500, 999);
   });
+
+  it('replaces raw missing-column PostgREST errors with a safe Marathi message', async () => {
+    const query = createQuery({
+      error: { code: '42703', message: 'column gp_store_records.normalized_property_number does not exist' },
+    });
+    const transport = createTransport(vi.fn(() => query));
+
+    let message = '';
+    try {
+      await transport.pull({ gram_panchayat_id: 'gp-baudhnagar', subdomain: 'baudhnagar' });
+    } catch (error) {
+      message = error instanceof Error ? error.message : '';
+    }
+
+    expect(message).toBe('डेटाबेसची रचना अद्ययावत आवश्यक आहे. कृपया प्रशासनाशी संपर्क साधा.');
+    expect(message).not.toContain('42703');
+    expect(message).not.toContain('normalized_property_number');
+  });
 });
 
 function createTransport(from: ReturnType<typeof vi.fn>): SupabaseGpSyncTransportService {
@@ -122,7 +140,9 @@ function createTransport(from: ReturnType<typeof vi.fn>): SupabaseGpSyncTranspor
   return TestBed.inject(SupabaseGpSyncTransportService);
 }
 
-function createQuery(response: { data?: unknown[]; error?: null | { message: string } } = { error: null }) {
+function createQuery(
+  response: { data?: unknown[]; error?: null | { message: string; code?: string } } = { error: null },
+) {
   const query = {
     upsert: vi.fn().mockResolvedValue({ error: response.error ?? null }),
     select: vi.fn(),
