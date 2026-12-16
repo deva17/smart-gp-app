@@ -291,6 +291,228 @@
       </div>
     </section>
 
+    <section class="panel government-buildings-panel footer-settings-panel">
+      <header class="panel-heading">
+        <div>
+          <p class="eyebrow">सार्वजनिक पोर्टल</p>
+          <h2>फुटर व संपर्क व्यवस्थापन (Footer &amp; Bottom Settings)</h2>
+        </div>
+        <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
+      </header>
+
+      <div class="footer-toggle-row">
+        <label class="item-visibility">
+          फुटर दिसेल
+          <ion-toggle [checked]="footer().visible" (ionChange)="updateFooter({ visible: $event.detail.checked })"></ion-toggle>
+        </label>
+        <label class="item-visibility">
+          सूचना / Newsletter bar दिसेल
+          <ion-toggle
+            [checked]="footer().showNewsletter"
+            (ionChange)="updateFooter({ showNewsletter: $event.detail.checked })"
+          ></ion-toggle>
+        </label>
+      </div>
+
+      <div class="section-fields">
+        <label class="editor-field">
+          <span>Newsletter शीर्षक</span>
+          <input
+            [ngModel]="footer().newsletterTitle"
+            (ngModelChange)="updateFooter({ newsletterTitle: $event })"
+          />
+        </label>
+        <label class="editor-field">
+          <span>हेल्पलाईन क्रमांक</span>
+          <input
+            [ngModel]="footer().helplineNumbers"
+            (ngModelChange)="updateFooter({ helplineNumbers: $event })"
+            placeholder="—"
+          />
+        </label>
+        <label class="editor-field">
+          <span>कार्यालयीन वेळ</span>
+          <input
+            [ngModel]="footer().officeHours"
+            (ngModelChange)="updateFooter({ officeHours: $event })"
+            placeholder="—"
+          />
+        </label>
+        <label class="editor-field">
+          <span>अधिकृत ई-मेल</span>
+          <input
+            type="email"
+            [ngModel]="footer().email"
+            (ngModelChange)="updateFooter({ email: $event })"
+            placeholder="gp.slug@smartgpo.in"
+          />
+        </label>
+        <label class="editor-field field-wide">
+          <span>कार्यालयाचा पत्ता</span>
+          <input
+            [ngModel]="footer().officeAddress"
+            (ngModelChange)="updateFooter({ officeAddress: $event })"
+            placeholder="ग्रामपंचायत कार्यालय, तालुका, जिल्हा"
+          />
+        </label>
+        <label class="editor-field">
+          <span>ग्रामपंचायत अधिकारी नाव</span>
+          <input
+            [ngModel]="footer().officerName"
+            (ngModelChange)="updateFooter({ officerName: $event })"
+            placeholder="—"
+          />
+        </label>
+        <label class="editor-field">
+          <span>अधिकारी पदनाम</span>
+          <input
+            [ngModel]="footer().officerDesignation"
+            (ngModelChange)="updateFooter({ officerDesignation: $event })"
+            placeholder="ग्रामपंचायत अधिकारी"
+          />
+        </label>
+        <label class="editor-field field-wide">
+          <span>बॅज मजकूर</span>
+          <input
+            [ngModel]="footer().taglineBadge"
+            (ngModelChange)="updateFooter({ taglineBadge: $event })"
+            placeholder="—"
+          />
+        </label>
+      </div>
+
+      <h3 class="footer-editor-subheading">समाजमाध्यम दुवे</h3>
+      <div class="section-fields social-editor-grid">
+        <label class="editor-field">
+          <span>Facebook</span>
+          <input
+            type="url"
+            [ngModel]="footer().socialLinks.facebook"
+            (ngModelChange)="updateFooterSocial('facebook', $event)"
+            placeholder="https://facebook.com/..."
+          />
+        </label>
+        <label class="editor-field">
+          <span>X / Twitter</span>
+          <input
+            type="url"
+            [ngModel]="footer().socialLinks.twitter"
+            (ngModelChange)="updateFooterSocial('twitter', $event)"
+            placeholder="https://x.com/..."
+          />
+        </label>
+        <label class="editor-field">
+          <span>YouTube</span>
+          <input
+            type="url"
+            [ngModel]="footer().socialLinks.youtube"
+            (ngModelChange)="updateFooterSocial('youtube', $event)"
+            placeholder="https://youtube.com/..."
+          />
+        </label>
+        <label class="editor-field">
+          <span>Instagram</span>
+          <input
+            type="url"
+            [ngModel]="footer().socialLinks.instagram"
+            (ngModelChange)="updateFooterSocial('instagram', $event)"
+            placeholder="https://instagram.com/..."
+          />
+        </label>
+        <label class="editor-field">
+          <span>WhatsApp</span>
+          <input
+            type="url"
+            [ngModel]="footer().socialLinks.whatsapp"
+            (ngModelChange)="updateFooterSocial('whatsapp', $event)"
+            placeholder="https://wa.me/..."
+          />
+        </label>
+      </div>
+
+      <section class="government-village-editor footer-link-editor" aria-label="महत्त्वाचे दुवे व्यवस्थापन">
+        <header class="section-heading">
+          <div><h3>महत्त्वाचे दुवे</h3><p>मुख्य पृष्ठ, कर, सूचना किंवा इतर संबंधित पृष्ठांचे दुवे.</p></div>
+          <ion-button fill="outline" (click)="addFooterLink('quickLinks')">+ दुवा जोडा</ion-button>
+        </header>
+        <div class="government-building-list">
+          @for (link of footer().quickLinks; track link.id; let index = $index) {
+            <article class="dynamic-item footer-link-editor-item">
+              <span class="footer-link-order">{{ index + 1 }}</span>
+              <label class="editor-field">
+                <span>दुव्याचे नाव</span>
+                <input [ngModel]="link.label" (ngModelChange)="updateFooterLink('quickLinks', link.id, { label: $event })" />
+              </label>
+              <label class="editor-field">
+                <span>URL / पृष्ठाचा दुवा</span>
+                <input [ngModel]="link.url" (ngModelChange)="updateFooterLink('quickLinks', link.id, { url: $event })" placeholder="#section किंवा https://..." />
+              </label>
+              <label class="item-visibility">
+                दिसेल
+                <ion-toggle [checked]="link.visible" (ionChange)="updateFooterLink('quickLinks', link.id, { visible: $event.detail.checked })"></ion-toggle>
+              </label>
+              <div class="item-actions footer-link-actions">
+                <button type="button" class="footer-move-button" aria-label="वर हलवा" [disabled]="index === 0" (click)="moveFooterLink('quickLinks', index, -1)">↑</button>
+                <button type="button" class="footer-move-button" aria-label="खाली हलवा" [disabled]="index === footer().quickLinks.length - 1" (click)="moveFooterLink('quickLinks', index, 1)">↓</button>
+                <button type="button" class="remove-button" (click)="removeFooterLink('quickLinks', link.id)">हटवा</button>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+
+      <section class="government-village-editor footer-link-editor" aria-label="शासकीय योजना व सेवा व्यवस्थापन">
+        <header class="section-heading">
+          <div><h3>शासकीय योजना व सेवा</h3><p>योजना पोर्टल किंवा ग्रामपंचायत सेवांचे दुवे.</p></div>
+          <ion-button fill="outline" (click)="addFooterLink('schemeLinks')">+ योजना / सेवा जोडा</ion-button>
+        </header>
+        <div class="government-building-list">
+          @for (link of footer().schemeLinks; track link.id; let index = $index) {
+            <article class="dynamic-item footer-link-editor-item">
+              <span class="footer-link-order">{{ index + 1 }}</span>
+              <label class="editor-field">
+                <span>योजना / सेवेचे नाव</span>
+                <input [ngModel]="link.label" (ngModelChange)="updateFooterLink('schemeLinks', link.id, { label: $event })" />
+              </label>
+              <label class="editor-field">
+                <span>URL / पृष्ठाचा दुवा</span>
+                <input [ngModel]="link.url" (ngModelChange)="updateFooterLink('schemeLinks', link.id, { url: $event })" placeholder="#section किंवा https://..." />
+              </label>
+              <label class="item-visibility">
+                दिसेल
+                <ion-toggle [checked]="link.visible" (ionChange)="updateFooterLink('schemeLinks', link.id, { visible: $event.detail.checked })"></ion-toggle>
+              </label>
+              <div class="item-actions footer-link-actions">
+                <button type="button" class="footer-move-button" aria-label="वर हलवा" [disabled]="index === 0" (click)="moveFooterLink('schemeLinks', index, -1)">↑</button>
+                <button type="button" class="footer-move-button" aria-label="खाली हलवा" [disabled]="index === footer().schemeLinks.length - 1" (click)="moveFooterLink('schemeLinks', index, 1)">↓</button>
+                <button type="button" class="remove-button" (click)="removeFooterLink('schemeLinks', link.id)">हटवा</button>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+
+      <h3 class="footer-editor-subheading">कॉपीराइट व तांत्रिक श्रेय</h3>
+      <div class="section-fields">
+        <label class="editor-field field-wide">
+          <span>कॉपीराइट मजकूर (रिकामा ठेवल्यास GP नाव वापरले जाईल)</span>
+          <input
+            [ngModel]="footer().copyrightText"
+            (ngModelChange)="updateFooter({ copyrightText: $event })"
+            placeholder="© वर्ष ग्रामपंचायत नाव"
+          />
+        </label>
+        <label class="editor-field field-wide">
+          <span>Powered-by मजकूर</span>
+          <input
+            [ngModel]="footer().poweredByText"
+            (ngModelChange)="updateFooter({ poweredByText: $event })"
+            placeholder="विकसित व तांत्रिक सहाय्य..."
+          />
+        </label>
+      </div>
+    </section>
+
     <section class="panel government-buildings-panel">
       <header class="panel-heading">
         <div>

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MOCK_TENANT_CONFIGS } from '../data/mock-tenant-configs';
 import type { PublicWebsiteConfig, WebsiteManagerData } from '../models/tenant-site-config';
+import { createDefaultWebsiteFooterConfig } from '../models/website-config.model';
 
 import { SupabaseService } from './supabase.service';
 import { TenantContentService } from './tenant-content.service';
@@ -78,6 +79,12 @@ describe('TenantContentService public website config', () => {
         panchayatOfficials: [],
         staff: [],
       },
+    });
+    const website = await firstValueFrom(service.getWebsiteManagerConfig('ghatboriko'));
+    expect(website?.footer).toMatchObject({
+      visible: true,
+      showNewsletter: true,
+      email: 'gp.ghatboriko@smartgpo.in',
     });
   });
 
@@ -178,6 +185,12 @@ describe('TenantContentService public website config', () => {
       },
     ]);
     expect(config?.banner.websiteManager?.adminOfficers).toEqual(sharedOfficials);
+    const website = await firstValueFrom(service.getWebsiteManagerConfig('other-village'));
+    expect(website?.footer).toMatchObject({
+      visible: true,
+      showNewsletter: true,
+      email: 'gp.other-village@smartgpo.in',
+    });
   });
 
   it('saves website config to Supabase and serves it to a subdomain GET', async () => {
@@ -214,6 +227,11 @@ describe('TenantContentService public website config', () => {
       ],
       gpOfficeBearers: [],
       gpStaff: [],
+      footer: {
+        ...createDefaultWebsiteFooterConfig(tenant),
+        email: 'gp.ghatboriko@smartgpo.in',
+        officeHours: 'सोमवार ते शनिवार',
+      },
       sections: [
         { key: 'overview', title: 'एका नजरेत', visible: true, fields: [] },
         {
@@ -252,7 +270,15 @@ describe('TenantContentService public website config', () => {
             title: { mr: 'Updated hero', hi: 'Updated hero', en: 'Updated hero' },
           },
         ],
-        websiteManager: { ...website, gram_panchayat_id: 'gp-42', subdomain: tenant.domain },
+        websiteManager: {
+          ...website,
+          gram_panchayat_id: 'gp-42',
+          subdomain: tenant.domain,
+          footer: expect.objectContaining({
+            email: 'gp.ghatboriko@smartgpo.in',
+            officeHours: 'सोमवार ते शनिवार',
+          }),
+        },
       },
       citizen_portal: {
         administrativeOfficials: [
@@ -312,6 +338,7 @@ describe('TenantContentService public website config', () => {
     const published = await firstValueFrom(service.getPublicWebsiteConfig(tenant.domain));
     expect(published?.banners).toEqual(website.banners);
     expect(published?.adminOfficers).toEqual(website.adminOfficers);
+    expect(published?.footer.email).toBe('gp.ghatboriko@smartgpo.in');
     expect(published?.tenant.banner.slides[0].imageUrl).toBe('https://cdn.example/hero.jpg');
   });
 
@@ -357,6 +384,13 @@ describe('TenantContentService public website config', () => {
       gpStaff: [
         { id: 'staff-1', photoUrl: '', name: 'कर्मचारी', designation: '', mobile: '123', visible: true },
       ],
+      footer: {
+        ...createDefaultWebsiteFooterConfig(tenant),
+        quickLinks: [
+          { id: 'visible-link', label: 'दुवा', url: '/visible', visible: true },
+          { id: 'hidden-link', label: 'लपवा', url: '/hidden', visible: false },
+        ],
+      },
       sections: [
         { key: 'overview', title: 'एका नजरेत', visible: true, fields: [] },
         { key: 'onlineTax', title: 'कर', visible: true, fields: [] },
@@ -377,6 +411,7 @@ describe('TenantContentService public website config', () => {
     expect(result.value?.adminOfficers.map((person) => person.id)).toEqual(['officer-visible']);
     expect(result.value?.gpOfficeBearers[0].mobile).toBe('');
     expect(result.value?.gpStaff[0].id).toBe('staff-1');
+    expect(result.value?.footer.quickLinks.map((link) => link.id)).toEqual(['visible-link']);
     expect(result.value?.tenant.statistics.cards.map((card) => card.id)).toEqual(['visible-card']);
     expect(result.value?.tenant.statistics.cards[0].imageUrl).toBe('https://cdn.example/population.jpg');
     expect(result.value?.tenant.citizenPortal.certificateServices[0].description).toBe('सेवा वर्णन');
@@ -407,6 +442,10 @@ describe('TenantContentService public website config', () => {
       ],
       gpOfficeBearers: [],
       gpStaff: [],
+      footer: {
+        ...createDefaultWebsiteFooterConfig(tenant),
+        email: 'gp.ghatboriko@smartgpo.in',
+      },
       sections: [
         {
           key: 'announcements',
@@ -423,6 +462,7 @@ describe('TenantContentService public website config', () => {
     const savedConfig = save.mock.calls[0][0];
     expect(savedConfig.banner.websiteManager?.gram_panchayat_id).toBe('gp-42');
     expect(savedConfig.banner.websiteManager?.subdomain).toBe('ghatboriko.smartgpo.in');
+    expect(savedConfig.banner.websiteManager?.footer.email).toBe('gp.ghatboriko@smartgpo.in');
     expect(savedConfig.announcement.title.mr).toBe('नवीन सूचना');
     expect(savedConfig.citizenPortal.administrativeOfficials).toContainEqual({
       id: 'manager-official',
@@ -472,6 +512,7 @@ describe('TenantContentService public website config', () => {
           ],
           gpOfficeBearers: [],
           gpStaff: [],
+          footer: createDefaultWebsiteFooterConfig(MOCK_TENANT_CONFIGS[0]),
           sections: [],
         },
       },
@@ -574,6 +615,7 @@ describe('TenantContentService public website config', () => {
           adminOfficers: [],
           gpOfficeBearers: [],
           gpStaff: [],
+          footer: createDefaultWebsiteFooterConfig(MOCK_TENANT_CONFIGS[0]),
           sections: [],
         },
       },

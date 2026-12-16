@@ -1,0 +1,143 @@
+<footer class="gp-footer">
+  <div class="footer-shell">
+    @if (footer.showNewsletter) {
+      <section class="utility-bar" aria-label="सूचना व हेल्पलाईन">
+        <form class="newsletter-card" (submit)="subscribe($event)">
+          <div class="newsletter-copy">
+            <span class="utility-icon"><ion-icon name="send-outline" aria-hidden="true"></ion-icon></span>
+            <div>
+              <h2>{{ footer.newsletterTitle || 'महत्त्वाच्या सूचना व अपडेट्स मिळवा' }}</h2>
+              <p>ग्रामपंचायतीच्या ताज्या घडामोडींसाठी संपर्कात रहा.</p>
+            </div>
+          </div>
+          <div class="newsletter-form">
+            <label class="sr-only" for="footer-newsletter-email">तुमचा ई-मेल टाका</label>
+            <input
+              id="footer-newsletter-email"
+              type="email"
+              autocomplete="email"
+              placeholder="तुमचा ई-मेल टाका"
+              [value]="newsletterEmail()"
+              (input)="newsletterEmail.set($any($event.target).value)"
+              required
+            />
+            <button type="submit">सबस्क्राईब करा</button>
+          </div>
+          @if (newsletterMessage()) {
+            <p class="newsletter-message" role="status">{{ newsletterMessage() }}</p>
+          }
+        </form>
+
+        <aside class="helpline-card">
+          <span class="helpline-icon"><ion-icon name="headset-outline" aria-hidden="true"></ion-icon></span>
+          <div>
+            <h2><ion-icon name="call-outline" aria-hidden="true"></ion-icon> हेल्पलाईन</h2>
+            <p>{{ footer.helplineNumbers || '—' }}</p>
+            <small>{{ footer.officeHours || 'कार्यालयीन वेळ' }}</small>
+          </div>
+        </aside>
+      </section>
+    }
+
+    <section class="footer-columns" aria-label="ग्रामपंचायत माहिती व दुवे">
+      <div class="footer-column identity-column">
+        <h2 class="column-heading">ग्रामपंचायत ओळख</h2>
+        <div class="identity-mark" aria-hidden="true">
+          <span class="emblem-ring"><ion-icon name="home-outline"></ion-icon></span>
+          <span class="emblem-caption">ग्राम<br />पंचायत</span>
+        </div>
+        <h3 class="gp-name">{{ gpName() }}</h3>
+        <p class="identity-location">{{ locationSummary() || 'महाराष्ट्र' }}</p>
+        @if (footer.taglineBadge) {
+          <span class="tagline-badge">{{ footer.taglineBadge }}</span>
+        }
+        <div class="social-links" aria-label="समाजमाध्यमे">
+          @for (social of visibleSocials(); track social.key) {
+            <a
+              class="social-button"
+              [href]="footer.socialLinks[social.key]"
+              [attr.aria-label]="social.label"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span aria-hidden="true">{{ social.mark }}</span>
+            </a>
+          }
+        </div>
+      </div>
+
+      <nav class="footer-column" aria-label="महत्त्वाचे दुवे">
+        <h2 class="column-heading"><span class="heading-pill"></span>महत्त्वाचे दुवे</h2>
+        <ul class="footer-link-list">
+          @for (link of footer.quickLinks; track link.id) {
+            @if (link.visible) {
+              <li>
+                <a
+                  [href]="link.url || '#'"
+                  [target]="isExternal(link.url) ? '_blank' : null"
+                  [rel]="isExternal(link.url) ? 'noopener noreferrer' : null"
+                >
+                  <span class="link-chevron">›</span>{{ link.label || '—' }}
+                </a>
+              </li>
+            }
+          }
+        </ul>
+      </nav>
+
+      <nav class="footer-column" aria-label="शासकीय योजना व सेवा">
+        <h2 class="column-heading"><span class="heading-pill"></span>शासकीय योजना व सेवा</h2>
+        <ul class="footer-link-list">
+          @for (link of footer.schemeLinks; track link.id) {
+            @if (link.visible) {
+              <li>
+                <a
+                  [href]="link.url || '#'"
+                  [target]="isExternal(link.url) ? '_blank' : null"
+                  [rel]="isExternal(link.url) ? 'noopener noreferrer' : null"
+                >
+                  <span class="link-chevron">›</span>{{ link.label || '—' }}
+                </a>
+              </li>
+            }
+          }
+        </ul>
+      </nav>
+
+      <section class="footer-column contact-card" aria-label="संपर्क व कार्यालय">
+        <h2 class="column-heading"><span class="heading-pill"></span>संपर्क व कार्यालय</h2>
+        <ul class="contact-list">
+          <li>
+            <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+            <span>{{ officeAddress() }}</span>
+          </li>
+          <li>
+            <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+            <span>{{ footer.officeHours || '—' }}</span>
+          </li>
+          <li>
+            <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+            <a [href]="'mailto:' + email()">{{ email() }}</a>
+          </li>
+          <li>
+            <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+            <span>{{ officerName() }} · {{ officerDesignation() }}</span>
+          </li>
+        </ul>
+        <a class="admin-login" href="/login">
+          <ion-icon name="log-in-outline" aria-hidden="true"></ion-icon>
+          प्रशासन लॉगिन
+          <span aria-hidden="true">→</span>
+        </a>
+      </section>
+    </section>
+
+    <div class="footer-bottom">
+      <p class="copyright">{{ copyrightText() }}</p>
+      <div class="partner-badges" aria-label="डिजिटल सेवा भागीदार">
+        <span>भारत सरकार</span><span>Digital India</span><span>MahaOnline</span><span>National Portal</span>
+      </div>
+      <p class="powered-by">{{ footer.poweredByText || 'विकसित व तांत्रिक सहाय्य: स्मार्ट जीपी (SmartGPO)' }}</p>
+    </div>
+  </div>
+</footer>

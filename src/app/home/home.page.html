@@ -12,7 +12,7 @@
     <span>{{ language.translate('siteNotReadyMessage') }}</span>
   </div>
   } @else {
-  <header class="topbar">
+  <header class="topbar" id="site-home">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-emblem">
@@ -59,13 +59,12 @@
     </div>
   </header>
 
-  <main class="dashboard-shell" [class.banner-hidden]="!config.banner.enabled">
+  <main [attr.id]="tenantLanding ? 'about' : null" class="dashboard-shell" [class.banner-hidden]="!config.banner.enabled">
     @if (publicLoadMessage) {
     <p class="page-state page-error" role="status">{{ publicLoadMessage }}</p>
     }
     @if (config.banner.enabled) {
     <app-tenant-banner-carousel
-      id="site-home"
       [slides]="config.banner.slides"
       [villageName]="language.localize(config.villageName)"
       [panchayatName]="language.localize(config.name)"
@@ -121,12 +120,13 @@
     }
     @if (hasPublicCitizenPortalSection()) {
     <app-citizen-portal-sections
+      id="citizen-services"
       [content]="config.citizenPortal"
       [websiteSections]="tenantLanding ? publicWebsite?.sections : undefined"
     ></app-citizen-portal-sections>
     }
     @if (tenantLanding && publicWebsite) {
-    <app-subdomain-buildings [subdomain]="publicWebsite.subdomain || tenantSlug"></app-subdomain-buildings>
+    <app-subdomain-buildings id="development" [subdomain]="publicWebsite.subdomain || tenantSlug"></app-subdomain-buildings>
     }
     @if (publicSection('announcements'); as notices) {
     <section class="notice-card managed-announcement" id="announcements">
@@ -195,6 +195,10 @@
     </div>
     }
   </main>
+
+  @if (tenantLanding && publicWebsite && publicWebsite.footer.visible) {
+    <app-gp-portal-footer [website]="publicWebsite"></app-gp-portal-footer>
+  }
 
   @if (!tenantLanding) {
   <nav class="bottom-nav" [attr.aria-label]="language.translate('home')">

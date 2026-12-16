@@ -9,11 +9,14 @@ import type {
   OverviewCard,
   PublicWebsiteConfig,
   TenantSiteConfig,
+  WebsiteFooterConfig,
+  WebsiteFooterLink,
   WebsiteBannerItem,
   WebsiteManagerData,
   WebsitePersonItem,
   WebsiteSectionField,
 } from '../models/tenant-site-config';
+import { createDefaultWebsiteFooterConfig } from '../models/website-config.model';
 
 import { SupabaseService } from './supabase.service';
 
@@ -175,6 +178,16 @@ export class TenantContentService {
     const visibleAdminOfficers = website.adminOfficers.filter((person) => person.visible);
     const visibleOfficeBearers = website.gpOfficeBearers.filter((person) => person.visible);
     const visibleStaff = website.gpStaff.filter((person) => person.visible);
+    const storedFooter = this.normalizeFooterConfig(
+      website.footer,
+      createDefaultWebsiteFooterConfig(website.tenant),
+    );
+    const footer: WebsiteFooterConfig = {
+      ...storedFooter,
+      socialLinks: { ...storedFooter.socialLinks },
+      quickLinks: storedFooter.quickLinks.filter((link) => link.visible),
+      schemeLinks: storedFooter.schemeLinks.filter((link) => link.visible),
+    };
     const publicTenant: TenantSiteConfig = {
       ...website.tenant,
       name: this.localizedDisplayText(website.tenant.name),
@@ -200,6 +213,7 @@ export class TenantContentService {
       adminOfficers: visibleAdminOfficers,
       gpOfficeBearers: visibleOfficeBearers,
       gpStaff: visibleStaff,
+      footer,
       tenant: {
         ...publicTenant,
         statistics: {
@@ -255,6 +269,12 @@ export class TenantContentService {
       ...data,
       gram_panchayat_id: tenant.id,
       subdomain: this.getTenantSubdomain(tenant),
+      footer: {
+        ...data.footer,
+        socialLinks: { ...data.footer.socialLinks },
+        quickLinks: data.footer.quickLinks.map((link) => ({ ...link })),
+        schemeLinks: data.footer.schemeLinks.map((link) => ({ ...link })),
+      },
     };
     const citizenPortal = {
       ...tenant.citizenPortal,
@@ -646,6 +666,7 @@ export class TenantContentService {
         mobile: person.phone,
         visible: true,
       })),
+      footer: createDefaultWebsiteFooterConfig(tenant),
       fixedStats: { visible: false },
       sections: [
         {
@@ -751,6 +772,7 @@ export class TenantContentService {
       ? value['gpStaff'].filter((item): item is GpStaffMember => this.isOfficeBearer(item))
       : defaults.gpStaff;
     const storedSections = Array.isArray(value['sections']) ? value['sections'] : [];
+    const footer = this.normalizeFooterConfig(value['footer'], defaults.footer);
 
     const sections = defaults.sections.map((section) => {
       const stored = storedSections.find(
@@ -788,6 +810,44 @@ export class TenantContentService {
       gpOfficeBearers: storedOfficeBearers,
       gpStaff: storedStaff,
       sections,
+      footer,
+    };
+  }
+
+  private normalizeFooterConfig(value: unknown, defaults: WebsiteFooterConfig): WebsiteFooterConfig {
+    if (!this.isRecord(value)) return defaults;
+
+    const text = (key: keyof Omit<WebsiteFooterConfig, 'visible' | 'showNewsletter' | 'socialLinks' | 'quickLinks' | 'schemeLinks'>) =>
+      typeof value[key] === 'string' ? (value[key] as string) : defaults[key];
+    const social = this.isRecord(value['socialLinks']) ? value['socialLinks'] : {};
+    const links = (key: 'quickLinks' | 'schemeLinks'): WebsiteFooterLink[] =>
+      Array.isArray(value[key])
+        ? (value[key] as unknown[]).filter((item): item is WebsiteFooterLink => this.isWebsiteFooterLink(item))
+        : defaults[key].map((item) => ({ ...item }));
+
+    return {
+      visible: typeof value['visible'] === 'boolean' ? value['visible'] : defaults.visible,
+      showNewsletter:
+        typeof value['showNewsletter'] === 'boolean' ? value['showNewsletter'] : defaults.showNewsletter,
+      newsletterTitle: text('newsletterTitle'),
+      helplineNumbers: text('helplineNumbers'),
+      officeHours: text('officeHours'),
+      officeAddress: text('officeAddress'),
+      email: text('email'),
+      officerName: text('officerName'),
+      officerDesignation: text('officerDesignation'),
+      taglineBadge: text('taglineBadge'),
+      socialLinks: {
+        facebook: typeof social['facebook'] === 'string' ? social['facebook'] : defaults.socialLinks.facebook,
+        twitter: typeof social['twitter'] === 'string' ? social['twitter'] : defaults.socialLinks.twitter,
+        youtube: typeof social['youtube'] === 'string' ? social['youtube'] : defaults.socialLinks.youtube,
+        instagram: typeof social['instagram'] === 'string' ? social['instagram'] : defaults.socialLinks.instagram,
+        whatsapp: typeof social['whatsapp'] === 'string' ? social['whatsapp'] : defaults.socialLinks.whatsapp,
+      },
+      quickLinks: links('quickLinks'),
+      schemeLinks: links('schemeLinks'),
+      copyrightText: text('copyrightText'),
+      poweredByText: text('poweredByText'),
     };
   }
 
@@ -879,6 +939,16 @@ export class TenantContentService {
 
   private isOfficeBearer(value: unknown): value is GpOfficeBearer | GpStaffMember {
     return this.isRecord(value) && typeof value['mobile'] === 'string' && this.isWebsitePerson(value);
+  }
+
+  private isWebsiteFooterLink(value: unknown): value is WebsiteFooterLink {
+    return (
+      this.isRecord(value) &&
+      typeof value['id'] === 'string' &&
+      typeof value['label'] === 'string' &&
+      typeof value['url'] === 'string' &&
+      typeof value['visible'] === 'boolean'
+    );
   }
 
   private isRecord(value: unknown): value is Record<string, unknown> {

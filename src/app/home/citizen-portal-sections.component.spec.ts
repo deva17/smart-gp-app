@@ -57,6 +57,24 @@ describe('CitizenPortalSectionsComponent', () => {
     expect(component.selectedCertificate()?.title).toBe('जन्म दाखला');
   }, 20000);
 
+  it('separates district administration from gram panchayat leadership and staff', async () => {
+    await TestBed.configureTestingModule({}).compileComponents();
+
+    const fixture = TestBed.createComponent(CitizenPortalSectionsComponent);
+    fixture.componentRef.setInput('content', MOCK_TENANT_CONFIGS[0].citizenPortal);
+    fixture.detectChanges();
+
+    const districtSection = fixture.nativeElement.querySelector('.district-administration-grid') as HTMLElement;
+    const leadershipSection = fixture.nativeElement.querySelector('.panchayat-leader-list') as HTMLElement;
+    const staffSection = fixture.nativeElement.querySelector('.staff-section') as HTMLElement;
+
+    expect(districtSection.textContent).toContain('मुख्य कार्यकारी अधिकारी');
+    expect(leadershipSection.textContent).not.toContain('मुख्य कार्यकारी अधिकारी');
+    expect(fixture.nativeElement.textContent).toContain('जिल्हा व पंचायत समिती प्रशासन');
+    expect(fixture.nativeElement.textContent).toContain('ग्रामपंचायत नेतृत्व');
+    expect(staffSection.textContent).toContain('ग्रामपंचायत कर्मचारी');
+  }, 20000);
+
   it('shows a toast when a contact number is not configured', async () => {
     await TestBed.configureTestingModule({}).compileComponents();
 

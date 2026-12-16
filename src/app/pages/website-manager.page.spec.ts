@@ -76,6 +76,7 @@ describe('WebsiteManagerPage', () => {
     ]);
     page.selectedSlug.set(tenant.slug);
     page.config.set(tenant);
+    page.footer.update((footer) => ({ ...footer, email: 'gp.baudhnagar@smartgpo.in' }));
     page.buildingsConfig.set({
       gram_panchayat_id: tenant.id,
       subdomain: tenant.domain,
@@ -109,7 +110,10 @@ describe('WebsiteManagerPage', () => {
     expect(saveWebsiteConfig).toHaveBeenCalledWith(
       tenant.id,
       tenant.domain,
-      expect.objectContaining({ gram_panchayat_id: tenant.id }),
+      expect.objectContaining({
+        gram_panchayat_id: tenant.id,
+        footer: expect.objectContaining({ email: 'gp.baudhnagar@smartgpo.in' }),
+      }),
       undefined,
       true,
     );

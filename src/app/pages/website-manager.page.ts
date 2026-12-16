@@ -25,11 +25,14 @@ import type {
   TenantSiteConfig,
   WebsiteBannerItem,
   WebsiteConfig,
+  WebsiteFooterConfig,
+  WebsiteFooterLink,
   WebsiteSection,
   WebsiteSectionField,
   WebsiteSectionKey,
   WebsitePersonItem,
 } from '../models/tenant-site-config';
+import { createDefaultWebsiteFooterConfig } from '../models/website-config.model';
 import { AuthService } from '../services/auth.service';
 import { GpBuildingsService } from '../services/gp-buildings.service';
 import { LocalBusinessesService } from '../services/local-businesses.service';
@@ -68,6 +71,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   readonly adminOfficers = signal<WebsitePersonItem[]>([]);
   readonly gpOfficeBearers = signal<GpOfficeBearer[]>([]);
   readonly gpStaff = signal<GpStaffMember[]>([]);
+  readonly footer = signal<WebsiteFooterConfig>(createDefaultWebsiteFooterConfig());
   readonly buildingsConfig = signal<GovernmentBuildingsConfig | null>(null);
   readonly buildingsLoading = signal(false);
   readonly buildingsLoadMessage = signal('');
@@ -129,6 +133,18 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
 
   loadTenant(slug: string): void {
     this.selectedSlug.set(slug);
+    const selectedTenant = this.tenants().find((tenant) => tenant.slug === slug);
+    this.footer.set(
+      createDefaultWebsiteFooterConfig(
+        selectedTenant
+          ? {
+              slug: selectedTenant.slug,
+              name: selectedTenant.name,
+              villageName: selectedTenant.villageName,
+            }
+          : { slug },
+      ),
+    );
     this.statusMessage.set('');
     this.config.set(null);
     this.banners.set([]);
@@ -263,6 +279,59 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
 
   removeCitizenService(id: string): void {
     this.removeItem(this.citizenServices, id);
+  }
+
+  updateFooter(patch: Partial<WebsiteFooterConfig>): void {
+    this.footer.update((footer) => ({ ...footer, ...patch }));
+  }
+
+  updateFooterSocial(
+    key: keyof WebsiteFooterConfig['socialLinks'],
+    value: string,
+  ): void {
+    this.footer.update((footer) => ({
+      ...footer,
+      socialLinks: { ...footer.socialLinks, [key]: value },
+    }));
+  }
+
+  addFooterLink(collection: 'quickLinks' | 'schemeLinks'): void {
+    const id = this.createRecordId();
+    if (!id) return;
+    this.footer.update((footer) => ({
+      ...footer,
+      [collection]: [...footer[collection], { id, label: '', url: '', visible: true }],
+    }));
+    this.statusMessage.set('नवीन फुटर दुवा जोडला. बदल जतन करा.');
+  }
+
+  updateFooterLink(
+    collection: 'quickLinks' | 'schemeLinks',
+    id: string,
+    patch: Partial<WebsiteFooterLink>,
+  ): void {
+    this.footer.update((footer) => ({
+      ...footer,
+      [collection]: footer[collection].map((link) => (link.id === id ? { ...link, ...patch } : link)),
+    }));
+  }
+
+  moveFooterLink(collection: 'quickLinks' | 'schemeLinks', index: number, direction: -1 | 1): void {
+    this.footer.update((footer) => {
+      const links = [...footer[collection]];
+      const nextIndex = index + direction;
+      if (nextIndex < 0 || nextIndex >= links.length) return footer;
+      [links[index], links[nextIndex]] = [links[nextIndex], links[index]];
+      return { ...footer, [collection]: links };
+    });
+  }
+
+  removeFooterLink(collection: 'quickLinks' | 'schemeLinks', id: string): void {
+    this.footer.update((footer) => ({
+      ...footer,
+      [collection]: footer[collection].filter((link) => link.id !== id),
+    }));
+    this.statusMessage.set('फुटर दुवा काढला. बदल जतन करा.');
   }
 
   addAdminOfficer(): void {
@@ -726,6 +795,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       adminOfficers: this.adminOfficers().map((person) => ({ ...person })),
       gpOfficeBearers: this.gpOfficeBearers().map((person) => ({ ...person })),
       gpStaff: this.gpStaff().map((person) => ({ ...person })),
+      footer: this.cloneFooter(this.footer()),
       sections: this.sections().map((section) => ({
         ...section,
         fields: section.fields.map((field) => ({ ...field })),
@@ -798,6 +868,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     this.adminOfficers.set(website.adminOfficers.map((person) => ({ ...person })));
     this.gpOfficeBearers.set(website.gpOfficeBearers.map((person) => ({ ...person })));
     this.gpStaff.set(website.gpStaff.map((person) => ({ ...person })));
+    this.footer.set(this.cloneFooter(website.footer));
     this.fixedStatsVisible.set(website.fixedStats.visible);
     this.savedWebsiteConfig.set(this.cloneWebsiteConfig(website));
     this.editingItemIds.set([]);
@@ -895,8 +966,18 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       adminOfficers: config.adminOfficers.map((person) => ({ ...person })),
       gpOfficeBearers: config.gpOfficeBearers.map((person) => ({ ...person })),
       gpStaff: config.gpStaff.map((person) => ({ ...person })),
+      footer: this.cloneFooter(config.footer),
       fixedStats: { ...config.fixedStats },
       sections: this.cloneSections(config.sections),
+    };
+  }
+
+  private cloneFooter(footer: WebsiteFooterConfig): WebsiteFooterConfig {
+    return {
+      ...footer,
+      socialLinks: { ...footer.socialLinks },
+      quickLinks: footer.quickLinks.map((link) => ({ ...link })),
+      schemeLinks: footer.schemeLinks.map((link) => ({ ...link })),
     };
   }
 

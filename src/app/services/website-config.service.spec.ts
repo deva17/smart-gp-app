@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { MOCK_TENANT_CONFIGS } from '../data/mock-tenant-configs';
 import type { PublicWebsiteConfig } from '../models/tenant-site-config';
+import { createDefaultWebsiteFooterConfig } from '../models/website-config.model';
 
 import { TenantContentService } from './tenant-content.service';
 import { WebsiteConfigService } from './website-config.service';
@@ -57,5 +58,6 @@ function createWebsite(id: string): PublicWebsiteConfig {
     gpOfficeBearers: [],
     gpStaff: [],
     sections: [],
+    footer: createDefaultWebsiteFooterConfig(MOCK_TENANT_CONFIGS[0]),
   };
 }

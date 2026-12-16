@@ -42,6 +42,7 @@ import {
 } from '../shared';
 
 import { CitizenPortalSectionsComponent } from './citizen-portal-sections.component';
+import { GpPortalFooterComponent } from './gp-portal-footer.component';
 import { SubdomainBuildingsComponent } from './subdomain-buildings.component';
 import { SubdomainLocalBusinessesComponent } from './subdomain-local-businesses.component';
 
@@ -60,6 +61,7 @@ import { SubdomainLocalBusinessesComponent } from './subdomain-local-businesses.
     SummaryCardComponent,
     TenantBannerCarouselComponent,
     CitizenPortalSectionsComponent,
+    GpPortalFooterComponent,
     SubdomainBuildingsComponent,
     SubdomainLocalBusinessesComponent,
   ],
