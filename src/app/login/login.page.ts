@@ -84,9 +84,9 @@ export class LoginPage {
       await this.auth.signIn(email, password);
       const currentSegments = this.router.parseUrl(this.router.url).root.children['primary']?.segments ?? [];
       if (currentSegments[0]?.path === 'login') {
-        const navigated = await this.router.navigate(['/admin/dashboard'], { replaceUrl: true });
+        const navigated = await this.router.navigate(['/admin/website'], { replaceUrl: true });
         if (!navigated) {
-          throw new Error('प्रशासक डॅशबोर्ड उघडता आला नाही.');
+          throw new Error('वेबसाइट व्यवस्थापन उघडता आले नाही.');
         }
       }
     } catch (err) {

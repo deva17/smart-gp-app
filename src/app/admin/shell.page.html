@@ -4,8 +4,8 @@
       <aside class="sidebar">
         <a
           class="brand"
-          routerLink="/admin/dashboard"
-          aria-label="ग्रामपंचायत व्यवस्थापन डॅशबोर्ड"
+          routerLink="/admin/website"
+          aria-label="वेबसाइट व्यवस्थापन"
           (click)="closeMenuOnMobile()"
         >
           <span class="brand-mark"><ion-icon name="home-outline" aria-hidden="true"></ion-icon></span>
@@ -18,16 +18,31 @@
         <div class="nav-caption">मुख्य मेनू</div>
         <nav class="side-nav" aria-label="प्रशासन मेनू">
           @for (item of navItems(); track item.path) {
+          @if (item.inDevelopment) {
+          <button type="button" class="nav-link nav-link-disabled" (click)="openUnderDevelopment(item.label)">
+            <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
+            <span class="nav-label">{{ item.label }}</span>
+            <span class="nav-badge nav-badge-development">
+              <ion-icon name="construct-outline" aria-hidden="true"></ion-icon>
+              लवकरच
+            </span>
+          </button>
+          } @else {
           <a
             class="nav-link"
+            [class.nav-link-featured]="item.featured"
             [routerLink]="item.path"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
             (click)="closeMenuOnMobile()"
           >
             <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
-            <span>{{ item.label }}</span>
+            <span class="nav-label">{{ item.label }}</span>
+            @if (item.featured) {
+            <span class="nav-badge nav-badge-active">सक्रिय</span>
+            }
           </a>
+          }
           }
         </nav>
 

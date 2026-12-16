@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {
   IonButton,
   IonButtons,
@@ -25,6 +25,7 @@ import {
   calendarOutline,
   cashOutline,
   checkmarkCircleOutline,
+  constructOutline,
   documentTextOutline,
   downloadOutline,
   homeOutline,
@@ -43,6 +44,7 @@ import {
 import { AuthService } from '../core/auth.service';
 import { GpStoreService } from '../core/gp-store.service';
 import { LogoutFlowService } from '../core/logout-flow.service';
+import { UnderDevelopmentDialogService } from './under-development-dialog.service';
 import { TenDayCashbookService } from '../services/ten-day-cashbook.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
@@ -51,6 +53,8 @@ interface AdminNavItem {
   label: string;
   path: string;
   icon: string;
+  featured?: boolean;
+  inDevelopment?: boolean;
 }
 
 @Component({
@@ -79,26 +83,33 @@ interface AdminNavItem {
 })
 export class AdminShellPage {
   private readonly allNavItems: AdminNavItem[] = [
-    { label: 'डॅशबोर्ड', path: '/admin/dashboard', icon: 'home-outline' },
-    { label: 'जमा-खर्च / रोजकीर्द', path: '/admin/cashbook', icon: 'cash-outline' },
-    { label: 'नमुना ८ कर', path: '/admin/namuna-8', icon: 'receipt-outline' },
-    { label: 'सर्व निधी कॅशबुक', path: '/admin/funds', icon: 'wallet-outline' },
-    { label: 'वेबसाइट व्यवस्थापन', path: '/admin/website', icon: 'settings-outline' },
-    { label: 'मासिक दौरा अहवाल', path: '/admin/tour-reports', icon: 'analytics-outline' },
-    { label: 'वार्षिक अहवाल', path: '/admin/annual-reports', icon: 'document-text-outline' },
-    { label: 'वेळापत्रक', path: '/admin/schedule', icon: 'calendar-outline' },
-    { label: 'AI ठराव तयार करा', path: '/admin/resolutions', icon: 'sparkles-outline' },
-    { label: '५%, १०%, १५% खर्च अहवाल', path: '/admin/percentage-reports', icon: 'pie-chart-outline' },
-    { label: '१५ वा वित्त निधी अहवाल', path: '/admin/finance-commission', icon: 'layers-outline' },
-    { label: 'पुश नोटिफिकेशन', path: '/admin/notifications', icon: 'megaphone-outline' },
+    { label: 'डॅशबोर्ड', path: '/admin/dashboard', icon: 'home-outline', inDevelopment: true },
+    { label: 'जमा-खर्च / रोजकीर्द', path: '/admin/cashbook', icon: 'cash-outline', inDevelopment: true },
+    { label: 'नमुना ८ कर', path: '/admin/namuna-8', icon: 'receipt-outline', inDevelopment: true },
+    { label: 'सर्व निधी कॅशबुक', path: '/admin/funds', icon: 'wallet-outline', inDevelopment: true },
+    { label: 'वेबसाइट व्यवस्थापन', path: '/admin/website', icon: 'settings-outline', featured: true },
+    { label: 'मासिक दौरा अहवाल', path: '/admin/tour-reports', icon: 'analytics-outline', inDevelopment: true },
+    { label: 'वार्षिक अहवाल', path: '/admin/annual-reports', icon: 'document-text-outline', inDevelopment: true },
+    { label: 'वेळापत्रक', path: '/admin/schedule', icon: 'calendar-outline', inDevelopment: true },
+    { label: 'AI ठराव तयार करा', path: '/admin/resolutions', icon: 'sparkles-outline', inDevelopment: true },
+    {
+      label: '५%, १०%, १५% खर्च अहवाल',
+      path: '/admin/percentage-reports',
+      icon: 'pie-chart-outline',
+      inDevelopment: true,
+    },
+    { label: '१५ वा वित्त निधी अहवाल', path: '/admin/finance-commission', icon: 'layers-outline', inDevelopment: true },
+    { label: 'पुश नोटिफिकेशन', path: '/admin/notifications', icon: 'megaphone-outline', inDevelopment: true },
     { label: 'प्रोफाईल', path: '/admin/profile', icon: 'people-outline' },
   ];
   private readonly browserWindow = inject(DOCUMENT).defaultView;
+  private readonly router = inject(Router);
   private readonly menuController = inject(MenuController);
   private readonly store = inject(GpStoreService);
   private readonly tenDayCashbook = inject(TenDayCashbookService);
   private readonly tenantContent = inject(TenantContentService);
   private readonly logoutFlow = inject(LogoutFlowService);
+  private readonly underDevelopmentDialog = inject(UnderDevelopmentDialogService);
   private tenantsLoading = false;
   private lastRemoteRefreshKey = '';
   readonly auth = inject(AuthService);
@@ -120,12 +131,10 @@ export class AdminShellPage {
       villageName: tenant.village_name,
     }));
   });
-  readonly navItems = computed(() => (this.auth.hasFullAdminAccess() ? this.allNavItems : [this.allNavItems[1]]));
-  readonly mobileTabs = computed(() =>
-    this.auth.hasFullAdminAccess()
-      ? [this.allNavItems[0], this.allNavItems[1], this.allNavItems[2], this.allNavItems[4], this.allNavItems[12]]
-      : [this.allNavItems[1]],
-  );
+  readonly navItems = computed(() => this.allNavItems);
+  readonly mobileTabs = computed(() => {
+    return this.allNavItems.filter((item) => item.path === '/admin/website' || item.path === '/admin/profile');
+  });
   readonly syncDescription = computed(() => {
     if (this.auth.accessError()) {
       return this.auth.accessError()!;
@@ -157,6 +166,7 @@ export class AdminShellPage {
       calendarOutline,
       cashOutline,
       checkmarkCircleOutline,
+      constructOutline,
       documentTextOutline,
       downloadOutline,
       homeOutline,
@@ -233,6 +243,28 @@ export class AdminShellPage {
     if (this.browserWindow?.matchMedia('(max-width: 991px)').matches) {
       void this.menuController.close('admin-menu');
     }
+  }
+
+  async openUnderDevelopment(sectionName: string): Promise<void> {
+    const shouldNavigate = await this.underDevelopmentDialog.show(sectionName);
+    if (!shouldNavigate) {
+      return;
+    }
+
+    this.notice.set('');
+    if (!this.router.url.startsWith('/admin/website')) {
+      try {
+        const navigated = await this.router.navigateByUrl('/admin/website');
+        if (!navigated) {
+          this.notice.set('वेबसाइट व्यवस्थापन उघडता आले नाही.');
+          return;
+        }
+      } catch (error) {
+        this.notice.set(this.errorMessage(error));
+        return;
+      }
+    }
+    this.closeMenuOnMobile();
   }
 
   private loadTenants(): void {

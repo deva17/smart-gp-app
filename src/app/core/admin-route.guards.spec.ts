@@ -6,8 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../services/auth.service';
 import { HostContextService } from '../services/host-context.service';
+import { UnderDevelopmentDialogService } from '../admin/under-development-dialog.service';
 
-import { adminAuthGuard, adminLoginGuard } from './admin-route.guards';
+import { adminAuthGuard, adminLoginGuard, underDevelopmentRouteGuard } from './admin-route.guards';
 
 describe('admin route guards', () => {
   const route = {} as ActivatedRouteSnapshot;
@@ -22,16 +23,18 @@ describe('admin route guards', () => {
     const router = {
       createUrlTree: vi.fn((commands: string[]) => ({ commands })),
     };
+    const dialog = { show: vi.fn().mockResolvedValue(false) };
 
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: HostContextService, useValue: { context: { mode: hostMode } } },
         { provide: Router, useValue: router },
+        { provide: UnderDevelopmentDialogService, useValue: dialog },
       ],
     });
 
-    return { auth, router };
+    return { auth, router, dialog };
   }
 
   it('waits for session restoration and allows an authenticated admin refresh', async () => {
@@ -70,28 +73,48 @@ describe('admin route guards', () => {
     expect(router.createUrlTree).toHaveBeenCalledWith(['/']);
   });
 
-  it('redirects an authenticated admin away from the login page', async () => {
+  it('redirects an authenticated admin to Website Management from login', async () => {
     configure('admin', true);
 
     await expect(TestBed.runInInjectionContext(() => adminLoginGuard(route, state))).resolves.toEqual({
-      commands: ['/admin/dashboard'],
+      commands: ['/admin/website'],
     });
   });
 
-  it('restricts a cashbook operator to the cashbook route', async () => {
-    const { router } = configure('admin', true, true, false);
+  it('shows the section dialog and redirects direct module URLs to Website Management', async () => {
+    const { router, dialog } = configure('admin', true, true, false);
 
     await expect(
-      TestBed.runInInjectionContext(() => adminAuthGuard(route, { url: '/admin/website' } as RouterStateSnapshot)),
-    ).resolves.toEqual({ commands: ['/admin/cashbook'] });
-    expect(router.createUrlTree).toHaveBeenCalledWith(['/admin/cashbook']);
+      TestBed.runInInjectionContext(() =>
+        underDevelopmentRouteGuard(
+          {
+            data: { underDevelopmentLabel: 'डॅशबोर्ड' },
+            routeConfig: { path: 'dashboard' },
+          } as unknown as ActivatedRouteSnapshot,
+          state,
+        ),
+      ),
+    ).resolves.toEqual({ commands: ['/admin/website'] });
+    expect(dialog.show).toHaveBeenCalledWith('डॅशबोर्ड');
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/admin/website']);
   });
 
-  it('allows a cashbook operator to open only the cashbook module', async () => {
+  it('allows authenticated operators to load Profile and Website Management', async () => {
     configure('admin', true, true, false);
 
     await expect(
-      TestBed.runInInjectionContext(() => adminAuthGuard(route, { url: '/admin/cashbook' } as RouterStateSnapshot)),
+      TestBed.runInInjectionContext(() => adminAuthGuard(route, { url: '/admin/profile' } as RouterStateSnapshot)),
     ).resolves.toBe(true);
+    await expect(
+      TestBed.runInInjectionContext(() => adminAuthGuard(route, { url: '/admin/website' } as RouterStateSnapshot)),
+    ).resolves.toBe(true);
+  });
+
+  it('redirects authenticated operators from login to Website Management', async () => {
+    configure('admin', true, true, false);
+
+    await expect(TestBed.runInInjectionContext(() => adminLoginGuard(route, state))).resolves.toEqual({
+      commands: ['/admin/website'],
+    });
   });
 });

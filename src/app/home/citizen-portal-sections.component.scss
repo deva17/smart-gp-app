@@ -27,8 +27,7 @@
   margin-bottom: 12px;
 }
 
-.portal-section-heading h2,
-.local-leadership-heading h3 {
+.portal-section-heading h2 {
   margin: 0;
   color: #0f4c3a;
   font-size: clamp(18px, 2.5vw, 22px);
@@ -36,8 +35,7 @@
   line-height: 1.4;
 }
 
-.portal-section-heading p,
-.local-leadership-heading p {
+.portal-section-heading p {
   margin: 4px 0 0;
   color: #60766d;
   font-size: 13px;
@@ -184,8 +182,7 @@
   --inner-padding-end: 14px;
 }
 
-.primary-button,
-.contact-button {
+.primary-button {
   min-height: 44px;
   --background: #0f4c3a;
   --background-activated: #0b3b2d;
@@ -282,12 +279,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.local-leadership-heading {
-  margin: 18px 6px 8px;
-  padding-top: 16px;
-  border-top: 1px solid #e7eee9;
-}
-
 .profile-card {
   overflow: hidden;
   margin: 0;
@@ -335,64 +326,213 @@
   line-height: 1.55;
 }
 
-.panchayat-leader-list {
+.leadership-hero {
   display: grid;
+  justify-items: center;
   gap: 10px;
+  margin: 0 auto 24px;
+  text-align: center;
 }
 
-.panchayat-leader-card {
-  min-height: 82px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.leadership-eyebrow {
+  display: inline-flex;
+  padding: 7px 14px;
+  border: 1px solid #f3d48b;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.leadership-hero h2 {
   margin: 0;
-  padding: 10px 12px;
-  border: 1px solid #e4eee8;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 5px 16px rgba(15, 76, 58, 0.05);
+  color: #064e3b;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 850;
+  line-height: 1.4;
 }
 
-.leader-avatar {
-  width: 52px;
-  height: 60px;
-  flex: 0 0 52px;
-  border-radius: 999px 999px 12px 12px;
+.leadership-accent {
+  display: flex;
+  width: 100px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.leadership-accent i {
+  flex: 1;
+  background: #059669;
+}
+
+.leadership-accent i:nth-child(2) {
+  background: #d97706;
+}
+
+.leadership-hero p {
+  margin: 0;
+  color: #526b61;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.leadership-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.leadership-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 18px 18px;
+  border: 1px solid #e2ebe5;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(6, 78, 59, 0.07);
+  text-align: center;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease;
+}
+
+.leadership-card:hover {
+  transform: translateY(-3px);
+  border-color: #b7d8c6;
+  box-shadow: 0 14px 30px rgba(6, 78, 59, 0.12);
+}
+
+.leader-role-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin-bottom: 16px;
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.role-sarpanch {
+  border-color: #f3d48b;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.role-deputy {
+  border-color: #a7f3d0;
+  background: #d1fae5;
+  color: #047857;
+}
+
+.role-officer {
+  border-color: #334155;
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+.role-staff {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.leadership-portrait {
+  display: grid;
+  width: 120px;
+  height: 120px;
+  flex: 0 0 120px;
+  place-items: center;
+  padding: 4px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #059669, #d97706);
+  box-shadow: 0 0 0 4px #ecfdf5;
+}
+
+.leadership-portrait img,
+.leadership-avatar-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 50%;
   background: #eaf3ee;
   object-fit: cover;
+  color: #0f4c3a;
 }
 
-.leader-copy {
-  min-width: 0;
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 2px;
+.leadership-avatar-fallback ion-icon {
+  width: 48px;
+  height: 48px;
 }
 
-.leader-copy span {
-  color: #60766d;
-  font-size: 11px;
+.leadership-card h3 {
+  margin: 17px 0 0;
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.5;
 }
 
-.leader-copy strong {
-  overflow: hidden;
-  color: #173a30;
-  font-size: 13px;
-  text-overflow: ellipsis;
-}
-
-.leader-copy small {
-  color: #71847b;
-  font-size: 11px;
-}
-
-.contact-button {
-  flex: 0 0 auto;
-  margin: 0;
-  --padding-start: 10px;
-  --padding-end: 10px;
+.leadership-subtitle {
+  min-height: 40px;
+  margin: 4px 0 14px;
+  color: #64748b;
   font-size: 12px;
+  line-height: 1.65;
+}
+
+.leadership-detail-pills {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+
+.leadership-detail-pill,
+.leadership-phone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 1px solid #dce8e0;
+  border-radius: 999px;
+  background: #f8faf9;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.leadership-phone-pill:not(.is-empty) {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #047857;
+}
+
+.leadership-contact-button {
+  width: 100%;
+  min-height: 42px;
+  margin: auto 0 0;
+  --border-color: #a7cbb7;
+  --border-radius: 12px;
+  --color: #047857;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.leadership-contact-button:hover {
+  --background: #ecfdf5;
 }
 
 .certificate-modal {
@@ -496,13 +636,11 @@ ion-toast {
     gap: 8px;
   }
 
-  .portal-section-heading h2,
-  .local-leadership-heading h3 {
+  .portal-section-heading h2 {
     font-size: 17px;
   }
 
-  .portal-section-heading p,
-  .local-leadership-heading p {
+  .portal-section-heading p {
     font-size: 12px;
   }
 
@@ -591,21 +729,13 @@ ion-toast {
     font-size: 10px;
   }
 
-  .panchayat-leader-card {
-    gap: 8px;
-    padding: 8px;
+  .leadership-card-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
 
-  .leader-avatar {
-    width: 44px;
-    height: 52px;
-    flex-basis: 44px;
-  }
-
-  .contact-button {
-    --padding-start: 7px;
-    --padding-end: 7px;
-    font-size: 11px;
+  .leadership-card {
+    padding: 20px 16px 16px;
   }
 }
 
@@ -613,10 +743,15 @@ ion-toast {
   .profile-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .leadership-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .certificate-card {
+  .certificate-card,
+  .leadership-card {
     transition: none;
   }
 }

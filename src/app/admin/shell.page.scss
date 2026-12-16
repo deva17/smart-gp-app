@@ -85,7 +85,7 @@ ion-menu ion-content {
   display: flex;
   min-height: 42px;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
   padding: 9px 11px;
   border-radius: 10px;
   color: #cbd5e1;
@@ -97,10 +97,54 @@ ion-menu ion-content {
     color 160ms ease;
 }
 
+.nav-label {
+  min-width: 0;
+  flex: 1;
+}
+
+.nav-link-disabled {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-link-disabled:hover {
+  background: rgba(148, 163, 184, 0.1);
+}
+
 .nav-link ion-icon {
   flex: 0 0 auto;
   color: #94a3b8;
   font-size: 18px;
+}
+
+.nav-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.nav-badge-active {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+.nav-badge-development {
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+}
+
+.nav-badge-development ion-icon {
+  font-size: 10px;
 }
 
 .nav-link:hover,
@@ -111,6 +155,15 @@ ion-menu ion-content {
 
 .nav-link.active ion-icon {
   color: #60a5fa;
+}
+
+.nav-link-featured.active {
+  background: rgba(16, 185, 129, 0.14);
+  color: #ecfdf5;
+}
+
+.nav-link-featured.active ion-icon {
+  color: #34d399;
 }
 
 .sidebar-footer {
