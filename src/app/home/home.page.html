@@ -59,11 +59,14 @@
     </div>
   </header>
 
-  <main [attr.id]="tenantLanding ? 'about' : null" class="dashboard-shell" [class.banner-hidden]="!config.banner.enabled">
+  <main
+    [attr.id]="tenantLanding ? 'about' : null"
+    class="dashboard-shell"
+    [class.banner-hidden]="!config.banner.enabled"
+  >
     @if (publicLoadMessage) {
     <p class="page-state page-error" role="status">{{ publicLoadMessage }}</p>
-    }
-    @if (config.banner.enabled) {
+    } @if (config.banner.enabled) {
     <app-tenant-banner-carousel
       [slides]="config.banner.slides"
       [villageName]="language.localize(config.villageName)"
@@ -81,7 +84,9 @@
       aria-labelledby="village-statistics-title"
     >
       <header class="village-statistics-heading">
-        <h2 id="village-statistics-title">{{ publicSection('overview')?.title || language.localize(config.statistics.title) }}</h2>
+        <h2 id="village-statistics-title">
+          {{ publicSection('overview')?.title || language.localize(config.statistics.title) }}
+        </h2>
         @if (config.statistics.source) {
         <p>{{ language.translate('statisticsDataSource') }}: {{ config.statistics.source }}</p>
         }
@@ -106,29 +111,29 @@
         </article>
         }
       </div>
-      @if (publicSection('overview'); as overview) {
-      @for (field of overview.fields; track field.id) {
-      @if (field.type === 'percentage') {
+      @if (publicSection('overview'); as overview) { @for (field of overview.fields; track field.id) { @if (field.type
+      === 'percentage') {
       <article class="village-statistic-card">
         <span>{{ field.label }}</span>
         <strong>{{ publicFieldValue(field) }}</strong>
       </article>
-      }
-      }
-      }
+      } } }
     </section>
-    }
-    @if (hasPublicCitizenPortalSection()) {
+    } @if (hasPublicCitizenPortalSection()) {
     <app-citizen-portal-sections
       id="citizen-services"
       [content]="config.citizenPortal"
       [websiteSections]="tenantLanding ? publicWebsite?.sections : undefined"
+      [tenantName]="language.localize(config.name)"
+      [taluka]="language.localize(config.panchayatSamiti)"
+      [district]="language.localize(config.district)"
     ></app-citizen-portal-sections>
-    }
-    @if (tenantLanding && publicWebsite) {
-    <app-subdomain-buildings id="development" [subdomain]="publicWebsite.subdomain || tenantSlug"></app-subdomain-buildings>
-    }
-    @if (publicSection('announcements'); as notices) {
+    } @if (tenantLanding && publicWebsite) {
+    <app-subdomain-buildings
+      id="development"
+      [subdomain]="publicWebsite.subdomain || tenantSlug"
+    ></app-subdomain-buildings>
+    } @if (publicSection('announcements'); as notices) {
     <section class="notice-card managed-announcement" id="announcements">
       <div class="notice-icon"><ion-icon name="megaphone-outline"></ion-icon></div>
       <div class="notice-copy">
@@ -138,13 +143,11 @@
         }
       </div>
     </section>
-    }
-    @if (tenantLanding && publicWebsite) {
+    } @if (tenantLanding && publicWebsite) {
     <app-subdomain-local-businesses
       [subdomain]="publicWebsite.subdomain || tenantSlug"
     ></app-subdomain-local-businesses>
-    }
-    @if (!tenantLanding) {
+    } @if (!tenantLanding) {
     <div class="dashboard-content">
       <section id="about" class="welcome-banner">
         <div>
@@ -197,10 +200,8 @@
   </main>
 
   @if (tenantLanding && publicWebsite && publicWebsite.footer.visible) {
-    <app-gp-portal-footer [website]="publicWebsite"></app-gp-portal-footer>
-  }
-
-  @if (!tenantLanding) {
+  <app-gp-portal-footer [website]="publicWebsite"></app-gp-portal-footer>
+  } @if (!tenantLanding) {
   <nav class="bottom-nav" [attr.aria-label]="language.translate('home')">
     <button type="button" class="active">
       <ion-icon name="grid-outline"></ion-icon><span>{{ language.translate('home') }}</span>

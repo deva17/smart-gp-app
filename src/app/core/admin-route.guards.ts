@@ -6,6 +6,7 @@ import { filter, firstValueFrom, take } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
 import { HostContextService } from '../services/host-context.service';
+import { UnderDevelopmentDialogService } from '../admin/under-development-dialog.service';
 
 async function waitForAuthInitialization(auth: AuthService): Promise<void> {
   if (auth.initialized()) {
@@ -15,7 +16,7 @@ async function waitForAuthInitialization(auth: AuthService): Promise<void> {
   await firstValueFrom(toObservable(auth.initialized).pipe(filter(Boolean), take(1)));
 }
 
-export const adminAuthGuard: CanActivateFn = async (_route, state) => {
+export const adminAuthGuard: CanActivateFn = async () => {
   const router = inject(Router);
   if (inject(HostContextService).context.mode !== 'admin') {
     return router.createUrlTree(['/']);
@@ -25,9 +26,6 @@ export const adminAuthGuard: CanActivateFn = async (_route, state) => {
   await waitForAuthInitialization(auth);
   if (!auth.isAuthenticated()) {
     return router.createUrlTree(['/login']);
-  }
-  if (!auth.hasFullAdminAccess() && !state.url.startsWith('/admin/cashbook')) {
-    return router.createUrlTree(['/admin/cashbook']);
   }
   return true;
 };
@@ -44,7 +42,16 @@ export const adminLoginGuard: CanActivateFn = async () => {
 
   const auth = inject(AuthService);
   await waitForAuthInitialization(auth);
-  return auth.isAuthenticated()
-    ? router.createUrlTree([auth.hasFullAdminAccess() ? '/admin/dashboard' : '/admin/cashbook'])
-    : true;
+  return auth.isAuthenticated() ? router.createUrlTree(['/admin/website']) : true;
+};
+
+export const underDevelopmentRouteGuard: CanActivateFn = async (route) => {
+  const dialog = inject(UnderDevelopmentDialogService);
+  const router = inject(Router);
+  const sectionName =
+    typeof route.data['underDevelopmentLabel'] === 'string'
+      ? route.data['underDevelopmentLabel']
+      : route.routeConfig?.path ?? 'हा विभाग';
+  await dialog.show(sectionName);
+  return router.createUrlTree(['/admin/website']);
 };

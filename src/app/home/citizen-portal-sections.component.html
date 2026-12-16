@@ -15,8 +15,7 @@
         <div class="tax-amount-grid">
           @for (field of websiteSectionFields('citizenServices'); track field.id) {
             <div>
-              <span>{{ field.label }}</span
-              ><strong>{{ websiteFieldValue(field) }}</strong>
+              <span>{{ field.label }}</span><strong>{{ websiteFieldValue(field) }}</strong>
             </div>
           }
         </div>
@@ -107,8 +106,7 @@
         <div class="tax-amount-grid">
           @for (field of websiteSectionFields('onlineTax'); track field.id) {
             <div>
-              <span>{{ field.label }}</span
-              ><strong>{{ websiteFieldValue(field) }}</strong>
+              <span>{{ field.label }}</span><strong>{{ websiteFieldValue(field) }}</strong>
             </div>
           }
         </div>
@@ -157,33 +155,15 @@
   }
 
   @if (isWebsiteSectionVisible('officials')) {
-    <section class="portal-section leadership-section" aria-labelledby="administrative-officials-title">
-      <header class="portal-section-heading">
-        <div>
-          <h2 id="administrative-officials-title">
-            {{ websiteSectionTitle('officials', 'पदाधिकारी व कर्मचारी') }}
-          </h2>
-          <p>ग्रामपंचायत नेतृत्व व प्रशासन</p>
-        </div>
-        <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
-      </header>
-
-      @if (websiteSectionFields('officials').length > 0) {
-        <div class="tax-amount-grid">
-          @for (field of websiteSectionFields('officials'); track field.id) {
-            <div>
-              <span>{{ field.label }}</span
-              ><strong>{{ websiteFieldValue(field) }}</strong>
-            </div>
-          }
-        </div>
-      }
-
-      @if (content.administrativeOfficials.length > 0) {
-        <div class="local-leadership-heading">
-          <h3>जिल्हा व पंचायत समिती प्रशासन</h3>
-          <p>जिल्हा परिषद व पंचायत समिती स्तरावरील अधिकारी</p>
-        </div>
+    @if (content.administrativeOfficials.length > 0) {
+      <section class="portal-section district-administration-section" aria-labelledby="district-administration-title">
+        <header class="portal-section-heading">
+          <div>
+            <h2 id="district-administration-title">जिल्हा व पंचायत समिती प्रशासन</h2>
+            <p>जिल्हा परिषद व पंचायत समिती स्तरावरील अधिकारी</p>
+          </div>
+          <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+        </header>
         <div class="profile-grid district-administration-grid">
           @for (profile of content.administrativeOfficials; track profile.id) {
             <ion-card class="profile-card">
@@ -202,73 +182,81 @@
             </ion-card>
           }
         </div>
-      }
+      </section>
+    }
 
-      <div class="local-leadership-heading">
-        <h3>ग्रामपंचायत नेतृत्व</h3>
-        <p>सरपंच व उपसरपंच</p>
-      </div>
-      <div class="panchayat-leader-list">
-        @for (profile of content.panchayatOfficials; track profile.id) {
-          <ion-card class="panchayat-leader-card">
-            <img
-              class="leader-avatar"
-              [src]="profile.photoUrl || placeholderAvatar"
-              [alt]="profile.name"
-              loading="lazy"
-              (error)="handleProfileImageError($event)"
-            />
-            <div class="leader-copy">
-              <span>{{ profile.role }}</span>
-              <strong>{{ profile.name || '—' }}</strong>
-              <small>{{ profile.phone || '—' }}</small>
-            </div>
-            @if (profile.phone.trim()) {
-              <ion-button
-                class="contact-button"
-                [href]="'tel:' + profile.phone"
-                [attr.aria-label]="profile.role + ' संपर्क'"
-              >
-                <ion-icon slot="start" name="call-outline"></ion-icon>
-                संपर्क
-              </ion-button>
-            } @else {
-              <ion-button class="contact-button" (click)="contactUnavailable(profile)">
-                <ion-icon slot="start" name="call-outline"></ion-icon>
-                संपर्क
-              </ion-button>
-            }
-          </ion-card>
-        }
-      </div>
-    </section>
-
-    <section class="portal-section staff-section" aria-labelledby="staff-section-title">
-      <header class="portal-section-heading">
-        <div>
-          <h2 id="staff-section-title">ग्रामपंचायत कर्मचारी</h2>
-          <p>प्रशासकीय सेवक व कर्मचारी</p>
-        </div>
-        <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+    <section class="portal-section leadership-section" aria-labelledby="leadership-title">
+      <header class="leadership-hero">
+        <span class="leadership-eyebrow">ग्रामपंचायत प्रशासन व नेतृत्व</span>
+        <h2 id="leadership-title">सरपंच व ग्रामपंचायत पदाधिकारी</h2>
+        <span class="leadership-accent" aria-hidden="true"> <i></i><i></i><i></i> </span>
+        <p>{{ leadershipLocation() }}</p>
       </header>
 
-      <div class="profile-grid">
-        @for (profile of content.staff; track profile.id) {
-          <ion-card class="profile-card">
-            <div class="arch-photo">
-              <img
-                [src]="profile.photoUrl || placeholderAvatar"
-                [alt]="profile.name"
-                loading="lazy"
-                (error)="handleProfileImageError($event)"
-              />
+      @if (websiteSectionFields('officials').length > 0) {
+        <div class="tax-amount-grid">
+          @for (field of websiteSectionFields('officials'); track field.id) {
+            <div>
+              <span>{{ field.label }}</span><strong>{{ websiteFieldValue(field) }}</strong>
             </div>
-            <div class="profile-copy">
-              <h3>{{ profile.name || '—' }}</h3>
-              <p>{{ profile.role || '—' }}</p>
-              <small>{{ profile.phone || '—' }}</small>
+          }
+        </div>
+      }
+
+      <div class="leadership-card-grid">
+        @for (profile of localLeadershipProfiles; track profile.id) {
+          <article class="leadership-card">
+            <span [class]="roleBadgeClass(profile)">{{ profile.role.trim() || '—' }}</span>
+            <div class="leadership-portrait">
+              @if (profile.photoUrl.trim()) {
+                <img
+                  [src]="profile.photoUrl.trim()"
+                  [alt]="profile.name || 'ग्रामपंचायत पदाधिकारी'"
+                  loading="lazy"
+                  (error)="handleProfileImageError($event)"
+                />
+              } @else {
+                <span class="leadership-avatar-fallback" aria-hidden="true">
+                  <ion-icon name="person-outline"></ion-icon>
+                </span>
+              }
             </div>
-          </ion-card>
+            <h3>{{ profile.name.trim() || '—' }}</h3>
+            <p class="leadership-subtitle">{{ profile.role.trim() || '—' }} · {{ tenantName || 'ग्रामपंचायत' }}</p>
+            <div class="leadership-detail-pills">
+              <span class="leadership-detail-pill">{{ profile.role.trim() || '—' }}</span>
+              @if (hasPhoneNumber(profile)) {
+                <a class="leadership-phone-pill" [href]="phoneHref(profile)">
+                  <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+                  {{ phoneLabel(profile) }}
+                </a>
+              } @else {
+                <span class="leadership-phone-pill is-empty">—</span>
+              }
+            </div>
+            @if (hasPhoneNumber(profile)) {
+              <ion-button
+                class="leadership-contact-button"
+                fill="outline"
+                expand="block"
+                [href]="phoneHref(profile)"
+                [attr.aria-label]="profile.role + ' संपर्क साधा'"
+              >
+                <ion-icon slot="start" name="call-outline"></ion-icon>
+                संपर्क साधा
+              </ion-button>
+            } @else {
+              <ion-button
+                class="leadership-contact-button"
+                fill="outline"
+                expand="block"
+                (click)="contactUnavailable(profile)"
+              >
+                <ion-icon slot="start" name="call-outline"></ion-icon>
+                संपर्क साधा
+              </ion-button>
+            }
+          </article>
         }
       </div>
     </section>

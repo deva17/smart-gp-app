@@ -10,7 +10,7 @@ import { LoginPage } from './login.page';
 describe('LoginPage', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  it('navigates to the admin dashboard after successful login from /login', async () => {
+  it('navigates to Website Management after successful login', async () => {
     const signIn = vi.fn().mockResolvedValue(undefined);
     const router = {
       url: '/login',
@@ -35,7 +35,32 @@ describe('LoginPage', () => {
     await page.onSubmit(new SubmitEvent('submit'));
 
     expect(signIn).toHaveBeenCalledWith('operator@example.com', 'password');
-    expect(router.navigate).toHaveBeenCalledWith(['/admin/dashboard'], { replaceUrl: true });
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/website'], { replaceUrl: true });
+  });
+
+  it('navigates an operator to Website Management after successful login', async () => {
+    const router = {
+      url: '/login',
+      parseUrl: vi.fn().mockReturnValue({
+        root: { children: { primary: { segments: [{ path: 'login' }] } } },
+      }),
+      navigate: vi.fn().mockResolvedValue(true),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { signIn: vi.fn().mockResolvedValue(undefined) } },
+        { provide: LanguageService, useValue: { translate: (key: string) => key } },
+        { provide: Router, useValue: router },
+      ],
+    });
+
+    const page = TestBed.runInInjectionContext(() => new LoginPage());
+    page.email.set('operator@example.com');
+    page.password.set('password');
+    await page.onSubmit(new SubmitEvent('submit'));
+
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/website'], { replaceUrl: true });
   });
 
   it('does not navigate when authentication fails', async () => {

@@ -57,7 +57,12 @@ describe('WebsiteManagerPage', () => {
         { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
         {
           provide: AuthService,
-          useValue: { user: signal(null), isSuperAdmin: signal(true), assignedTenants: signal([]) },
+          useValue: {
+            user: signal(null),
+            isSuperAdmin: signal(true),
+            hasFullAdminAccess: signal(true),
+            assignedTenants: signal([]),
+          },
         },
       ],
     }).compileComponents();
@@ -145,7 +150,12 @@ describe('WebsiteManagerPage', () => {
         { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
         {
           provide: AuthService,
-          useValue: { user: signal(null), isSuperAdmin: signal(false), assignedTenants: signal([]) },
+          useValue: {
+            user: signal(null),
+            isSuperAdmin: signal(false),
+            hasFullAdminAccess: signal(false),
+            assignedTenants: signal([]),
+          },
         },
       ],
     }).compileComponents();
@@ -263,6 +273,7 @@ describe('WebsiteManagerPage', () => {
           useValue: {
             user: signal(null),
             isSuperAdmin: signal(false),
+            hasFullAdminAccess: signal(false),
             assignedTenants: signal([assignedTenant]),
           },
         },
@@ -319,7 +330,12 @@ describe('WebsiteManagerPage', () => {
         { provide: TenantMediaService, useValue: { uploadImage: vi.fn() } },
         {
           provide: AuthService,
-          useValue: { user: signal(null), isSuperAdmin: signal(true), assignedTenants: signal([]) },
+          useValue: {
+            user: signal(null),
+            isSuperAdmin: signal(true),
+            hasFullAdminAccess: signal(true),
+            assignedTenants: signal([]),
+          },
         },
       ],
     }).compileComponents();

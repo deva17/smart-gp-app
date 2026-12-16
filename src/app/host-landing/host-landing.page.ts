@@ -30,7 +30,7 @@ export class HostLandingPage {
 
       const pathSegments = this.router.parseUrl(this.router.url).root.children['primary']?.segments ?? [];
       if (pathSegments.length === 0) {
-        void this.router.navigateByUrl('/admin/dashboard', { replaceUrl: true });
+        void this.router.navigateByUrl('/admin/website', { replaceUrl: true });
       }
     });
   }

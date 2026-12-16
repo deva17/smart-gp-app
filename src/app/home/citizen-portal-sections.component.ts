@@ -27,7 +27,6 @@ import {
   downloadOutline,
   heartOutline,
   openOutline,
-  peopleOutline,
   personOutline,
   ribbonOutline,
   searchOutline,
@@ -96,6 +95,9 @@ const PLACEHOLDER_AVATAR =
 export class CitizenPortalSectionsComponent {
   @Input({ required: true }) content!: CitizenPortalContent;
   @Input() websiteSections?: WebsiteSection[];
+  @Input() tenantName = '';
+  @Input() taluka = '';
+  @Input() district = '';
 
   readonly placeholderAvatar = PLACEHOLDER_AVATAR;
   readonly showAllCertificates = signal(false);
@@ -120,7 +122,6 @@ export class CitizenPortalSectionsComponent {
       downloadOutline,
       heartOutline,
       openOutline,
-      peopleOutline,
       personOutline,
       ribbonOutline,
       searchOutline,
@@ -131,6 +132,44 @@ export class CitizenPortalSectionsComponent {
   get visibleCertificateServices(): CertificateService[] {
     const services = this.content?.certificateServices ?? [];
     return this.showAllCertificates() ? services : services.slice(0, 8);
+  }
+
+  get localLeadershipProfiles(): CitizenProfile[] {
+    return [...(this.content?.panchayatOfficials ?? []), ...(this.content?.staff ?? [])];
+  }
+
+  leadershipLocation(): string {
+    return [
+      this.tenantName.trim() || 'ग्रामपंचायत',
+      this.taluka.trim() ? `ता. ${this.taluka.trim()}` : '',
+      this.district.trim() ? `जि. ${this.district.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  roleBadgeClass(profile: CitizenProfile): string {
+    const role = profile.role.trim();
+    if (role.includes('उपसरपंच')) return 'leader-role-badge role-deputy';
+    if (role.includes('सरपंच')) return 'leader-role-badge role-sarpanch';
+    if (role.includes('ग्रामपंचायत अधिकारी')) return 'leader-role-badge role-officer';
+    return 'leader-role-badge role-staff';
+  }
+
+  phoneLabel(profile: CitizenProfile): string {
+    const digits = profile.phone.replace(/\D/g, '');
+    if (!digits) return '—';
+    const nationalNumber = digits.startsWith('91') && digits.length > 10 ? digits.slice(2) : digits.replace(/^0/, '');
+    if (nationalNumber.length !== 10) return '—';
+    return `+91 ${nationalNumber}`;
+  }
+
+  phoneHref(profile: CitizenProfile): string {
+    return `tel:${this.phoneLabel(profile).replace(/\s/g, '')}`;
+  }
+
+  hasPhoneNumber(profile: CitizenProfile): boolean {
+    return this.phoneLabel(profile) !== '—';
   }
 
   isWebsiteSectionVisible(key: WebsiteSectionKey): boolean {

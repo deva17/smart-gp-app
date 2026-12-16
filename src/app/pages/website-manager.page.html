@@ -1,5 +1,11 @@
 <ion-content class="page-content">
   <main class="website-page">
+    @if (!auth.hasFullAdminAccess()) {
+    <p class="status-message" role="note">
+      सूचना: सध्या फक्त 'वेबसाइट व्यवस्थापन' विभाग सक्रिय आहे. कृपया आपल्या ग्रामपंचायतीचे बॅनर, पदाधिकारी, कर्मचारी,
+      शासकीय इमारती, स्थानिक व्यवसाय आणि फुटर माहिती भरून 'डेटाबेसमध्ये जतन करा व सबडोमेनवर प्रकाशित करा' वर क्लिक करा.
+    </p>
+    }
     <header class="page-heading">
       <div>
         <p class="eyebrow">सार्वजनिक पोर्टल</p>

@@ -24,6 +24,7 @@ describe('SupabaseGpSyncTransportService', () => {
           gram_panchayat_id: 'gp-baudhnagar',
           collection: 'transactions',
           client_tx_id: 'tx-1',
+          payload: record.data,
         }),
       ],
       { onConflict: 'tenant_slug,collection,client_tx_id' },
@@ -71,7 +72,7 @@ describe('SupabaseGpSyncTransportService', () => {
           gram_panchayat_id: 'tenant-database-id',
           client_tx_id: record.client_tx_id,
           collection: record.collection,
-          data: record.data,
+          payload: record.data,
           created_at: record.created_at,
           updated_at: record.updated_at,
         },
@@ -88,6 +89,8 @@ describe('SupabaseGpSyncTransportService', () => {
         synced: true,
       }),
     ]);
+    expect(query.select).toHaveBeenCalledWith(expect.stringContaining('payload'));
+    expect(query.select.mock.calls[0][0]).not.toMatch(/\bdata\b/);
   });
 
   it('fetches all pages instead of truncating tenants at the Supabase row limit', async () => {
@@ -97,7 +100,7 @@ describe('SupabaseGpSyncTransportService', () => {
       gram_panchayat_id: record.gram_panchayat_id,
       client_tx_id: `tx-${index}`,
       collection: record.collection,
-      data: record.data,
+      payload: record.data,
       created_at: record.created_at,
       updated_at: record.updated_at,
     }));

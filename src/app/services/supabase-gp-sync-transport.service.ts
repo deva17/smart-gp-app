@@ -8,7 +8,7 @@ interface GpStoreRow {
   gram_panchayat_id: string;
   client_tx_id: string;
   collection: GpStoredRecord['collection'];
-  data: GpStoredRecord['data'];
+  payload: GpStoredRecord['data'];
   normalized_property_number?: string;
   revision_history?: GpStoredRecord['revision_history'];
   created_at: string;
@@ -31,7 +31,7 @@ export class SupabaseGpSyncTransportService implements GpSyncTransport {
       gram_panchayat_id: record.gram_panchayat_id,
       client_tx_id: record.client_tx_id,
       collection: record.collection,
-      data: record.data,
+      payload: record.data,
       ...(record.normalized_property_number ? { normalized_property_number: record.normalized_property_number } : {}),
       ...(record.revision_history ? { revision_history: record.revision_history } : {}),
       created_at: record.created_at,
@@ -52,7 +52,7 @@ export class SupabaseGpSyncTransportService implements GpSyncTransport {
       const { data, error } = await this.supabase
         .from('gp_store_records')
         .select(
-          'tenant_slug, gram_panchayat_id, client_tx_id, collection, data, normalized_property_number, revision_history, created_at, updated_at',
+          'tenant_slug, gram_panchayat_id, client_tx_id, collection, payload, normalized_property_number, revision_history, created_at, updated_at',
         )
         .eq('tenant_slug', scope.subdomain)
         .order('updated_at', { ascending: true })
@@ -67,7 +67,7 @@ export class SupabaseGpSyncTransportService implements GpSyncTransport {
         const record = row as unknown as GpStoreRow;
         return {
           collection: record.collection,
-          data: record.data,
+          data: record.payload,
           gram_panchayat_id: scope.gram_panchayat_id,
           subdomain: record.tenant_slug,
           client_tx_id: record.client_tx_id,
