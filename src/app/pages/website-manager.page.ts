@@ -63,8 +63,6 @@ const DEFAULT_FOOTER_SCHEME_LINKS: Record<string, { label: string; key: Translat
   rti: { label: 'माहितीचा अधिकार (RTI 2005)', key: 'footerSchemeRti' },
 };
 
-type WebsiteSetupStep = 'branding' | 'sections' | 'officials' | 'contact';
-
 @Component({
   selector: 'app-website-manager-page',
   standalone: true,
@@ -83,13 +81,6 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   readonly language = inject(LanguageService);
 
   readonly tenants = signal<TenantSummary[]>([]);
-  readonly websiteSteps: { id: WebsiteSetupStep; label: TranslationKey }[] = [
-    { id: 'branding', label: 'branding' },
-    { id: 'sections', label: 'publicSections' },
-    { id: 'officials', label: 'officialsStep' },
-    { id: 'contact', label: 'contactOffice' },
-  ];
-  readonly activeWebsiteStep = signal<WebsiteSetupStep>('branding');
   readonly selectedSlug = signal('');
   readonly config = signal<TenantSiteConfig | null>(null);
   readonly banners = signal<WebsiteBannerItem[]>([]);
@@ -138,24 +129,6 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   }
   readonly statusMessage = signal('');
 
-  get websiteStepIndex(): number {
-    return this.websiteSteps.findIndex((step) => step.id === this.activeWebsiteStep());
-  }
-
-  selectWebsiteStep(step: WebsiteSetupStep): void {
-    this.activeWebsiteStep.set(step);
-  }
-
-  previousWebsiteStep(): void {
-    const previousStep = this.websiteSteps[this.websiteStepIndex - 1];
-    if (previousStep) this.activeWebsiteStep.set(previousStep.id);
-  }
-
-  nextWebsiteStep(): void {
-    const nextStep = this.websiteSteps[this.websiteStepIndex + 1];
-    if (nextStep) this.activeWebsiteStep.set(nextStep.id);
-  }
-
   constructor() {
     addIcons({ businessOutline, checkmarkCircleOutline, eyeOutline, imageOutline, locationOutline, trashOutline });
   }
@@ -186,7 +159,6 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   }
 
   loadTenant(slug: string): void {
-    this.activeWebsiteStep.set('branding');
     this.selectedSlug.set(slug);
     const selectedTenant = this.tenants().find((tenant) => tenant.slug === slug);
     this.footer.set(

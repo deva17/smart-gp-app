@@ -13,11 +13,11 @@ ion-split-pane {
 
 ion-menu {
   --width: var(--sidebar-width);
-  --background: #211b52;
+  --background: #0f172a;
 }
 
 ion-menu ion-content {
-  --background: #211b52;
+  --background: #0f172a;
 }
 
 .sidebar {
@@ -25,7 +25,7 @@ ion-menu ion-content {
   min-height: 100%;
   flex-direction: column;
   padding: 22px 14px 14px;
-  background: #211b52;
+  background: #0f172a;
   color: #e2e8f0;
 }
 
@@ -95,23 +95,6 @@ ion-menu ion-content {
   transition:
     background 160ms ease,
     color 160ms ease;
-}
-
-.nav-link-disabled {
-  cursor: not-allowed;
-  opacity: 0.72;
-}
-
-.nav-link-disabled:hover {
-  background: transparent;
-  color: #cbd5e1;
-}
-
-.nav-link-disabled .nav-badge-development {
-  max-width: 116px;
-  white-space: normal;
-  text-align: center;
-  line-height: 1.15;
 }
 
 .nav-label {
@@ -229,7 +212,7 @@ ion-menu ion-content {
   flex: 1 1 0%;
   flex-direction: column;
   overflow: hidden;
-  background: var(--gramsetu-surface);
+  background: #f8fafc;
 }
 
 .admin-header {
@@ -238,7 +221,7 @@ ion-menu ion-content {
 }
 
 .admin-header ion-toolbar {
-  --background: #211b52;
+  --background: #0f172a;
   --color: #fff;
   --min-height: 66px;
   padding: 0 22px;
@@ -263,24 +246,6 @@ ion-menu ion-content {
   color: #fff;
   font: inherit;
   font-size: 10px;
-}
-
-.header-preview-link {
-  display: inline-flex;
-  min-height: 34px;
-  align-items: center;
-  padding: 0 10px;
-  border: 1px solid rgb(230 165 26 / 40%);
-  border-radius: 8px;
-  color: #ffe29a;
-  font-size: 11px;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.header-preview-link:hover {
-  background: rgb(230 165 26 / 12%);
 }
 
 .sr-only {
@@ -338,7 +303,7 @@ ion-menu ion-content {
   justify-content: flex-end;
   gap: 6px;
   padding: 3px 28px 5px;
-  background: #211b52;
+  background: #0f172a;
   color: #a7f3d0;
   font-size: 10px;
 }
@@ -477,12 +442,6 @@ ion-router-outlet {
   .tenant-switcher select {
     max-width: 100px;
     min-height: 30px;
-  }
-
-  .header-preview-link {
-    min-height: 30px;
-    padding-inline: 7px;
-    font-size: 9px;
   }
 
   .header-avatar {

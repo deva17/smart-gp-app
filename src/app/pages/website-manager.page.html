@@ -1,5 +1,5 @@
 <ion-content class="page-content">
-  <main class="website-page" [attr.data-website-step]="activeWebsiteStep()">
+  <main class="website-page">
     @if (!auth.hasFullAdminAccess()) {
     <p class="status-message" role="note">{{ language.translate('operatorWebsiteNotice') }}</p>
     }
@@ -37,31 +37,7 @@
     </section>
 
     @if (config()) {
-    <nav class="website-setup-steps" [attr.aria-label]="language.translate('websiteSetupSteps')">
-      @for (step of websiteSteps; track step.id; let index = $index) {
-      <button
-        type="button"
-        [class.active]="activeWebsiteStep() === step.id"
-        [attr.aria-current]="activeWebsiteStep() === step.id ? 'step' : null"
-        (click)="selectWebsiteStep(step.id)"
-      >
-        <span>{{ index + 1 }}</span>{{ language.translate(step.label) }}
-      </button>
-      }
-    </nav>
-    <aside class="website-live-preview" aria-live="polite">
-      <span class="preview-status">{{ language.translate('livePreview') }}</span>
-      <div class="preview-emblem"><ion-icon name="business-outline" aria-hidden="true"></ion-icon></div>
-      <div class="preview-copy">
-        <strong>{{ language.localize(config()?.name) }}</strong>
-        <span>{{ language.localize(config()?.villageName) }} · {{ language.localize(config()?.district) }}</span>
-        <small>{{ language.localize(config()?.welcomeTitle) }}</small>
-      </div>
-      <a [href]="previewUrl()" target="_blank" rel="noopener noreferrer">
-        {{ language.translate('frontendPreview') }} ↗
-      </a>
-    </aside>
-    <section class="panel banner-panel" data-website-step-index="branding">
+    <section class="panel banner-panel">
       <div class="panel-heading">
         <div>
           <p class="eyebrow">{{ language.translate('branding') }}</p>
@@ -165,7 +141,7 @@
       <p class="helper-text">{{ language.translate('bannerPhotoHint') }}</p>
     </section>
 
-    <section class="panel dynamic-panel" data-website-step-index="branding">
+    <section class="panel dynamic-panel">
       <header class="panel-heading">
         <div>
           <p class="eyebrow">{{ language.translate('basicInformation') }}</p>
@@ -224,7 +200,7 @@
       </div>
     </section>
 
-    <section class="panel dynamic-panel" data-website-step-index="sections">
+    <section class="panel dynamic-panel">
       <header class="panel-heading">
         <div>
           <p class="eyebrow">{{ language.translate('citizen') }}</p>
@@ -285,7 +261,7 @@
       </div>
     </section>
 
-    <section class="panel fixed-stats-panel" data-website-step-index="sections">
+    <section class="panel fixed-stats-panel">
       <div>
         <p class="eyebrow">{{ language.translate('staticSections') }}</p>
         <h2>{{ language.translate('taxFinancialSummary') }}</h2>
@@ -300,7 +276,7 @@
       </label>
     </section>
 
-    <section class="panel dynamic-panel" data-website-step-index="officials">
+    <section class="panel dynamic-panel">
       <header class="panel-heading">
         <div>
           <p class="eyebrow">{{ language.translate('administration') }}</p>
@@ -373,7 +349,7 @@
       </div>
     </section>
 
-    <section class="panel dynamic-panel" data-website-step-index="officials">
+    <section class="panel dynamic-panel">
       <header class="panel-heading">
         <div>
           <p class="eyebrow">{{ language.translate('localLeadership') }}</p>
@@ -455,7 +431,7 @@
       </div>
     </section>
 
-    <section class="panel dynamic-panel" data-website-step-index="officials">
+    <section class="panel dynamic-panel">
       <header class="panel-heading">
         <div>
           <p class="eyebrow">{{ language.translate('staff') }}</p>
@@ -533,7 +509,7 @@
       </div>
     </section>
 
-    <section class="panel government-buildings-panel footer-settings-panel" data-website-step-index="contact">
+    <section class="panel government-buildings-panel footer-settings-panel">
       <header class="panel-heading">
         <div>
           <p class="eyebrow">{{ language.translate('publicPortal') }}</p>
@@ -830,7 +806,7 @@
       </div>
     </section>
 
-    <section class="panel government-buildings-panel" data-website-step-index="sections">
+    <section class="panel government-buildings-panel">
       <header class="panel-heading">
         <div>
           <p class="eyebrow">{{ language.translate('publicFacilitiesEyebrow') }}</p>
@@ -1030,7 +1006,7 @@
       }
     </section>
 
-    <section class="panel local-businesses-panel" data-website-step-index="sections">
+    <section class="panel local-businesses-panel">
       <header class="panel-heading">
         <div>
           <p class="eyebrow">{{ language.translate('publicDirectory') }}</p>
@@ -1162,7 +1138,7 @@
       }
     </section>
 
-    <section class="sections-panel" data-website-step-index="sections">
+    <section class="sections-panel">
       <header class="panel-heading section-list-heading">
         <div>
           <p class="eyebrow">{{ language.translate('visibilityAndText') }}</p>
@@ -1215,26 +1191,6 @@
       </article>
       } }
     </section>
-    <nav class="website-step-pagination" [attr.aria-label]="language.translate('websiteSetupSteps')">
-      <button type="button" class="step-back" [disabled]="websiteStepIndex === 0" (click)="previousWebsiteStep()">
-        {{ language.translate('previousStep') }}
-      </button>
-      <span>{{ websiteStepIndex + 1 }} / {{ websiteSteps.length }}</span>
-      @if (websiteStepIndex < websiteSteps.length - 1) {
-      <button type="button" class="step-next" (click)="nextWebsiteStep()">
-        {{ language.translate('nextStep') }} →
-      </button>
-      } @else {
-      <button
-        type="button"
-        class="step-next"
-        (click)="save()"
-        [disabled]="isSaving() || buildingsLoading() || localBusinessesLoading() || !!savingBusinessId() || !buildingsConfig() || isImageUploadInProgress()"
-      >
-        {{ isSaving() ? language.translate('saving') : language.translate('saveAndPublish') }}
-      </button>
-      }
-    </nav>
     } @if (statusMessage()) {
     <p class="status-message" role="status">{{ statusMessage() }}</p>
     }

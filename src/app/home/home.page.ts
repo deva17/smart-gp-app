@@ -1,6 +1,5 @@
 import { Component, ChangeDetectorRef, EventEmitter, inject, Input, Output, signal, ViewChild } from '@angular/core';
 import type { ElementRef, OnDestroy, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -56,7 +55,6 @@ import { SubdomainLocalBusinessesComponent } from './subdomain-local-businesses.
     IonContent,
     IonIcon,
     IonSpinner,
-    FormsModule,
     DashboardItemCardComponent,
     LanguageSelectorComponent,
     SectionHeadingComponent,
@@ -87,7 +85,6 @@ export class CitizenDashboardPage implements OnInit, OnDestroy {
   menuOpen = false;
   readonly animatedStatisticValues = signal<Record<string, string>>({});
   readonly statisticsVisible = signal(false);
-  readonly searchQuery = signal('');
 
   private statisticsObserver?: IntersectionObserver;
   private animationFrameId = 0;
@@ -177,24 +174,6 @@ export class CitizenDashboardPage implements OnInit, OnDestroy {
     this.menuOpen = !this.menuOpen;
   }
 
-  get headerLocation(): string {
-    const parts = [
-      this.language.localize(this.config?.panchayatSamiti),
-      this.language.localize(this.config?.district),
-    ].filter((part) => part.trim());
-    return parts.join(' · ') || this.language.localize(this.config?.subtitle);
-  }
-
-  searchPublicPortal(): void {
-    const query = this.searchQuery().trim().toLocaleLowerCase();
-    const targetId = /(tax|कर|मालमत्ता|संपत्ति|पाणी|जल)/i.test(query)
-      ? 'tax-section'
-      : /(notice|सूचना|परिपत्रक|नोटिस)/i.test(query)
-        ? 'announcements'
-        : 'citizen-services';
-    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
   closeMenu(): void {
     this.menuOpen = false;
   }
@@ -205,7 +184,9 @@ export class CitizenDashboardPage implements OnInit, OnDestroy {
 
   isPublicSectionVisible(key: WebsiteSectionKey): boolean {
     return (
-      !this.tenantLanding || !this.publicWebsite || this.publicWebsite.sections.some((section) => section.key === key)
+      !this.tenantLanding ||
+      !this.publicWebsite ||
+      this.publicWebsite.sections.some((section) => section.key === key)
     );
   }
 
@@ -213,7 +194,9 @@ export class CitizenDashboardPage implements OnInit, OnDestroy {
     return (
       !this.tenantLanding ||
       !this.publicWebsite ||
-      this.publicWebsite.sections.some((section) => ['citizenServices', 'onlineTax', 'officials'].includes(section.key))
+      this.publicWebsite.sections.some((section) =>
+        ['citizenServices', 'onlineTax', 'officials'].includes(section.key),
+      )
     );
   }
 

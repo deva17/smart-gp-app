@@ -22,21 +22,6 @@ describe('CitizenPortalSectionsComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.certificate-card')).toHaveLength(10);
   }, 20000);
 
-  it('filters certificate services by the portal search query', async () => {
-    await TestBed.configureTestingModule({}).compileComponents();
-
-    const fixture = TestBed.createComponent(CitizenPortalSectionsComponent);
-    const services = MOCK_TENANT_CONFIGS[0].citizenPortal;
-    fixture.componentRef.setInput('content', services);
-    fixture.componentRef.setInput('searchQuery', services.certificateServices[0].title);
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelectorAll('.certificate-card')).toHaveLength(1);
-    expect(fixture.nativeElement.querySelector('.certificate-title').textContent).toContain(
-      services.certificateServices[0].title,
-    );
-  }, 20000);
-
   it('shows the sample application status and placeholder tax amounts', async () => {
     await TestBed.configureTestingModule({}).compileComponents();
 

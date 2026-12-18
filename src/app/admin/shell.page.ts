@@ -145,15 +145,6 @@ export class AdminShellPage {
       villageName: tenant.village_name,
     }));
   });
-  readonly publicPreviewUrl = computed(() => {
-    const slug = this.scope()?.subdomain;
-    if (!slug) return '';
-
-    const tenant = this.availableTenants().find((item) => item.slug === slug);
-    const domain = tenant?.domain?.trim().toLowerCase();
-    const hostname = !domain || domain === 'smartgpo.in' || domain === slug ? `${slug}.smartgpo.in` : domain;
-    return `https://${hostname}`;
-  });
   readonly navItems = computed(() => this.allNavItems);
   readonly mobileTabs = computed(() => {
     return this.allNavItems.filter((item) => item.path === '/admin/website' || item.path === '/admin/profile');

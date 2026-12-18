@@ -25,15 +25,15 @@
   align-items: center;
   overflow: hidden;
   padding: 0;
-  background: linear-gradient(120deg, #211b52, #38316f 56%, #c5901d);
+  background: linear-gradient(120deg, #123f39, #1d6b57 56%, #91c977);
 }
 
 .slide-tone-two {
-  background: linear-gradient(120deg, #29245f, #4d477e 58%, #d2a22d);
+  background: linear-gradient(120deg, #173b58, #287c84 58%, #b4cf7a);
 }
 
 .slide-tone-three {
-  background: linear-gradient(120deg, #31264d, #8b6628 58%, #e6a51a);
+  background: linear-gradient(120deg, #53452e, #9a7643 58%, #d2bd72);
 }
 
 .slide-backdrop,
@@ -58,7 +58,7 @@
 
 .slide-shade {
   z-index: 1;
-  background: linear-gradient(90deg, rgba(19, 16, 51, 0.9), rgba(28, 24, 72, 0.58) 52%, rgba(20, 18, 54, 0.12));
+  background: linear-gradient(90deg, rgba(8, 39, 43, 0.86), rgba(8, 39, 43, 0.55) 48%, rgba(8, 39, 43, 0.12));
 }
 
 .slide-copy {
@@ -328,21 +328,6 @@ button:focus-visible {
   .slide-actions,
   .slide-arrow {
     display: none;
-  }
-
-  .slide-arrow {
-    display: grid;
-    width: 30px;
-    height: 30px;
-    font-size: 23px;
-  }
-
-  .slide-previous {
-    left: 7px;
-  }
-
-  .slide-next {
-    right: 7px;
   }
 
   .slide-controls {
