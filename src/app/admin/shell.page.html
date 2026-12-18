@@ -17,7 +17,16 @@
 
         <div class="nav-caption">{{ language.translate('mainMenu') }}</div>
         <nav class="side-nav" [attr.aria-label]="language.translate('administration')">
-          @for (item of navItems(); track item.path) {
+          @for (item of navItems(); track item.path) { @if (item.inDevelopment) {
+          <span class="nav-link nav-link-disabled" aria-disabled="true">
+            <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
+            <span class="nav-label">{{ language.translate(item.labelKey) }}</span>
+            <span class="nav-badge nav-badge-development">
+              <ion-icon name="construct-outline" aria-hidden="true"></ion-icon>
+              Coming soon (लवकरच)
+            </span>
+          </span>
+          } @else {
           <a
             class="nav-link"
             [class.nav-link-featured]="item.featured"
@@ -28,16 +37,11 @@
           >
             <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
             <span class="nav-label">{{ language.translate(item.labelKey) }}</span>
-            @if (item.inDevelopment) {
-            <span class="nav-badge nav-badge-development">
-              <ion-icon name="construct-outline" aria-hidden="true"></ion-icon>
-              {{ language.translate('comingSoon') }}
-            </span>
-            } @if (item.featured) {
+            @if (item.featured) {
             <span class="nav-badge nav-badge-active">{{ language.translate('active') }}</span>
             }
           </a>
-          }
+          } }
         </nav>
 
         <div class="sidebar-footer">
@@ -78,6 +82,10 @@
               }
             </select>
           </label>
+          } @if (publicPreviewUrl()) {
+          <a class="header-preview-link" [href]="publicPreviewUrl()" target="_blank" rel="noopener noreferrer">
+            {{ language.translate('frontendPreview') }}
+          </a>
           }
           <span class="session-badge"><span></span> {{ language.translate('sessionActive') }}</span>
           @if (auth.hasFullAdminAccess()) {

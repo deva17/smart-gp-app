@@ -19,11 +19,14 @@
 }
 
 .topbar {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 20;
   width: 100%;
-  border-bottom: 1px solid #e5eaf1;
-  background: #fff;
+  border-bottom: 1px solid rgb(226 228 240 / 75%);
+  background: rgb(255 255 255 / 84%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 .topbar-inner {
   position: relative;
@@ -48,9 +51,9 @@
   display: grid;
   place-items: center;
   border: 1px solid #f1d778;
-  border-radius: 50%;
+  border-radius: 8px;
   background: #fff8df;
-  color: #17654f;
+  color: var(--gramsetu-indigo);
 }
 .brand-emblem ion-icon {
   width: 24px;
@@ -63,13 +66,13 @@
 }
 .brand strong {
   overflow: hidden;
-  color: #163d34;
+  color: var(--gramsetu-indigo-strong);
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .brand span {
-  color: #64736e;
+  color: var(--gramsetu-muted);
   font-size: 11px;
 }
 .site-navigation {
@@ -85,7 +88,7 @@
   white-space: nowrap;
 }
 .site-navigation a:hover {
-  color: #18764f;
+  color: var(--gramsetu-indigo);
 }
 .top-actions {
   display: flex;
@@ -219,6 +222,14 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+.portal-search-field {
+  width: 100%;
+  min-width: 0;
+}
+.portal-search-field input {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .dashboard-content {
   width: 100%;
@@ -379,8 +390,7 @@
 
 @media (max-width: 780px) {
   .topbar {
-    border-bottom: 0;
-    background: #164b73;
+    background: rgb(255 255 255 / 88%);
   }
   .topbar-inner {
     width: 100%;
@@ -391,10 +401,10 @@
   .brand strong {
     max-width: 130px;
     font-size: 11px;
-    color: #fff;
+    color: var(--gramsetu-indigo-strong);
   }
   .brand span {
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--gramsetu-muted);
     font-size: 10px;
   }
   .brand-emblem {
@@ -440,9 +450,9 @@
     max-width: 92px;
     overflow: hidden;
     padding: 8px 9px;
-    border-color: rgba(255, 255, 255, 0.48);
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
+    border-color: #dad8ee;
+    background: #f6f5fb;
+    color: var(--gramsetu-indigo);
     font-size: 9px;
     text-overflow: ellipsis;
   }
@@ -459,11 +469,93 @@
     place-items: center;
     border: 0;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.16);
-    color: #fff;
+    background: #f0effa;
+    color: var(--gramsetu-indigo);
     font: inherit;
     font-size: 21px;
     cursor: pointer;
+  }
+  .portal-search-field {
+    display: flex;
+    min-height: 46px;
+    align-items: center;
+    gap: 9px;
+    padding: 4px 5px 4px 12px;
+    border: 1px solid #dfdfeb;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 12px rgb(34 30 82 / 5%);
+    color: var(--gramset-muted);
+  }
+  .portal-search-field button {
+    min-height: 36px;
+    flex: 0 0 auto;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--gramset-indigo);
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .urgent-notice {
+    display: flex;
+    min-height: 45px;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid #f2d794;
+    border-radius: 8px;
+    background: #fff8e6;
+    color: #5b4716;
+  }
+  .urgent-notice > span {
+    flex: 0 0 auto;
+    color: #8d6810;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .urgent-notice > strong {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .urgent-notice > a {
+    color: #8d6810;
+    font-size: 18px;
+    text-decoration: none;
+  }
+  .quick-actions-dock {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: auto;
+    margin: 14px 14px 0;
+  }
+  .quick-actions-dock a {
+    min-height: 104px;
+    grid-template-columns: 1fr;
+    justify-items: start;
+    align-content: start;
+    gap: 5px;
+    padding: 11px 9px;
+  }
+  .quick-actions-dock a > ion-icon {
+    grid-row: auto;
+    width: 32px;
+    height: 32px;
+    padding: 8px;
+  }
+  .quick-actions-dock a > span {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .quick-actions-dock a > small {
+    font-size: 9px;
+    line-height: 1.2;
   }
   .dashboard-content {
     padding: 22px 16px 92px;
@@ -542,7 +634,7 @@
   .bottom-nav button {
     border: 0;
     background: transparent;
-    color: #94a3b8;
+    color: #a7a9b5;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -555,10 +647,40 @@
     height: 21px;
   }
   .bottom-nav button span {
-    font-size: 10px;
+    font-size: 9px;
   }
-  .bottom-nav button.active {
-    color: #2563eb;
+  .bottom-nav button small {
+    display: none;
+  }
+  .bottom-nav button:disabled {
+    opacity: 0.58;
+  }
+  .bottom-nav button:disabled small {
+    display: block;
+    max-width: 90px;
+    overflow: hidden;
+    color: #777987;
+    font-size: 7px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bottom-nav .active {
+    color: var(--gramsetu-indigo);
+  }
+  .bottom-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: #777987;
+    font-size: 9px;
+    text-decoration: none;
+  }
+  .bottom-nav a ion-icon {
+    width: 21px;
+    height: 21px;
   }
 }
 
@@ -613,10 +735,10 @@
     gap: 6px;
   }
   .brand strong {
-    max-width: 70px;
+    max-width: 90px;
   }
   .switch-panchayat {
-    max-width: 62px;
+    max-width: 70px;
     padding: 7px 5px;
     font-size: 8px;
   }
@@ -627,6 +749,18 @@
     width: 32px;
     height: 32px;
     flex-basis: 32px;
+  }
+  .top-actions app-language-selector {
+    max-width: 78px;
+    overflow: hidden;
+  }
+  .admin-login {
+    max-width: 74px;
+    overflow: hidden;
+    padding: 0 5px;
+    font-size: 8px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
