@@ -1,13 +1,15 @@
 @if (loading()) {
-  <p class="buildings-page-state" role="status">शासकीय इमारती लोड होत आहेत…</p>
+  <p class="buildings-page-state" role="status">{{ language.translate('loadingGovernmentBuildings') }}</p>
 } @else if (loadError()) {
   <p class="buildings-page-state" role="status">{{ loadError() }}</p>
 } @else if (config()?.visible) {
   <section class="government-buildings-section" aria-labelledby="government-buildings-title">
     <header class="buildings-heading">
       <div>
-        <p class="buildings-eyebrow">सार्वजनिक सुविधा</p>
-        <h2 id="government-buildings-title">{{ config()?.title?.trim() || 'शासकीय इमारती' }}</h2>
+        <p class="buildings-eyebrow">{{ language.translate('publicFacilities') }}</p>
+        <h2 id="government-buildings-title">
+          {{ config()?.title?.trim() || language.translate('governmentBuildings') }}
+        </h2>
         <p class="buildings-subtitle">{{ config()?.subtitle?.trim() || '—' }}</p>
       </div>
       <span class="total-building-count">{{ buildingCountLabel(visibleBuildingCount()) }}</span>
@@ -17,14 +19,14 @@
       <p class="buildings-cache-message" role="status">{{ loadMessage() }}</p>
     }
 
-    <nav class="village-filter" aria-label="गाव / वाडी निवडा">
+    <nav class="village-filter" [attr.aria-label]="language.translate('selectVillageWard')">
       <button
         type="button"
         [class.active]="!selectedVillageId()"
         [attr.aria-pressed]="!selectedVillageId()"
         (click)="selectVillage('')"
       >
-        सर्व
+        {{ language.translate('all') }}
       </button>
       @for (village of visibleVillages(); track village.id) {
         <button
@@ -43,27 +45,41 @@
       <div class="buildings-gallery">
         <div class="gallery-heading">
           <div>
-            <p class="buildings-eyebrow">फोटो गॅलरी</p>
-            <h3>इमारतींचे फोटो</h3>
+            <p class="buildings-eyebrow">{{ language.translate('photoGallery') }}</p>
+            <h3>{{ language.translate('buildingPhotos') }}</h3>
           </div>
           <div class="gallery-controls">
             <button
               type="button"
-              aria-label="मागील फोटो"
+              [attr.aria-label]="language.translate('previousPhoto')"
               [disabled]="photoItems().length < 2"
               (click)="scrollPhotos(-1)"
             >
               <ion-icon name="chevron-back-outline"></ion-icon>
             </button>
-            <button type="button" aria-label="पुढील फोटो" [disabled]="photoItems().length < 2" (click)="scrollPhotos(1)">
+            <button
+              type="button"
+              [attr.aria-label]="language.translate('nextPhoto')"
+              [disabled]="photoItems().length < 2"
+              (click)="scrollPhotos(1)"
+            >
               <ion-icon name="chevron-forward-outline"></ion-icon>
             </button>
           </div>
         </div>
-        <div #photoStrip class="building-photo-strip" tabindex="0" aria-label="इमारतींचे फोटो">
+        <div
+          #photoStrip
+          class="building-photo-strip"
+          tabindex="0"
+          [attr.aria-label]="language.translate('buildingPhotos')"
+        >
           @for (item of photoItems(); track item.building.id) {
             <article class="building-photo-slide">
-              <img [src]="item.building.photoUrl" [alt]="item.building.buildingName || 'शासकीय इमारत'" loading="lazy" />
+              <img
+                [src]="item.building.photoUrl"
+                [alt]="item.building.buildingName || language.translate('governmentBuildings')"
+                loading="lazy"
+              />
               <div>
                 <strong>{{ item.building.buildingName.trim() || '—' }}</strong>
                 <span>{{ item.villageName }}</span>
@@ -91,11 +107,15 @@
                 <article class="public-building-card">
                   <div class="public-building-photo">
                     @if (building.photoUrl.trim()) {
-                      <img [src]="building.photoUrl" [alt]="building.buildingName || 'शासकीय इमारत'" loading="lazy" />
+                      <img
+                        [src]="building.photoUrl"
+                        [alt]="building.buildingName || language.translate('governmentBuildings')"
+                        loading="lazy"
+                      />
                     } @else {
                       <div class="public-photo-placeholder">
                         <ion-icon name="business-outline"></ion-icon>
-                        <span>फोटो उपलब्ध नाही</span>
+                        <span>{{ language.translate('photoUnavailable') }}</span>
                       </div>
                     }
                     <span class="category-badge">{{ building.categoryBadge.trim() || '—' }}</span>
@@ -108,11 +128,11 @@
               }
             </div>
           } @else {
-            <p class="empty-village-buildings">या गावात सध्या सार्वजनिकरीत्या दाखवण्यासाठी इमारती नाहीत.</p>
+            <p class="empty-village-buildings">{{ language.translate('noPublicBuildingsInVillage') }}</p>
           }
         </article>
       } @empty {
-        <p class="empty-village-buildings">सध्या शासकीय इमारतींची माहिती उपलब्ध नाही.</p>
+        <p class="empty-village-buildings">{{ language.translate('governmentBuildingsUnavailable') }}</p>
       }
     </div>
   </section>

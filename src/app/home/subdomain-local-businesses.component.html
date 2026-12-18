@@ -2,21 +2,23 @@
   <section class="local-businesses-section" aria-labelledby="local-businesses-title">
     <header class="local-businesses-heading">
       <div>
-        <span class="local-businesses-badge">स्थानिक नोंदणी</span>
-        <h2 id="local-businesses-title">गावातील स्थानिक व्यवसाय / सेवा</h2>
-        <p>गावातील विश्वसनीय दुकाने व सेवांची माहिती.</p>
+        <span class="local-businesses-badge">{{ language.translate('localRegistration') }}</span>
+        <h2 id="local-businesses-title">{{ language.translate('villageLocalBusinesses') }}</h2>
+        <p>{{ language.translate('trustedVillageBusinesses') }}</p>
       </div>
-      <span class="directory-count">{{ businesses().length }} नोंदी</span>
+      <span class="directory-count">{{
+        language.translate('listingCount', { count: businesses().length.toString() })
+      }}</span>
     </header>
 
-    <nav class="business-category-filters" aria-label="व्यवसायाचा विभाग निवडा">
+    <nav class="business-category-filters" [attr.aria-label]="language.translate('selectBusinessCategory')">
       <button
         type="button"
         [class.active]="!selectedCategory()"
         [attr.aria-pressed]="!selectedCategory()"
         (click)="selectCategory('')"
       >
-        सर्व
+        {{ language.translate('all') }}
       </button>
       @for (category of categories(); track category) {
         <button
@@ -39,7 +41,7 @@
             } @else {
               <div class="business-photo-placeholder">
                 <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
-                <span>{{ business.category || 'स्थानिक व्यवसाय' }}</span>
+                <span>{{ business.category || language.translate('localRegistration') }}</span>
               </div>
             }
           </div>
@@ -64,7 +66,7 @@
           </div>
         </article>
       } @empty {
-        <p class="empty-business-category">या विभागात सध्या नोंदी उपलब्ध नाहीत.</p>
+        <p class="empty-business-category">{{ language.translate('noBusinessesInCategory') }}</p>
       }
     </div>
   </section>

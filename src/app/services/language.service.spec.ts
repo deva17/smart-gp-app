@@ -16,6 +16,7 @@ vi.mock('@capacitor/preferences', () => ({
 describe('LanguageService', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
+    window.localStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -52,5 +53,18 @@ describe('LanguageService', () => {
     expect(service.currentLanguage()).toBe('en');
     expect(service.translate('language')).toBe('Language');
     expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('prefers the browser language setting and falls back to Marathi for missing localized values', async () => {
+    window.localStorage.setItem('smartgpo.language', 'hi');
+    vi.mocked(Preferences.get).mockResolvedValue({ value: 'en' });
+    const readPreference = vi.mocked(Preferences.get);
+    const service = TestBed.inject(LanguageService);
+
+    await service.initialize();
+
+    expect(service.currentLanguage()).toBe('hi');
+    expect(readPreference).not.toHaveBeenCalled();
+    expect(service.localize({ mr: 'ग्रामपंचायत', hi: '', en: 'Gram Panchayat' })).toBe('ग्रामपंचायत');
   });
 });

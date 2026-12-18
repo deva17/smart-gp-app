@@ -14,6 +14,7 @@ import {
 } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 
+import type { TranslationKey } from '../i18n/translations';
 import type { GovernmentBuilding, GovernmentBuildingsConfig, GovernmentVillage } from '../models/government-buildings';
 import type { LocalBusinessRecord } from '../models/local-business';
 import type {
@@ -40,8 +41,27 @@ import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
 import { TenantMediaService } from '../services/tenant-media.service';
 import { WebsiteConfigService } from '../services/website-config.service';
+import { LanguageService } from '../services/language.service';
 
 const MAX_BANNER_SIZE = 5 * 1024 * 1024;
+const DEFAULT_FOOTER_QUICK_LINKS: Record<string, { label: string; key: TranslationKey }> = {
+  home: { label: 'मुख्य पृष्ठ व डॅशबोर्ड', key: 'footerLinkHome' },
+  about: { label: 'ग्रामपंचायत विषयी व इतिहास', key: 'footerLinkAbout' },
+  services: { label: 'आपले सरकार सेवा केंद्र', key: 'footerLinkServices' },
+  development: { label: 'विकास कामे व चालू योजना', key: 'footerLinkDevelopment' },
+  tax: { label: 'मालमत्ता कर व नमुना ८ शोध', key: 'footerLinkTax' },
+  notices: { label: 'जाहीर सूचना व ठराव', key: 'footerLinkNotices' },
+  charter: { label: 'नागरिक सनद (Citizen Charter)', key: 'footerLinkCharter' },
+};
+const DEFAULT_FOOTER_SCHEME_LINKS: Record<string, { label: string; key: TranslationKey }> = {
+  'pmay-g': { label: 'प्रधानमंत्री आवास योजना (PMAY-G)', key: 'footerSchemeHousing' },
+  'jal-jeevan': { label: 'जलजीवन मिशन — हर घर नल', key: 'footerSchemeWater' },
+  'finance-commission': { label: '१५ वा वित्त आयोग विकास निधी', key: 'footerSchemeFinance' },
+  'swachh-bharat': { label: 'स्वच्छ भारत मिशन (ग्रामीण)', key: 'footerSchemeClean' },
+  mgnregs: { label: 'रोजगार हमी योजना (MGNREGS)', key: 'footerSchemeEmployment' },
+  registrations: { label: 'जन्म, मृत्यू व विवाह नोंदणी', key: 'footerSchemeRegistration' },
+  rti: { label: 'माहितीचा अधिकार (RTI 2005)', key: 'footerSchemeRti' },
+};
 
 @Component({
   selector: 'app-website-manager-page',
@@ -58,6 +78,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   private readonly localBusinessesService = inject(LocalBusinessesService);
   private readonly auth = inject(AuthService);
   private readonly browserWindow = inject(DOCUMENT).defaultView;
+  readonly language = inject(LanguageService);
 
   readonly tenants = signal<TenantSummary[]>([]);
   readonly selectedSlug = signal('');
@@ -97,7 +118,15 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   readonly isImageUploadInProgress = computed(
     () => !!this.uploadingBannerId() || !!this.uploadingPersonId() || !!this.uploadingBuildingId(),
   );
-  readonly businessCategories = ['कृषी व खते', 'आरोग्य', 'बांधकाम', 'शिक्षण / कोचिंग', 'मशीनरी व वाहतूक'];
+  get businessCategories(): string[] {
+    return [
+      this.language.translate('businessCategoryAgriculture'),
+      this.language.translate('businessCategoryHealth'),
+      this.language.translate('businessCategoryConstruction'),
+      this.language.translate('businessCategoryEducation'),
+      this.language.translate('businessCategoryMachinery'),
+    ];
+  }
   readonly statusMessage = signal('');
 
   constructor() {
@@ -117,13 +146,11 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
           this.loadTenant(firstSlug);
         } else {
           this.statusMessage.set(
-            this.auth.isSuperAdmin()
-              ? 'कोणतीही सक्रिय ग्रामपंचायत वेबसाइट उपलब्ध नाही.'
-              : 'वेबसाइट अपडेटसाठी तुमच्या खात्याला सक्रिय ग्रामपंचायत नेमलेली नाही.',
+            this.language.translate(this.auth.isSuperAdmin() ? 'noPanchayats' : 'savedSiteUnavailable'),
           );
         }
       },
-      error: () => this.statusMessage.set('ग्रामपंचायत वेबसाइट सूची लोड करता आली नाही.'),
+      error: () => this.statusMessage.set(this.language.translate('loadSitesFailed')),
     });
   }
 
@@ -164,7 +191,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       next: (website) => {
         if (this.selectedSlug() !== slug) return;
         if (!website) {
-          this.statusMessage.set('या subdomain साठी वेबसाइट कॉन्फिगरेशन उपलब्ध नाही.');
+          this.statusMessage.set(this.language.translate('siteLoadUnavailable'));
           return;
         }
 
@@ -172,7 +199,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       },
       error: (error: unknown) => {
         if (this.selectedSlug() !== slug) return;
-        this.statusMessage.set(error instanceof Error ? error.message : 'वेबसाइट तपशील लोड करता आले नाहीत.');
+        this.statusMessage.set(error instanceof Error ? error.message : this.language.translate('siteLoadFailed'));
       },
     });
   }
@@ -185,14 +212,11 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       }
 
       const id = cryptoApi.randomUUID();
-      this.banners.update((banners) => [
-        ...banners,
-        { id, imageUrl: '', caption: '', order: banners.length + 1 },
-      ]);
+      this.banners.update((banners) => [...banners, { id, imageUrl: '', caption: '', order: banners.length + 1 }]);
       this.beginEditing(id);
-      this.statusMessage.set('नवीन बॅनर जोडला. बदल जतन करा.');
+      this.statusMessage.set(this.language.translate('addSaveChanges'));
     } catch (error) {
-      this.statusMessage.set(error instanceof Error ? error.message : 'नवीन बॅनर जोडता आला नाही.');
+      this.statusMessage.set(error instanceof Error ? error.message : this.language.translate('secureIdFailed'));
     }
   }
 
@@ -209,15 +233,15 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     const person = this.currentCollection(collection).find((item) => item.id === id);
     const tenant = this.config();
     if (!person || !tenant) {
-      this.statusMessage.set('प्रथम ग्रामपंचायत वेबसाइट निवडा.');
+      this.statusMessage.set(this.language.translate('siteSelectionRequired'));
       return;
     }
     if (!file.type.startsWith('image/')) {
-      this.statusMessage.set('फोटोसाठी image फाईल निवडा.');
+      this.statusMessage.set(this.language.translate('imageTypeError'));
       return;
     }
     if (file.size > MAX_BANNER_SIZE) {
-      this.statusMessage.set('फोटो ५ MB पेक्षा कमी असावा.');
+      this.statusMessage.set(this.language.translate('imageSizeError'));
       return;
     }
 
@@ -228,10 +252,10 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       this.updatePerson(collection, id, { photoUrl: previewUrl });
       const uploaded = await this.tenantMedia.uploadImage(tenant.slug, 'officials', file);
       this.updatePerson(collection, id, { photoUrl: uploaded.publicUrl });
-      this.statusMessage.set('फोटो अपलोड झाला. बदल जतन करा.');
+      this.statusMessage.set(this.language.translate('uploadSucceededSave'));
     } catch (error) {
       this.updatePerson(collection, id, { photoUrl: previousPhoto });
-      this.statusMessage.set(error instanceof Error ? error.message : 'फोटो अपलोड करता आला नाही.');
+      this.statusMessage.set(error instanceof Error ? error.message : this.language.translate('uploadFailed'));
     } finally {
       this.uploadingPersonId.set('');
     }
@@ -251,11 +275,14 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   removeBanner(id: string): void {
     this.banners.update((banners) => banners.filter((banner) => banner.id !== id));
     this.finishEditing(id);
-    this.statusMessage.set('बॅनर काढला. बदल जतन करा.');
+    this.statusMessage.set(this.language.translate('removeSaveChanges'));
   }
 
   addOverviewCard(): void {
-    this.createItem((id) => ({ id, label: '', value: '', icon: 'stats-chart-outline', visible: true }), this.overviewCards);
+    this.createItem(
+      (id) => ({ id, label: '', value: '', icon: 'stats-chart-outline', visible: true }),
+      this.overviewCards,
+    );
   }
 
   updateOverviewCard(id: string, patch: Partial<OverviewCard>): void {
@@ -285,10 +312,53 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     this.footer.update((footer) => ({ ...footer, ...patch }));
   }
 
-  updateFooterSocial(
-    key: keyof WebsiteFooterConfig['socialLinks'],
+  footerFieldDisplay(
+    field:
+      'newsletterTitle' | 'officeHours' | 'officeAddress' | 'officerDesignation' | 'taglineBadge' | 'poweredByText',
     value: string,
-  ): void {
+  ): string {
+    const defaults: Partial<Record<typeof field, { value: string; key: TranslationKey }>> = {
+      newsletterTitle: { value: 'महत्त्वाच्या सूचना व अपडेट्स मिळवा', key: 'newsletterTitle' },
+      officeHours: {
+        value: 'सोमवार ते शनिवार: सकाळी १०:०० ते सायंकाळी ५:४५',
+        key: 'defaultOfficeHours',
+      },
+      officerDesignation: { value: 'ग्रामपंचायत अधिकारी', key: 'gramPanchayatOfficer' },
+      taglineBadge: { value: 'डिजिटल ग्रामपंचायत उपक्रम | ISO 9001:2015', key: 'defaultTaglineBadge' },
+      poweredByText: {
+        value: 'विकसित व तांत्रिक सहाय्य: स्मार्ट जीपी (SmartGPO)',
+        key: 'defaultPoweredBy',
+      },
+    };
+    const defaultValue = defaults[field];
+    if (defaultValue && value === defaultValue.value) {
+      return this.language.translate(defaultValue.key);
+    }
+
+    if (field === 'officeAddress' && this.isDefaultFooterAddress(value)) {
+      const tenant = this.config();
+      if (!tenant) return value;
+      return [
+        this.language.translate('panchayatOffice'),
+        this.language.localize(tenant.name) || this.language.localize(tenant.villageName),
+        this.language.localize(tenant.panchayatSamiti),
+        this.language.localize(tenant.district),
+        this.language.localize(tenant.state),
+      ]
+        .filter(Boolean)
+        .join(', ');
+    }
+
+    return value;
+  }
+
+  footerLinkLabel(collection: 'quickLinks' | 'schemeLinks', link: WebsiteFooterLink): string {
+    const defaults = collection === 'quickLinks' ? DEFAULT_FOOTER_QUICK_LINKS : DEFAULT_FOOTER_SCHEME_LINKS;
+    const defaultLink = defaults[link.id];
+    return defaultLink?.label === link.label ? this.language.translate(defaultLink.key) : link.label;
+  }
+
+  updateFooterSocial(key: keyof WebsiteFooterConfig['socialLinks'], value: string): void {
     this.footer.update((footer) => ({
       ...footer,
       socialLinks: { ...footer.socialLinks, [key]: value },
@@ -302,14 +372,10 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       ...footer,
       [collection]: [...footer[collection], { id, label: '', url: '', visible: true }],
     }));
-    this.statusMessage.set('नवीन फुटर दुवा जोडला. बदल जतन करा.');
+    this.statusMessage.set(this.language.translate('addSaveChanges'));
   }
 
-  updateFooterLink(
-    collection: 'quickLinks' | 'schemeLinks',
-    id: string,
-    patch: Partial<WebsiteFooterLink>,
-  ): void {
+  updateFooterLink(collection: 'quickLinks' | 'schemeLinks', id: string, patch: Partial<WebsiteFooterLink>): void {
     this.footer.update((footer) => ({
       ...footer,
       [collection]: footer[collection].map((link) => (link.id === id ? { ...link, ...patch } : link)),
@@ -331,7 +397,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       ...footer,
       [collection]: footer[collection].filter((link) => link.id !== id),
     }));
-    this.statusMessage.set('फुटर दुवा काढला. बदल जतन करा.');
+    this.statusMessage.set(this.language.translate('removeSaveChanges'));
   }
 
   addAdminOfficer(): void {
@@ -346,10 +412,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   }
 
   addGpStaff(): void {
-    this.createItem(
-      (id) => ({ id, photoUrl: '', name: '', designation: '', mobile: '', visible: true }),
-      this.gpStaff,
-    );
+    this.createItem((id) => ({ id, photoUrl: '', name: '', designation: '', mobile: '', visible: true }), this.gpStaff);
   }
 
   updatePerson(
@@ -391,7 +454,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
           }
         : config,
     );
-    this.statusMessage.set('नवीन गाव / वाडी जोडले. बदल जतन करा.');
+    this.statusMessage.set(this.language.translate('addSaveChanges'));
   }
 
   updateGovernmentVillage(id: string, patch: Partial<GovernmentVillage>): void {
@@ -409,7 +472,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     this.buildingsConfig.update((config) =>
       config ? { ...config, villages: config.villages.filter((village) => village.id !== id) } : config,
     );
-    this.statusMessage.set('गाव / वाडी काढले. बदल जतन करा.');
+    this.statusMessage.set(this.language.translate('removeSaveChanges'));
   }
 
   addGovernmentBuilding(villageId: string): void {
@@ -433,14 +496,10 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
           }
         : config,
     );
-    this.statusMessage.set('नवीन इमारत जोडली. बदल जतन करा.');
+    this.statusMessage.set(this.language.translate('addSaveChanges'));
   }
 
-  updateGovernmentBuilding(
-    villageId: string,
-    buildingId: string,
-    patch: Partial<GovernmentBuilding>,
-  ): void {
+  updateGovernmentBuilding(villageId: string, buildingId: string, patch: Partial<GovernmentBuilding>): void {
     this.buildingsConfig.update((config) =>
       config
         ? {
@@ -473,7 +532,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
           }
         : config,
     );
-    this.statusMessage.set('इमारत काढली. बदल जतन करा.');
+    this.statusMessage.set(this.language.translate('removeSaveChanges'));
   }
 
   async uploadGovernmentBuildingPhoto(event: Event, villageId: string, buildingId: string): Promise<void> {
@@ -487,7 +546,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       ?.villages.find((village) => village.id === villageId)
       ?.buildings.find((item) => item.id === buildingId);
     if (!tenant || !building) {
-      this.statusMessage.set('प्रथम ग्रामपंचायत वेबसाइट निवडा.');
+      this.statusMessage.set(this.language.translate('siteSelectionRequired'));
       return;
     }
 
@@ -495,9 +554,9 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     try {
       const uploaded = await this.gpBuildingsService.uploadBuildingPhoto(tenant.slug, file);
       this.updateGovernmentBuilding(villageId, buildingId, { photoUrl: uploaded.publicUrl });
-      this.statusMessage.set('इमारतीचा फोटो अपलोड झाला. बदल जतन करा.');
+      this.statusMessage.set(this.language.translate('uploadSucceededSave'));
     } catch (error) {
-      this.statusMessage.set(error instanceof Error ? error.message : 'इमारतीचा फोटो अपलोड करता आला नाही.');
+      this.statusMessage.set(error instanceof Error ? error.message : this.language.translate('uploadFailed'));
     } finally {
       this.uploadingBuildingId.set('');
     }
@@ -528,7 +587,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
         selectedPhoto: null,
       },
     ]);
-    this.localBusinessesMessage.set('नवीन व्यवसाय जोडला. नोंद जतन करण्यासाठी तपशील भरून जतन करा.');
+    this.localBusinessesMessage.set(this.language.translate('addSaveChanges'));
   }
 
   updateLocalBusiness(id: string, patch: Partial<LocalBusinessRecord>): void {
@@ -550,9 +609,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     const urlApi = this.browserWindow?.URL;
     const photoPreviewUrl = typeof urlApi?.createObjectURL === 'function' ? urlApi.createObjectURL(file) : undefined;
     this.updateLocalBusiness(id, { selectedPhoto: file, photoPreviewUrl });
-    this.localBusinessesMessage.set(
-      'फोटो preview दिसत आहे. Supabase वर अपलोड व नोंद जतन करण्यासाठी “फोटो अपलोड व जतन करा” दाबा.',
-    );
+    this.localBusinessesMessage.set(this.language.translate('businessPhotoInstructions'));
   }
 
   async saveLocalBusiness(business: LocalBusinessRecord): Promise<void> {
@@ -560,7 +617,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
 
     const tenant = this.tenants().find((item) => item.slug === this.selectedSlug());
     if (!tenant?.id || tenant.id !== business.gram_panchayat_id) {
-      this.localBusinessesMessage.set('व्यवसाय जतन करण्यासाठी योग्य ग्रामपंचायत वेबसाइट निवडा.');
+      this.localBusinessesMessage.set(this.language.translate('siteSelectionRequired'));
       return;
     }
 
@@ -574,9 +631,11 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       });
       this.releaseLocalBusinessPhotoPreview(business);
       this.localBusinesses.update((businesses) => businesses.map((item) => (item.id === saved.id ? saved : item)));
-      this.localBusinessesMessage.set('व्यवसायाची माहिती Supabase मध्ये जतन झाली.');
+      this.localBusinessesMessage.set(this.language.translate('businessSaved'));
     } catch (error) {
-      this.localBusinessesMessage.set(error instanceof Error ? error.message : 'व्यवसायाची माहिती जतन करता आली नाही.');
+      this.localBusinessesMessage.set(
+        error instanceof Error ? error.message : this.language.translate('businessSaveFailed'),
+      );
     } finally {
       this.savingBusinessId.set('');
     }
@@ -589,9 +648,11 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       const business = this.localBusinesses().find((item) => item.id === id);
       if (business) this.releaseLocalBusinessPhotoPreview(business);
       this.localBusinesses.update((businesses) => businesses.filter((business) => business.id !== id));
-      this.localBusinessesMessage.set('व्यवसायाची नोंद हटवली.');
+      this.localBusinessesMessage.set(this.language.translate('businessDeleted'));
     } catch (error) {
-      this.localBusinessesMessage.set(error instanceof Error ? error.message : 'व्यवसाय हटवता आला नाही.');
+      this.localBusinessesMessage.set(
+        error instanceof Error ? error.message : this.language.translate('businessDeleteFailed'),
+      );
     }
   }
 
@@ -635,29 +696,29 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     const currentBanner = this.banners().find((banner) => banner.id === id);
     const tenant = this.config();
     if (!currentBanner || !tenant) {
-      this.statusMessage.set('प्रथम ग्रामपंचायत वेबसाइट निवडा.');
+      this.statusMessage.set(this.language.translate('siteSelectionRequired'));
       return;
     }
     if (!file.type.startsWith('image/')) {
-      this.statusMessage.set('बॅनरसाठी image फाईल निवडा.');
+      this.statusMessage.set(this.language.translate('imageTypeError'));
       return;
     }
     if (file.size > MAX_BANNER_SIZE) {
-      this.statusMessage.set('बॅनर फोटो ५ MB पेक्षा कमी असावा.');
+      this.statusMessage.set(this.language.translate('imageSizeError'));
       return;
     }
 
     this.uploadingBannerId.set(id);
-    this.statusMessage.set('बॅनर फोटो अपलोड होत आहे…');
+    this.statusMessage.set(this.language.translate('uploading'));
     try {
       const previewUrl = await this.readFile(file);
       this.updateBanner(id, { imageUrl: previewUrl });
       const uploaded = await this.tenantMedia.uploadImage(tenant.slug, 'banner', file);
       this.updateBanner(id, { imageUrl: uploaded.publicUrl, storagePath: uploaded.storagePath });
-      this.statusMessage.set('बॅनर फोटो अपलोड झाला. बदल जतन करा.');
+      this.statusMessage.set(this.language.translate('uploadSucceededSave'));
     } catch (error) {
       this.updateBanner(id, { imageUrl: currentBanner.imageUrl, storagePath: currentBanner.storagePath });
-      this.statusMessage.set(error instanceof Error ? error.message : 'बॅनर फोटो अपलोड करता आला नाही.');
+      this.statusMessage.set(error instanceof Error ? error.message : this.language.translate('uploadFailed'));
     } finally {
       this.uploadingBannerId.set('');
     }
@@ -769,19 +830,19 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     const tenant = this.config();
     const currentBuildings = this.buildingsConfig();
     if (!tenant?.id) {
-      this.statusMessage.set('जतन करण्यापूर्वी ग्रामपंचायत वेबसाइट निवडा.');
+      this.statusMessage.set(this.language.translate('siteSelectionRequired'));
       return;
     }
     if (this.buildingsLoading() || !currentBuildings) {
-      this.statusMessage.set('शासकीय इमारतींची माहिती लोड होईपर्यंत थांबा.');
+      this.statusMessage.set(this.language.translate('waitForLoad'));
       return;
     }
     if (this.localBusinessesLoading()) {
-      this.statusMessage.set('स्थानिक व्यवसायांची माहिती लोड होईपर्यंत थांबा.');
+      this.statusMessage.set(this.language.translate('waitForLoad'));
       return;
     }
     if (this.isImageUploadInProgress()) {
-      this.statusMessage.set('फोटो अपलोड पूर्ण होईपर्यंत थांबा.');
+      this.statusMessage.set(this.language.translate('waitForLoad'));
       return;
     }
 
@@ -824,7 +885,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
 
       const buildings = await firstValueFrom(this.gpBuildingsService.saveBuildingsConfig(buildingsData));
       if (!buildings.published) {
-        throw new Error(buildings.message || 'शासकीय इमारती Supabase मध्ये जतन झाल्या नाहीत.');
+        throw new Error(buildings.message || this.language.translate('buildingsSaveFailed'));
       }
 
       const website = await firstValueFrom(
@@ -837,7 +898,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
         ),
       );
       if (!website.published) {
-        throw new Error(website.message || 'वेबसाइट माहिती Supabase मध्ये जतन झाली नाही.');
+        throw new Error(website.message || this.language.translate('websiteSaveFailed'));
       }
 
       this.config.set({ ...tenant, banner: { ...tenant.banner, websiteManager: data } });
@@ -847,9 +908,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
       this.savedWebsiteConfig.set(this.cloneWebsiteConfig(data));
       this.editingItemIds.set([]);
       const warnings = [website.message, buildings.message].filter((message): message is string => Boolean(message));
-      this.statusMessage.set(
-        ['माहिती यशस्वीरित्या जतन झाली', ...warnings].join(' '),
-      );
+      this.statusMessage.set([this.language.translate('saveSuccess'), ...warnings].join(' '));
     } catch (error) {
       this.statusMessage.set(this.formatSaveError(error));
     } finally {
@@ -878,7 +937,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     const tenant = this.tenants().find((item) => item.slug === slug);
     if (!tenant?.id) {
       this.buildingsLoading.set(false);
-      this.buildingsLoadMessage.set('ग्रामपंचायत ओळख उपलब्ध नसल्याने इमारती लोड करता आल्या नाहीत.');
+      this.buildingsLoadMessage.set(this.language.translate('panchayatIdentityMissing'));
       return;
     }
 
@@ -907,7 +966,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
         if (this.selectedSlug() !== slug) return;
         this.buildingsConfig.set(null);
         this.buildingsLoadMessage.set(
-          error instanceof Error ? error.message : 'शासकीय इमारतींची माहिती लोड करता आली नाही.',
+          error instanceof Error ? error.message : this.language.translate('governmentBuildingsUnavailable'),
         );
         this.buildingsLoading.set(false);
       },
@@ -918,7 +977,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     const tenant = this.tenants().find((item) => item.slug === slug);
     if (!tenant?.id) {
       this.localBusinessesLoading.set(false);
-      this.localBusinessesMessage.set('व्यवसाय लोड करण्यासाठी ग्रामपंचायत ओळख उपलब्ध नाही.');
+      this.localBusinessesMessage.set(this.language.translate('businessIdentityMissing'));
       return;
     }
 
@@ -934,7 +993,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
         if (this.selectedSlug() !== slug) return;
         this.localBusinesses.set([]);
         this.localBusinessesMessage.set(
-          error instanceof Error ? error.message : 'व्यवसाय व्यवस्थापनाच्या नोंदी लोड करता आल्या नाहीत.',
+          error instanceof Error ? error.message : this.language.translate('businessLoadFailed'),
         );
         this.localBusinessesLoading.set(false);
       },
@@ -951,7 +1010,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
   private createRecordId(): string | null {
     const cryptoApi = this.browserWindow?.crypto;
     if (!cryptoApi?.randomUUID) {
-      this.statusMessage.set('नवीन नोंदीसाठी सुरक्षित ID तयार करता येत नाही.');
+      this.statusMessage.set(this.language.translate('secureIdFailed'));
       return null;
     }
     return cryptoApi.randomUUID();
@@ -981,34 +1040,38 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     };
   }
 
-  private createItem<T extends { id: string }>(
-    factory: (id: string) => T,
-    collection: WritableSignal<T[]>,
-  ): void {
+  private isDefaultFooterAddress(address: string): boolean {
+    const tenant = this.config();
+    if (!tenant) return false;
+    const name = tenant.name.mr.trim() || tenant.villageName.mr.trim();
+    const candidates = [
+      ['ग्रामपंचायत कार्यालय', name],
+      ['ग्रामपंचायत कार्यालय', name, tenant.panchayatSamiti.mr.trim(), tenant.district.mr.trim(), tenant.state.mr.trim()],
+    ].map((parts) => parts.filter(Boolean).join(', '));
+    return candidates.includes(address);
+  }
+
+  private createItem<T extends { id: string }>(factory: (id: string) => T, collection: WritableSignal<T[]>): void {
     const cryptoApi = this.browserWindow?.crypto;
     if (!cryptoApi?.randomUUID) {
-      this.statusMessage.set('नवीन नोंदीसाठी सुरक्षित ID तयार करता येत नाही.');
+      this.statusMessage.set(this.language.translate('secureIdFailed'));
       return;
     }
 
     const id = cryptoApi.randomUUID();
     collection.update((items) => [...items, factory(id)]);
     this.beginEditing(id);
-    this.statusMessage.set('नवीन नोंद जोडली. बदल जतन करा.');
+    this.statusMessage.set(this.language.translate('addSaveChanges'));
   }
 
-  private updateItem<T extends { id: string }>(
-    collection: WritableSignal<T[]>,
-    id: string,
-    patch: Partial<T>,
-  ): void {
+  private updateItem<T extends { id: string }>(collection: WritableSignal<T[]>, id: string, patch: Partial<T>): void {
     collection.update((items) => items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   }
 
   private removeItem<T extends { id: string }>(collection: WritableSignal<T[]>, id: string): void {
     collection.update((items) => items.filter((item) => item.id !== id));
     this.finishEditing(id);
-    this.statusMessage.set('नोंद काढली. बदल जतन करा.');
+    this.statusMessage.set(this.language.translate('removeSaveChanges'));
   }
 
   private currentCollection(
@@ -1050,12 +1113,7 @@ export class WebsiteManagerPage implements OnInit, OnDestroy {
     if (error instanceof Error) return error.message;
     if (typeof error === 'object' && error !== null && 'message' in error) {
       const supabaseError = error as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
-      return [
-        supabaseError.message,
-        supabaseError.code,
-        supabaseError.details,
-        supabaseError.hint,
-      ]
+      return [supabaseError.message, supabaseError.code, supabaseError.details, supabaseError.hint]
         .filter((part): part is string => typeof part === 'string' && part.length > 0)
         .join(' · ');
     }

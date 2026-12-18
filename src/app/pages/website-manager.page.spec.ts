@@ -164,6 +164,24 @@ describe('WebsiteManagerPage', () => {
     const page = fixture.componentInstance;
     fixture.detectChanges();
 
+    page.language.currentLanguage.set('en');
+    expect(
+      page.footerLinkLabel('quickLinks', {
+        id: 'home',
+        label: 'मुख्य पृष्ठ व डॅशबोर्ड',
+        url: '#site-home',
+        visible: true,
+      }),
+    ).toBe('Home and dashboard');
+    expect(
+      page.footerLinkLabel('quickLinks', {
+        id: 'home',
+        label: 'Custom tenant link',
+        url: '#custom',
+        visible: true,
+      }),
+    ).toBe('Custom tenant link');
+
     for (let index = 0; index < 12; index += 1) {
       page.addBanner();
     }
