@@ -1,4 +1,4 @@
-import { Component, Input, signal } from '@angular/core';
+import { Component, Input, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   IonBadge,
@@ -41,6 +41,7 @@ import type {
   WebsiteSectionField,
   WebsiteSectionKey,
 } from '../models/tenant-site-config';
+import { LanguageService } from '../services/language.service';
 
 interface ApplicationStatusResult {
   label: string;
@@ -54,14 +55,6 @@ interface PropertyTaxResult {
   waterTax: string;
   note: string;
 }
-
-const APPLICATION_STATUS_LOOKUP: Record<string, ApplicationStatusResult> = {
-  'GP-2026-104': {
-    label: 'कागदपत्रांची पडताळणी सुरू',
-    detail: 'हा नमुना अर्ज आहे. वास्तविक अर्जाची स्थिती जोडलेली नाही.',
-    color: 'warning',
-  },
-};
 
 const TAX_LOOKUP: Record<string, Pick<PropertyTaxResult, 'houseTax' | 'waterTax'>> = {
   'GP-DEMO-01': { houseTax: '—', waterTax: '—' },
@@ -99,6 +92,7 @@ export class CitizenPortalSectionsComponent {
   @Input() taluka = '';
   @Input() district = '';
 
+  readonly language = inject(LanguageService);
   readonly placeholderAvatar = PLACEHOLDER_AVATAR;
   readonly showAllCertificates = signal(false);
   readonly selectedCertificate = signal<CertificateService | null>(null);
@@ -141,8 +135,8 @@ export class CitizenPortalSectionsComponent {
   leadershipLocation(): string {
     return [
       this.tenantName.trim() || 'ग्रामपंचायत',
-      this.taluka.trim() ? `ता. ${this.taluka.trim()}` : '',
-      this.district.trim() ? `जि. ${this.district.trim()}` : '',
+      this.taluka.trim() ? `${this.language.translate('talukaAbbreviation')} ${this.taluka.trim()}` : '',
+      this.district.trim() ? `${this.language.translate('districtAbbreviation')} ${this.district.trim()}` : '',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -154,6 +148,14 @@ export class CitizenPortalSectionsComponent {
     if (role.includes('सरपंच')) return 'leader-role-badge role-sarpanch';
     if (role.includes('ग्रामपंचायत अधिकारी')) return 'leader-role-badge role-officer';
     return 'leader-role-badge role-staff';
+  }
+
+  localizedRole(profile: CitizenProfile): string {
+    const role = profile.role.trim();
+    if (role.includes('उपसरपंच')) return this.language.translate('deputySarpanch');
+    if (role.includes('सरपंच')) return this.language.translate('sarpanch');
+    if (role.includes('ग्रामपंचायत अधिकारी')) return this.language.translate('gramPanchayatOfficer');
+    return role || '—';
   }
 
   phoneLabel(profile: CitizenProfile): string {
@@ -206,33 +208,43 @@ export class CitizenPortalSectionsComponent {
 
   showSampleApplication(): void {
     this.applicationToken.set('GP-2026-104');
-    this.applicationResult.set(APPLICATION_STATUS_LOOKUP['GP-2026-104']);
+    this.applicationResult.set({
+      label: this.language.translate('documentVerificationInProgress'),
+      detail: this.language.translate('sampleApplicationStatus'),
+      color: 'warning',
+    });
   }
 
   checkApplicationStatus(): void {
     const token = this.applicationToken().trim().toUpperCase();
     if (!token) {
       this.applicationResult.set({
-        label: 'टोकन क्रमांक टाका',
-        detail: 'स्थिती तपासण्यासाठी अर्जाचा टोकन क्रमांक आवश्यक आहे.',
+        label: this.language.translate('tokenRequired'),
+        detail: this.language.translate('tokenRequiredDescription'),
         color: 'medium',
       });
       return;
     }
 
     this.applicationResult.set(
-      APPLICATION_STATUS_LOOKUP[token] ?? {
-        label: 'माहिती उपलब्ध नाही',
-        detail: 'हा टोकन क्रमांक नमुना नोंदीत सापडला नाही.',
-        color: 'medium',
-      },
+      token === 'GP-2026-104'
+        ? {
+            label: this.language.translate('documentVerificationInProgress'),
+            detail: this.language.translate('sampleApplicationStatus'),
+            color: 'warning' as const,
+          }
+        : {
+            label: this.language.translate('informationUnavailable'),
+            detail: this.language.translate('sampleTokenNotFound'),
+            color: 'medium',
+          },
     );
   }
 
   checkPropertyTax(): void {
     const id = this.propertyId().trim().toUpperCase();
     if (!id) {
-      this.presentToast('मालमत्ता क्रमांक / घर नंबर टाका.');
+      this.presentToast(this.language.translate('enterPropertyNumber'));
       return;
     }
 
@@ -241,16 +253,12 @@ export class CitizenPortalSectionsComponent {
       propertyId: id,
       houseTax: lookup?.houseTax ?? '—',
       waterTax: lookup?.waterTax ?? '—',
-      note: lookup
-        ? 'हा नमुना क्रमांक आहे; वास्तविक थकबाकीची माहिती जोडलेली नाही.'
-        : 'या मालमत्तेची वास्तविक थकबाकीची माहिती अद्याप उपलब्ध नाही.',
+      note: lookup ? this.language.translate('sampleTaxNote') : this.language.translate('realTaxUnavailable'),
     });
   }
 
   contactUnavailable(profile: CitizenProfile): void {
-    if (!profile.phone.trim()) {
-      this.presentToast('संपर्क क्रमांक उपलब्ध नाही (—)');
-    }
+    if (!this.hasPhoneNumber(profile)) this.presentToast(this.language.translate('noContactNumber', { phone: '—' }));
   }
 
   handleProfileImageError(event: Event): void {

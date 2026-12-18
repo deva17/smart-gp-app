@@ -4,9 +4,9 @@
       <header class="portal-section-heading">
         <div>
           <h2 id="certificate-section-title">
-            {{ websiteSectionTitle('citizenServices', 'नागरिक सेवा व दाखले') }}
+            {{ websiteSectionTitle('citizenServices', language.translate('citizenServicesCertificates')) }}
           </h2>
-          <p>आवश्यक दाखले व प्रमाणपत्रे</p>
+          <p>{{ language.translate('requiredCertificates') }}</p>
         </div>
         <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
       </header>
@@ -28,7 +28,7 @@
               <ion-card
                 button="true"
                 class="certificate-card"
-                [attr.aria-label]="service.title + ' तपशील पहा'"
+                [attr.aria-label]="service.title + ' ' + language.translate('details')"
                 (click)="openCertificate(service)"
               >
                 <div class="certificate-card-content">
@@ -53,7 +53,11 @@
         [attr.aria-expanded]="showAllCertificates()"
         (click)="toggleCertificateList()"
       >
-        {{ showAllCertificates() ? 'कमी दाखले दाखवा ↑' : 'सर्व दाखले पहा →' }}
+        {{
+          showAllCertificates()
+            ? language.translate('showFewerCertificates') + ' ↑'
+            : language.translate('showAllCertificates') + ' →'
+        }}
       </ion-button>
     </section>
 
@@ -61,8 +65,8 @@
       <ion-card class="status-card">
         <header class="portal-section-heading compact-heading">
           <div>
-            <h2 id="application-status-title">अर्जाची स्थिती तपासा</h2>
-            <p>टोकन क्रमांक टाकून अर्जाची सद्यस्थिती पहा</p>
+            <h2 id="application-status-title">{{ language.translate('checkApplicationStatus') }}</h2>
+            <p>{{ language.translate('enterApplicationToken') }}</p>
           </div>
           <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
         </header>
@@ -70,17 +74,21 @@
         <div class="status-form">
           <ion-item class="portal-input" lines="none">
             <ion-input
-              label="अर्ज टोकन क्रमांक"
+              [label]="language.translate('enterApplicationToken')"
               labelPlacement="stacked"
-              placeholder="उदा. GP-2026-104"
+              placeholder="GP-2026-104"
               [ngModel]="applicationToken()"
               (ngModelChange)="applicationToken.set($event); applicationResult.set(null)"
             ></ion-input>
           </ion-item>
-          <ion-button class="primary-button" (click)="checkApplicationStatus()">तपासा</ion-button>
+          <ion-button class="primary-button" (click)="checkApplicationStatus()">{{
+            language.translate('check')
+          }}</ion-button>
         </div>
 
-        <ion-button fill="clear" class="sample-chip" (click)="showSampleApplication()"> नमुना: GP-2026-104 </ion-button>
+        <ion-button fill="clear" class="sample-chip" (click)="showSampleApplication()">
+          {{ language.translate('sample') }}: GP-2026-104
+        </ion-button>
 
         @if (applicationResult(); as result) {
           <div class="status-result" aria-live="polite">
@@ -96,8 +104,8 @@
     <section class="portal-section tax-section" aria-labelledby="tax-section-title">
       <header class="portal-section-heading">
         <div>
-          <h2 id="tax-section-title">{{ websiteSectionTitle('onlineTax', 'ऑनलाइन कर भरणा') }}</h2>
-          <p>घरपट्टी व पाणीपट्टी थकबाकी तपासा आणि भरा</p>
+          <h2 id="tax-section-title">{{ websiteSectionTitle('onlineTax', language.translate('onlineTaxPayment')) }}</h2>
+          <p>{{ language.translate('checkAndPayDues') }}</p>
         </div>
         <ion-icon name="cash-outline" aria-hidden="true"></ion-icon>
       </header>
@@ -115,7 +123,7 @@
       <ion-card class="tax-card">
         <ion-item class="portal-input" lines="none">
           <ion-input
-            label="मालमत्ता क्रमांक / घर नंबर"
+            [label]="language.translate('propertyNumber')"
             labelPlacement="stacked"
             placeholder="—"
             [ngModel]="propertyId()"
@@ -124,26 +132,26 @@
         </ion-item>
         <div class="tax-actions">
           <ion-button fill="clear" class="sample-chip" (click)="propertyId.set('GP-DEMO-01')">
-            नमुना: GP-DEMO-01
+            {{ language.translate('sample') }}: GP-DEMO-01
           </ion-button>
           <ion-button class="primary-button" (click)="checkPropertyTax()">
-            थकबाकी तपासा व भरा <ion-icon slot="end" name="arrow-forward-outline"></ion-icon>
+            {{ language.translate('taxDuesCheck') }} <ion-icon slot="end" name="arrow-forward-outline"></ion-icon>
           </ion-button>
         </div>
 
         @if (propertyTaxResult(); as tax) {
           <div class="tax-result" aria-live="polite">
             <div class="tax-result-heading">
-              <strong>मालमत्ता क्रमांक: {{ tax.propertyId }}</strong>
-              <ion-badge color="medium">नमुना माहिती</ion-badge>
+              <strong>{{ language.translate('propertyNumberResultLabel', { number: tax.propertyId }) }}</strong>
+              <ion-badge color="medium">{{ language.translate('sampleInformation') }}</ion-badge>
             </div>
             <div class="tax-amount-grid">
               <div>
-                <span>घरपट्टी थकबाकी</span>
+                <span>{{ language.translate('houseTaxDue') }}</span>
                 <strong>{{ tax.houseTax }}</strong>
               </div>
               <div>
-                <span>पाणीपट्टी थकबाकी</span>
+                <span>{{ language.translate('waterTaxDue') }}</span>
                 <strong>{{ tax.waterTax }}</strong>
               </div>
             </div>
@@ -159,8 +167,8 @@
       <section class="portal-section district-administration-section" aria-labelledby="district-administration-title">
         <header class="portal-section-heading">
           <div>
-            <h2 id="district-administration-title">जिल्हा व पंचायत समिती प्रशासन</h2>
-            <p>जिल्हा परिषद व पंचायत समिती स्तरावरील अधिकारी</p>
+            <h2 id="district-administration-title">{{ language.translate('districtPanchayatAdministration') }}</h2>
+            <p>{{ language.translate('districtOfficersDescription') }}</p>
           </div>
           <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
         </header>
@@ -187,8 +195,8 @@
 
     <section class="portal-section leadership-section" aria-labelledby="leadership-title">
       <header class="leadership-hero">
-        <span class="leadership-eyebrow">ग्रामपंचायत प्रशासन व नेतृत्व</span>
-        <h2 id="leadership-title">सरपंच व ग्रामपंचायत पदाधिकारी</h2>
+        <span class="leadership-eyebrow">{{ language.translate('localAdministrationLeadership') }}</span>
+        <h2 id="leadership-title">{{ language.translate('sarpanchAndOfficials') }}</h2>
         <span class="leadership-accent" aria-hidden="true"> <i></i><i></i><i></i> </span>
         <p>{{ leadershipLocation() }}</p>
       </header>
@@ -211,7 +219,7 @@
               @if (profile.photoUrl.trim()) {
                 <img
                   [src]="profile.photoUrl.trim()"
-                  [alt]="profile.name || 'ग्रामपंचायत पदाधिकारी'"
+                  [alt]="profile.name || language.translate('sarpanchAndOfficials')"
                   loading="lazy"
                   (error)="handleProfileImageError($event)"
                 />
@@ -222,9 +230,11 @@
               }
             </div>
             <h3>{{ profile.name.trim() || '—' }}</h3>
-            <p class="leadership-subtitle">{{ profile.role.trim() || '—' }} · {{ tenantName || 'ग्रामपंचायत' }}</p>
+            <p class="leadership-subtitle">
+              {{ localizedRole(profile) }} · {{ tenantName || language.translate('panchayat') }}
+            </p>
             <div class="leadership-detail-pills">
-              <span class="leadership-detail-pill">{{ profile.role.trim() || '—' }}</span>
+              <span class="leadership-detail-pill">{{ localizedRole(profile) }}</span>
               @if (hasPhoneNumber(profile)) {
                 <a class="leadership-phone-pill" [href]="phoneHref(profile)">
                   <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
@@ -240,10 +250,10 @@
                 fill="outline"
                 expand="block"
                 [href]="phoneHref(profile)"
-                [attr.aria-label]="profile.role + ' संपर्क साधा'"
+                [attr.aria-label]="localizedRole(profile) + ' ' + language.translate('contact')"
               >
                 <ion-icon slot="start" name="call-outline"></ion-icon>
-                संपर्क साधा
+                {{ language.translate('contact') }}
               </ion-button>
             } @else {
               <ion-button
@@ -253,7 +263,7 @@
                 (click)="contactUnavailable(profile)"
               >
                 <ion-icon slot="start" name="call-outline"></ion-icon>
-                संपर्क साधा
+                {{ language.translate('contact') }}
               </ion-button>
             }
           </article>
@@ -274,14 +284,14 @@
     <ion-content class="certificate-sheet-content">
       @if (selectedCertificate(); as certificate) {
         <div class="certificate-sheet">
-          <p class="sheet-eyebrow">नागरिक सेवा व दाखले</p>
+          <p class="sheet-eyebrow">{{ language.translate('citizenServicesCertificates') }}</p>
           <h2>{{ certificate.title }}</h2>
           <div class="certificate-badges">
-            <ion-badge color="success">कालावधी: {{ certificate.timeline }}</ion-badge>
-            <ion-badge color="warning">शासन शुल्क: {{ certificate.fee }}</ion-badge>
+            <ion-badge color="success">{{ language.translate('timeline') }}: {{ certificate.timeline }}</ion-badge>
+            <ion-badge color="warning">{{ language.translate('governmentFee') }}: {{ certificate.fee }}</ion-badge>
           </div>
 
-          <h3>आवश्यक कागदपत्रे</h3>
+          <h3>{{ language.translate('requiredDocuments') }}</h3>
           <div class="document-checklist">
             @for (document of certificate.documents; track $index) {
               <ion-item lines="none">
@@ -298,17 +308,17 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            आपले सरकार पोर्टलवर अर्ज करा
+            {{ language.translate('applicationAtAapleSarkar') }}
             <ion-icon slot="end" name="open-outline"></ion-icon>
           </ion-button>
           <ion-button
             expand="block"
             fill="outline"
             class="download-button"
-            (click)="presentToast('नमुना अर्ज PDF सध्या उपलब्ध नाही.')"
+            (click)="presentToast(language.translate('applicationPdfUnavailable'))"
           >
             <ion-icon slot="start" name="download-outline"></ion-icon>
-            नमुना अर्ज डाउनलोड करा (PDF)
+            {{ language.translate('downloadSamplePdf') }}
           </ion-button>
         </div>
       }

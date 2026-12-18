@@ -6,6 +6,7 @@ import { businessOutline, chevronBackOutline, chevronForwardOutline } from 'ioni
 
 import type { GovernmentBuilding, GovernmentBuildingsConfig, GovernmentVillage } from '../models/government-buildings';
 import { GpBuildingsService } from '../services/gp-buildings.service';
+import { LanguageService } from '../services/language.service';
 
 interface BuildingPhotoItem {
   building: GovernmentBuilding;
@@ -21,6 +22,7 @@ interface BuildingPhotoItem {
 })
 export class SubdomainBuildingsComponent implements OnChanges {
   private readonly buildingsService = inject(GpBuildingsService);
+  readonly language = inject(LanguageService);
 
   @Input() subdomain = '';
   @ViewChild('photoStrip') private photoStrip?: ElementRef<HTMLDivElement>;
@@ -69,7 +71,7 @@ export class SubdomainBuildingsComponent implements OnChanges {
     const requestId = ++this.requestId;
     if (!subdomain) {
       this.config.set(null);
-      this.loadError.set('वेबसाइट subdomain उपलब्ध नाही.');
+      this.loadError.set(this.language.translate('siteNotReadyMessage'));
       this.loading.set(false);
       return;
     }
@@ -88,7 +90,7 @@ export class SubdomainBuildingsComponent implements OnChanges {
       error: () => {
         if (requestId !== this.requestId) return;
         this.config.set(null);
-        this.loadError.set('शासकीय इमारतींची माहिती सध्या उपलब्ध नाही.');
+        this.loadError.set(this.language.translate('governmentBuildingsUnavailable'));
         this.loading.set(false);
       },
     });
@@ -105,8 +107,10 @@ export class SubdomainBuildingsComponent implements OnChanges {
   }
 
   buildingCountLabel(count: number): string {
-    const number = new Intl.NumberFormat('mr-IN').format(count);
-    return `${number} ${count === 1 ? 'इमारत' : 'इमारती'}`;
+    const number = new Intl.NumberFormat(
+      this.language.currentLanguage() === 'mr' ? 'mr-IN' : this.language.currentLanguage() === 'hi' ? 'hi-IN' : 'en-IN',
+    ).format(count);
+    return this.language.translate(count === 1 ? 'countBuildingOne' : 'countBuildingMany', { count: number });
   }
 
   scrollPhotos(direction: -1 | 1): void {

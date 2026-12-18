@@ -1,6 +1,7 @@
 export type LanguageCode = 'mr' | 'hi' | 'en';
 
 export type LocalizedText = Record<LanguageCode, string>;
+export type LocalizedValue = LocalizedText | Partial<LocalizedText> | string;
 
 export const SUPPORTED_LANGUAGES: { code: LanguageCode; label: string }[] = [
   { code: 'mr', label: 'मराठी' },

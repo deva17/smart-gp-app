@@ -26,6 +26,11 @@ import { LanguageService } from '../../../services/language.service';
         {{ language.translate('languagePreferenceFailed') }}
       </span>
     }
+    @if (language.translationLoadError()) {
+      <span class="language-error" role="alert">
+        {{ language.translationLoadError() }}
+      </span>
+    }
   `,
   styles: `
     :host {

@@ -43,9 +43,11 @@ import {
 } from 'ionicons/icons';
 import { filter } from 'rxjs';
 
+import type { TranslationKey } from '../i18n/translations';
 import { AuthService } from '../core/auth.service';
 import { GpStoreService } from '../core/gp-store.service';
 import { LogoutFlowService } from '../core/logout-flow.service';
+import { LanguageService } from '../services/language.service';
 import { TenDayCashbookService } from '../services/ten-day-cashbook.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
@@ -53,7 +55,7 @@ import type { TenantSummary } from '../services/tenant-content.service';
 import { UnderDevelopmentDialogService } from './under-development-dialog.service';
 
 interface AdminNavItem {
-  label: string;
+  labelKey: TranslationKey;
   path: string;
   icon: string;
   featured?: boolean;
@@ -86,24 +88,29 @@ interface AdminNavItem {
 })
 export class AdminShellPage {
   private readonly allNavItems: AdminNavItem[] = [
-    { label: 'डॅशबोर्ड', path: '/admin/dashboard', icon: 'home-outline', inDevelopment: true },
-    { label: 'जमा-खर्च / रोजकीर्द', path: '/admin/cashbook', icon: 'cash-outline', inDevelopment: true },
-    { label: 'नमुना ८ कर', path: '/admin/namuna-8', icon: 'receipt-outline', inDevelopment: true },
-    { label: 'सर्व निधी कॅशबुक', path: '/admin/funds', icon: 'wallet-outline', inDevelopment: true },
-    { label: 'वेबसाइट व्यवस्थापन', path: '/admin/website', icon: 'settings-outline', featured: true },
-    { label: 'मासिक दौरा अहवाल', path: '/admin/tour-reports', icon: 'analytics-outline', inDevelopment: true },
-    { label: 'वार्षिक अहवाल', path: '/admin/annual-reports', icon: 'document-text-outline', inDevelopment: true },
-    { label: 'वेळापत्रक', path: '/admin/schedule', icon: 'calendar-outline', inDevelopment: true },
-    { label: 'AI ठराव तयार करा', path: '/admin/resolutions', icon: 'sparkles-outline', inDevelopment: true },
+    { labelKey: 'dashboard', path: '/admin/dashboard', icon: 'home-outline', inDevelopment: true },
+    { labelKey: 'cashbook', path: '/admin/cashbook', icon: 'cash-outline', inDevelopment: true },
+    { labelKey: 'namuna8', path: '/admin/namuna-8', icon: 'receipt-outline', inDevelopment: true },
+    { labelKey: 'allFundsCashbook', path: '/admin/funds', icon: 'wallet-outline', inDevelopment: true },
+    { labelKey: 'websiteManagement', path: '/admin/website', icon: 'settings-outline', featured: true },
+    { labelKey: 'monthlyTourReport', path: '/admin/tour-reports', icon: 'analytics-outline', inDevelopment: true },
+    { labelKey: 'annualReport', path: '/admin/annual-reports', icon: 'document-text-outline', inDevelopment: true },
+    { labelKey: 'schedule', path: '/admin/schedule', icon: 'calendar-outline', inDevelopment: true },
+    { labelKey: 'aiResolution', path: '/admin/resolutions', icon: 'sparkles-outline', inDevelopment: true },
     {
-      label: '५%, १०%, १५% खर्च अहवाल',
+      labelKey: 'welfareFundReport',
       path: '/admin/percentage-reports',
       icon: 'pie-chart-outline',
       inDevelopment: true,
     },
-    { label: '१५ वा वित्त निधी अहवाल', path: '/admin/finance-commission', icon: 'layers-outline', inDevelopment: true },
-    { label: 'पुश नोटिफिकेशन', path: '/admin/notifications', icon: 'megaphone-outline', inDevelopment: true },
-    { label: 'प्रोफाईल', path: '/admin/profile', icon: 'people-outline' },
+    {
+      labelKey: 'financeCommissionReport',
+      path: '/admin/finance-commission',
+      icon: 'layers-outline',
+      inDevelopment: true,
+    },
+    { labelKey: 'pushNotifications', path: '/admin/notifications', icon: 'megaphone-outline', inDevelopment: true },
+    { labelKey: 'adminProfile', path: '/admin/profile', icon: 'people-outline' },
   ];
   private readonly browserWindow = inject(DOCUMENT).defaultView;
   private readonly router = inject(Router);
@@ -113,6 +120,7 @@ export class AdminShellPage {
   private readonly tenDayCashbook = inject(TenDayCashbookService);
   private readonly tenantContent = inject(TenantContentService);
   private readonly logoutFlow = inject(LogoutFlowService);
+  readonly language = inject(LanguageService);
   readonly underDevelopmentDialog = inject(UnderDevelopmentDialogService);
   private tenantsLoading = false;
   private lastRemoteRefreshKey = '';
@@ -147,22 +155,24 @@ export class AdminShellPage {
     }
     if (!this.auth.hasFullAdminAccess()) {
       return this.auth.hasTrustedCashbookRole()
-        ? '१० दिवसांचे कॅशबुक Supabase मध्ये जतन होते'
-        : 'कॅशबुक भूमिका अधिकृत assignment मधून मंजूर नाही';
+        ? this.language.translate('cashbookSavedToSupabase')
+        : this.language.translate('cashbookRoleNotApproved');
     }
     if (!this.scope()) {
-      return 'ग्रामपंचायत scope सेट केलेला नाही';
+      return this.language.translate('panchayatScopeMissing');
     }
 
     if (this.syncState() === 'syncing') {
-      return 'नोंदी सिंक होत आहेत';
+      return this.language.translate('syncingRecords');
     }
 
     if (this.syncState() === 'error') {
-      return this.safeErrorMessage(this.store.syncError() ?? 'सिंक अयशस्वी');
+      return this.safeErrorMessage(this.store.syncError() ?? this.language.translate('syncFailed'));
     }
 
-    return this.pendingCount() > 0 ? `${this.pendingCount()} नोंदी सिंक बाकी` : 'सर्व नोंदी सिंक आहेत';
+    return this.pendingCount() > 0
+      ? this.language.translate('recordsWaitingToSync', { count: `${this.pendingCount()}` })
+      : this.language.translate('allRecordsSynced');
   });
 
   constructor() {
@@ -243,7 +253,7 @@ export class AdminShellPage {
     this.notice.set('');
     try {
       await this.store.syncNow();
-      this.notice.set('सिंक पूर्ण झाले');
+      this.notice.set(this.language.translate('syncCompleted'));
     } catch (error) {
       this.notice.set(this.errorMessage(error));
     }
@@ -292,7 +302,7 @@ export class AdminShellPage {
       this.notice.set('');
       const navigated = await this.router.navigateByUrl('/admin/website');
       if (!navigated) {
-        this.notice.set('वेबसाइट व्यवस्थापन उघडता आले नाही.');
+        this.notice.set(this.language.translate('cantOpenWebsiteManagement'));
         return;
       }
       this.closeMenuOnMobile();
@@ -323,13 +333,13 @@ export class AdminShellPage {
   }
 
   private errorMessage(error: unknown): string {
-    const message = error instanceof Error ? error.message : 'ग्रामपंचायत माहिती लोड करता आली नाही.';
+    const message = error instanceof Error ? error.message : this.language.translate('siteLoadError');
     return this.safeErrorMessage(message);
   }
 
   private safeErrorMessage(message: string): string {
     return /\b42703\b|column .* does not exist/i.test(message)
-      ? 'डेटाबेसची रचना अद्ययावत आवश्यक आहे. कृपया प्रशासनाशी संपर्क साधा.'
+      ? this.language.translate('databaseSchemaUpdateRequired')
       : message;
   }
 }

@@ -1,29 +1,26 @@
 <ion-content class="page-content">
   <main class="website-page">
     @if (!auth.hasFullAdminAccess()) {
-    <p class="status-message" role="note">
-      सूचना: सध्या फक्त 'वेबसाइट व्यवस्थापन' विभाग सक्रिय आहे. कृपया आपल्या ग्रामपंचायतीचे बॅनर, पदाधिकारी, कर्मचारी,
-      शासकीय इमारती, स्थानिक व्यवसाय आणि फुटर माहिती भरून 'डेटाबेसमध्ये जतन करा व सबडोमेनवर प्रकाशित करा' वर क्लिक करा.
-    </p>
+    <p class="status-message" role="note">{{ language.translate('operatorWebsiteNotice') }}</p>
     }
     <header class="page-heading">
       <div>
-        <p class="eyebrow">सार्वजनिक पोर्टल</p>
-        <h1>वेबसाइट व्यवस्थापन</h1>
-        <p>ग्रामपंचायत बॅनर आणि सार्वजनिक विभाग संपादित करून थेट प्रकाशित करा.</p>
+        <p class="eyebrow">{{ language.translate('publicPortal') }}</p>
+        <h1>{{ language.translate('websiteManagement') }}</h1>
+        <p>{{ language.translate('websiteManagerDescription') }}</p>
       </div>
       <ion-button
         (click)="save()"
         [disabled]="isSaving() || buildingsLoading() || localBusinessesLoading() || !!savingBusinessId() || !buildingsConfig() || isImageUploadInProgress()"
       >
         <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
-        {{ isSaving() ? 'जतन होत आहे…' : 'डेटाबेसमध्ये जतन करा व सबडोमेनवर प्रकाशित करा' }}
+        {{ isSaving() ? language.translate('saving') : language.translate('saveAndPublish') }}
       </ion-button>
     </header>
 
     <section class="panel tenant-panel">
       <label class="field">
-        <span>ग्रामपंचायत वेबसाइट</span>
+        <span>{{ language.translate('selectPanchayatWebsite') }}</span>
         <select [ngModel]="selectedSlug()" (ngModelChange)="loadTenant($event)">
           @for (tenant of tenants(); track tenant.slug) {
           <option [value]="tenant.slug">
@@ -34,7 +31,7 @@
       </label>
       @if (previewUrl()) {
       <a class="preview-link" [href]="previewUrl()" target="_blank" rel="noopener noreferrer">
-        <ion-icon name="eye-outline"></ion-icon> सार्वजनिक वेबसाइट पहा
+        <ion-icon name="eye-outline"></ion-icon> {{ language.translate('viewPublicWebsite') }}
       </a>
       }
     </section>
@@ -43,41 +40,45 @@
     <section class="panel banner-panel">
       <div class="panel-heading">
         <div>
-          <p class="eyebrow">ब्रँडिंग</p>
-          <h2>डायनॅमिक बॅनर स्लायडर</h2>
+          <p class="eyebrow">{{ language.translate('branding') }}</p>
+          <h2>{{ language.translate('dynamicBannerSlider') }}</h2>
         </div>
         <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
       </div>
 
-      <ion-button class="add-banner-button" (click)="addBanner()">+ १ बॅनर जोडा</ion-button>
+      <ion-button class="add-banner-button" (click)="addBanner()"
+        >{{ language.translate('addBannerNumber') }}</ion-button
+      >
 
       @if (orderedBanners().length === 0) {
-      <div class="empty-banners">बॅनर नाहीत. सार्वजनिक वेबसाइटवर स्लायडर दिसणार नाही.</div>
+      <div class="empty-banners">{{ language.translate('noBanners') }}</div>
       } @else {
       <div class="banner-list">
         @for (banner of orderedBanners(); track banner.id) {
         <article class="banner-card">
           <div class="banner-preview" [class.has-image]="banner.imageUrl">
             @if (banner.imageUrl) {
-            <img [src]="banner.imageUrl" [alt]="banner.caption || 'ग्रामपंचायत बॅनर पूर्वदृश्य'" />
+            <img [src]="banner.imageUrl" [alt]="banner.caption || language.translate('bannerPreviewAlt')" />
             } @else {
-            <div class="banner-placeholder"><ion-icon name="image-outline"></ion-icon><span>बॅनर फोटो निवडा</span></div>
+            <div class="banner-placeholder">
+              <ion-icon name="image-outline"></ion-icon><span>{{ language.translate('selectPhoto') }}</span>
+            </div>
             }
           </div>
 
           <div class="banner-fields">
             @if (isEditing(banner.id)) {
             <label class="editor-field">
-              <span>कॅप्शन</span>
+              <span>{{ language.translate('bannerCaption') }}</span>
               <input
                 type="text"
                 [ngModel]="banner.caption"
                 (ngModelChange)="updateBanner(banner.id, { caption: $event })"
-                placeholder="बॅनर कॅप्शन"
+                [placeholder]="language.translate('bannerCaptionPlaceholder')"
               />
             </label>
             <label class="editor-field order-field">
-              <span>क्रमांक</span>
+              <span>{{ language.translate('orderNumber') }}</span>
               <input
                 type="number"
                 min="1"
@@ -86,7 +87,13 @@
                 (ngModelChange)="updateBannerOrder(banner.id, $event)"
               />
             </label>
-            <label class="item-visibility">दिसेल <ion-toggle [checked]="banner.visible !== false" (ionChange)="updateBanner(banner.id, { visible: $event.detail.checked })"></ion-toggle></label>
+            <label class="item-visibility"
+              >{{ language.translate('visible') }}
+              <ion-toggle
+                [checked]="banner.visible !== false"
+                (ionChange)="updateBanner(banner.id, { visible: $event.detail.checked })"
+              ></ion-toggle
+            ></label>
             <label class="upload-button" [class.is-disabled]="uploadingBannerId() === banner.id">
               <input
                 type="file"
@@ -94,61 +101,99 @@
                 [disabled]="uploadingBannerId() === banner.id"
                 (change)="uploadBanner($event, banner.id)"
               />
-              {{ uploadingBannerId() === banner.id ? 'अपलोड होत आहे…' : 'फोटो निवडा' }}
+              {{ uploadingBannerId() === banner.id ? language.translate('uploading') : language.translate('selectPhoto')
+              }}
             </label>
-            <ion-button size="small" (click)="finishEditing(banner.id)">पूर्ण</ion-button>
+            <ion-button size="small" (click)="finishEditing(banner.id)">{{ language.translate('done') }}</ion-button>
             } @else {
-            <div class="item-summary"><strong>{{ banner.caption || '—' }}</strong><span>क्रमांक {{ banner.order }}</span></div>
-            <ion-button size="small" fill="outline" (click)="beginEditing(banner.id)">एडिट</ion-button>
+            <div class="item-summary">
+              <strong>{{ banner.caption || '—' }}</strong
+              ><span>{{ language.translate('orderNumber') }} {{ banner.order }}</span>
+            </div>
+            <ion-button size="small" fill="outline" (click)="beginEditing(banner.id)"
+              >{{ language.translate('edit') }}</ion-button
+            >
             }
-            <button type="button" class="remove-button" (click)="removeBanner(banner.id)">हटवा</button>
+            <button type="button" class="remove-button" (click)="removeBanner(banner.id)">
+              {{ language.translate('delete') }}
+            </button>
             @if (isBannerEdited(banner)) {
-            <span class="edited-badge">संपादित</span>
+            <span class="edited-badge">{{ language.translate('edited') }}</span>
             }
           </div>
         </article>
         }
       </div>
 
-      <div class="banner-strip" aria-label="बॅनर स्लायडर पूर्वदृश्य">
+      <div class="banner-strip" [attr.aria-label]="language.translate('dynamicBannerSlider')">
         @for (banner of orderedBanners(); track banner.id) {
         <article class="banner-strip-item">
           @if (banner.imageUrl) {
-          <img [src]="banner.imageUrl" [alt]="banner.caption || 'बॅनर पूर्वदृश्य'" />
+          <img [src]="banner.imageUrl" [alt]="banner.caption || language.translate('bannerPreviewAlt')" />
           } @else {
           <div class="strip-placeholder"><ion-icon name="image-outline"></ion-icon></div>
           }
-          <span>{{ banner.order }} · {{ banner.caption || 'कॅप्शन नाही' }}</span>
+          <span>{{ banner.order }} · {{ banner.caption || language.translate('noCaption') }}</span>
         </article>
         }
       </div>
       }
-      <p class="helper-text">बॅनर फोटो ५ MB पर्यंत; फोटो सार्वजनिक media storage मध्ये अपलोड होतो.</p>
+      <p class="helper-text">{{ language.translate('bannerPhotoHint') }}</p>
     </section>
 
     <section class="panel dynamic-panel">
       <header class="panel-heading">
-        <div><p class="eyebrow">मूलभूत माहिती</p><h2>ग्रामपंचायत एका नजरेत</h2></div>
-        <ion-button fill="outline" (click)="addOverviewCard()">+ कार्ड जोडा</ion-button>
+        <div>
+          <p class="eyebrow">{{ language.translate('basicInformation') }}</p>
+          <h2>{{ language.translate('gramPanchayatOverview') }}</h2>
+        </div>
+        <ion-button fill="outline" (click)="addOverviewCard()">{{ language.translate('addOverviewCard') }}</ion-button>
       </header>
       <div class="dynamic-items">
         @for (card of overviewCards(); track card.id) {
         <article class="dynamic-item">
           @if (isEditing(card.id)) {
           <div class="dynamic-fields">
-            <label class="editor-field"><span>लेबल</span><input [ngModel]="card.label" (ngModelChange)="updateOverviewCard(card.id, { label: $event })" /></label>
-            <label class="editor-field"><span>मूल्य</span><input [ngModel]="card.value" (ngModelChange)="updateOverviewCard(card.id, { value: $event })" placeholder="—" /></label>
-            <label class="editor-field"><span>आयकॉन</span><input [ngModel]="card.icon" (ngModelChange)="updateOverviewCard(card.id, { icon: $event })" /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('label') }}</span
+              ><input [ngModel]="card.label" (ngModelChange)="updateOverviewCard(card.id, { label: $event })"
+            /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('value') }}</span
+              ><input
+                [ngModel]="card.value"
+                (ngModelChange)="updateOverviewCard(card.id, { value: $event })"
+                [placeholder]="language.translate('emptyValue')"
+            /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('icon') }}</span
+              ><input [ngModel]="card.icon" (ngModelChange)="updateOverviewCard(card.id, { icon: $event })"
+            /></label>
           </div>
-          <label class="item-visibility">दिसेल <ion-toggle [checked]="card.visible" (ionChange)="updateOverviewCard(card.id, { visible: $event.detail.checked })"></ion-toggle></label>
+          <label class="item-visibility"
+            >{{ language.translate('visible') }}
+            <ion-toggle
+              [checked]="card.visible"
+              (ionChange)="updateOverviewCard(card.id, { visible: $event.detail.checked })"
+            ></ion-toggle
+          ></label>
           } @else {
-          <div class="item-summary"><strong>{{ card.label || '—' }}</strong><span>{{ card.value || '—' }} · {{ card.icon || '—' }}</span></div>
+          <div class="item-summary">
+            <strong>{{ card.label || '—' }}</strong><span>{{ card.value || '—' }} · {{ card.icon || '—' }}</span>
+          </div>
           }
           <div class="item-actions">
-            @if (isEditing(card.id)) {<ion-button size="small" (click)="finishEditing(card.id)">पूर्ण</ion-button>}
-            @else {<ion-button size="small" fill="outline" (click)="beginEditing(card.id)">एडिट</ion-button>}
-            <ion-button size="small" color="danger" fill="outline" (click)="removeOverviewCard(card.id)">हटवा</ion-button>
-            @if (isItemEdited(card, 'overviewCards')) {<span class="edited-badge">संपादित</span>}
+            @if (isEditing(card.id)) {<ion-button size="small" (click)="finishEditing(card.id)"
+              >{{ language.translate('done') }}</ion-button
+            >} @else {<ion-button size="small" fill="outline" (click)="beginEditing(card.id)"
+              >{{ language.translate('edit') }}</ion-button
+            >}
+            <ion-button size="small" color="danger" fill="outline" (click)="removeOverviewCard(card.id)"
+              >{{ language.translate('delete') }}</ion-button
+            >
+            @if (isItemEdited(card, 'overviewCards')) {<span class="edited-badge"
+              >{{ language.translate('edited') }}</span
+            >}
           </div>
         </article>
         }
@@ -157,27 +202,59 @@
 
     <section class="panel dynamic-panel">
       <header class="panel-heading">
-        <div><p class="eyebrow">नागरिकांसाठी</p><h2>नागरिक सेवा व दाखले</h2></div>
-        <ion-button fill="outline" (click)="addCitizenService()">+ सेवा / दाखला जोडा</ion-button>
+        <div>
+          <p class="eyebrow">{{ language.translate('citizen') }}</p>
+          <h2>{{ language.translate('citizenServices') }}</h2>
+        </div>
+        <ion-button fill="outline" (click)="addCitizenService()">{{ language.translate('addService') }}</ion-button>
       </header>
       <div class="dynamic-items">
         @for (service of citizenServices(); track service.id) {
         <article class="dynamic-item">
           @if (isEditing(service.id)) {
           <div class="dynamic-fields">
-            <label class="editor-field"><span>शीर्षक</span><input [ngModel]="service.title" (ngModelChange)="updateCitizenService(service.id, { title: $event })" /></label>
-            <label class="editor-field"><span>आयकॉन</span><input [ngModel]="service.icon" (ngModelChange)="updateCitizenService(service.id, { icon: $event })" /></label>
-            <label class="editor-field field-wide"><span>वर्णन</span><textarea [ngModel]="service.description" (ngModelChange)="updateCitizenService(service.id, { description: $event })" placeholder="—"></textarea></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('title') }}</span
+              ><input [ngModel]="service.title" (ngModelChange)="updateCitizenService(service.id, { title: $event })"
+            /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('icon') }}</span
+              ><input [ngModel]="service.icon" (ngModelChange)="updateCitizenService(service.id, { icon: $event })"
+            /></label>
+            <label class="editor-field field-wide"
+              ><span>{{ language.translate('description') }}</span
+              ><textarea
+                [ngModel]="service.description"
+                (ngModelChange)="updateCitizenService(service.id, { description: $event })"
+                [placeholder]="language.translate('emptyValue')"
+              ></textarea>
+            </label>
           </div>
-          <label class="item-visibility">दिसेल <ion-toggle [checked]="service.visible" (ionChange)="updateCitizenService(service.id, { visible: $event.detail.checked })"></ion-toggle></label>
+          <label class="item-visibility"
+            >{{ language.translate('visible') }}
+            <ion-toggle
+              [checked]="service.visible"
+              (ionChange)="updateCitizenService(service.id, { visible: $event.detail.checked })"
+            ></ion-toggle
+          ></label>
           } @else {
-          <div class="item-summary"><strong>{{ service.title || '—' }}</strong><span>{{ service.description || '—' }}</span><small>{{ service.icon || '—' }}</small></div>
+          <div class="item-summary">
+            <strong>{{ service.title || '—' }}</strong><span>{{ service.description || '—' }}</span
+            ><small>{{ service.icon || '—' }}</small>
+          </div>
           }
           <div class="item-actions">
-            @if (isEditing(service.id)) {<ion-button size="small" (click)="finishEditing(service.id)">पूर्ण</ion-button>}
-            @else {<ion-button size="small" fill="outline" (click)="beginEditing(service.id)">एडिट</ion-button>}
-            <ion-button size="small" color="danger" fill="outline" (click)="removeCitizenService(service.id)">हटवा</ion-button>
-            @if (isItemEdited(service, 'citizenServices')) {<span class="edited-badge">संपादित</span>}
+            @if (isEditing(service.id)) {<ion-button size="small" (click)="finishEditing(service.id)"
+              >{{ language.translate('done') }}</ion-button
+            >} @else {<ion-button size="small" fill="outline" (click)="beginEditing(service.id)"
+              >{{ language.translate('edit') }}</ion-button
+            >}
+            <ion-button size="small" color="danger" fill="outline" (click)="removeCitizenService(service.id)"
+              >{{ language.translate('delete') }}</ion-button
+            >
+            @if (isItemEdited(service, 'citizenServices')) {<span class="edited-badge"
+              >{{ language.translate('edited') }}</span
+            >}
           </div>
         </article>
         }
@@ -186,43 +263,86 @@
 
     <section class="panel fixed-stats-panel">
       <div>
-        <p class="eyebrow">स्थिर विभाग</p>
-        <h2>कर व आर्थिक सारांश</h2>
-        <p>या विभागातील गणना स्थिर आहेत; फक्त सार्वजनिक दृश्यमानता बदला.</p>
+        <p class="eyebrow">{{ language.translate('staticSections') }}</p>
+        <h2>{{ language.translate('taxFinancialSummary') }}</h2>
+        <p>{{ language.translate('staticCalculationsNote') }}</p>
       </div>
-      <label class="item-visibility">{{ fixedStatsVisible() ? 'दिसेल' : 'लपवा' }}
-        <ion-toggle [checked]="fixedStatsVisible()" (ionChange)="setFixedStatsVisibility($event.detail.checked)"></ion-toggle>
+      <label class="item-visibility"
+        >{{ fixedStatsVisible() ? language.translate('visible') : language.translate('hidden') }}
+        <ion-toggle
+          [checked]="fixedStatsVisible()"
+          (ionChange)="setFixedStatsVisibility($event.detail.checked)"
+        ></ion-toggle>
       </label>
     </section>
 
     <section class="panel dynamic-panel">
       <header class="panel-heading">
-        <div><p class="eyebrow">प्रशासन</p><h2>प्रशासकीय अधिकारी</h2></div>
-        <ion-button fill="outline" (click)="addAdminOfficer()">+ अधिकारी जोडा</ion-button>
+        <div>
+          <p class="eyebrow">{{ language.translate('administration') }}</p>
+          <h2>{{ language.translate('districtAdministration') }}</h2>
+        </div>
+        <ion-button fill="outline" (click)="addAdminOfficer()">{{ language.translate('addOfficer') }}</ion-button>
       </header>
-      <p class="helper-text">हे प्रशासकीय अधिकारी सर्व ग्रामपंचायत वेबसाइटवर समान दिसतील.</p>
+      <p class="helper-text">{{ language.translate('officersSharedAcrossSites') }}</p>
       <div class="dynamic-items">
         @for (person of adminOfficers(); track person.id) {
         <article class="dynamic-item person-item">
-          @if (person.photoUrl) {<img class="person-preview" [src]="person.photoUrl" [alt]="person.name || 'अधिकारी फोटो'" />}
-          @if (isEditing(person.id)) {
+          @if (person.photoUrl) {<img
+            class="person-preview"
+            [src]="person.photoUrl"
+            [alt]="person.name || language.translate('addOfficer')"
+          />} @if (isEditing(person.id)) {
           <div class="dynamic-fields">
-            <label class="editor-field"><span>नाव</span><input [ngModel]="person.name" (ngModelChange)="updatePerson('adminOfficers', person.id, { name: $event })" placeholder="—" /></label>
-            <label class="editor-field"><span>पद</span><input [ngModel]="person.designation" (ngModelChange)="updatePerson('adminOfficers', person.id, { designation: $event })" placeholder="—" /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('name') }}</span
+              ><input
+                [ngModel]="person.name"
+                (ngModelChange)="updatePerson('adminOfficers', person.id, { name: $event })"
+                placeholder="—"
+            /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('designation') }}</span
+              ><input
+                [ngModel]="person.designation"
+                (ngModelChange)="updatePerson('adminOfficers', person.id, { designation: $event })"
+                placeholder="—"
+            /></label>
             <label class="upload-button" [class.is-disabled]="uploadingPersonId() === person.id">
-              <input type="file" accept="image/*" [disabled]="uploadingPersonId() === person.id" (change)="uploadPersonPhoto($event, 'adminOfficers', person.id)" />
-              {{ uploadingPersonId() === person.id ? 'अपलोड होत आहे…' : 'फोटो निवडा' }}
+              <input
+                type="file"
+                accept="image/*"
+                [disabled]="uploadingPersonId() === person.id"
+                (change)="uploadPersonPhoto($event, 'adminOfficers', person.id)"
+              />
+              {{ uploadingPersonId() === person.id ? language.translate('uploading') : language.translate('selectPhoto')
+              }}
             </label>
           </div>
-          <label class="item-visibility">दिसेल <ion-toggle [checked]="person.visible" (ionChange)="updatePerson('adminOfficers', person.id, { visible: $event.detail.checked })"></ion-toggle></label>
+          <label class="item-visibility"
+            >{{ language.translate('visible') }}
+            <ion-toggle
+              [checked]="person.visible"
+              (ionChange)="updatePerson('adminOfficers', person.id, { visible: $event.detail.checked })"
+            ></ion-toggle
+          ></label>
           } @else {
-          <div class="item-summary"><strong>{{ person.name || '—' }}</strong><span>{{ person.designation || '—' }}</span></div>
+          <div class="item-summary">
+            <strong>{{ person.name || '—' }}</strong><span>{{ person.designation || '—' }}</span>
+          </div>
           }
           <div class="item-actions">
-            @if (isEditing(person.id)) {<ion-button size="small" (click)="finishEditing(person.id)">पूर्ण</ion-button>}
-            @else {<ion-button size="small" fill="outline" (click)="beginEditing(person.id)">एडिट</ion-button>}
-            <ion-button size="small" color="danger" fill="outline" (click)="removePerson('adminOfficers', person.id)">हटवा</ion-button>
-            @if (isItemEdited(person, 'adminOfficers')) {<span class="edited-badge">संपादित</span>}
+            @if (isEditing(person.id)) {<ion-button size="small" (click)="finishEditing(person.id)"
+              >{{ language.translate('done') }}</ion-button
+            >} @else {<ion-button size="small" fill="outline" (click)="beginEditing(person.id)"
+              >{{ language.translate('edit') }}</ion-button
+            >}
+            <ion-button size="small" color="danger" fill="outline" (click)="removePerson('adminOfficers', person.id)"
+              >{{ language.translate('delete') }}</ion-button
+            >
+            @if (isItemEdited(person, 'adminOfficers')) {<span class="edited-badge"
+              >{{ language.translate('edited') }}</span
+            >}
           </div>
         </article>
         }
@@ -231,32 +351,80 @@
 
     <section class="panel dynamic-panel">
       <header class="panel-heading">
-        <div><p class="eyebrow">स्थानिक नेतृत्व</p><h2>ग्राम पंचायत पदाधिकारी</h2></div>
-        <ion-button fill="outline" (click)="addGpOfficeBearer()">+ पदाधिकारी जोडा</ion-button>
+        <div>
+          <p class="eyebrow">{{ language.translate('localLeadership') }}</p>
+          <h2>{{ language.translate('gramPanchayatOfficeBearers') }}</h2>
+        </div>
+        <ion-button fill="outline" (click)="addGpOfficeBearer()"
+          >{{ language.translate('addGpOfficeBearer') }}</ion-button
+        >
       </header>
       <div class="dynamic-items">
         @for (person of gpOfficeBearers(); track person.id) {
         <article class="dynamic-item person-item">
-          @if (person.photoUrl) {<img class="person-preview" [src]="person.photoUrl" [alt]="person.name || 'पदाधिकारी फोटो'" />}
-          @if (isEditing(person.id)) {
+          @if (person.photoUrl) {<img
+            class="person-preview"
+            [src]="person.photoUrl"
+            [alt]="person.name || language.translate('gramPanchayatOfficeBearers')"
+          />} @if (isEditing(person.id)) {
           <div class="dynamic-fields">
-            <label class="editor-field"><span>नाव</span><input [ngModel]="person.name" (ngModelChange)="updatePerson('gpOfficeBearers', person.id, { name: $event })" placeholder="—" /></label>
-            <label class="editor-field"><span>पद</span><input [ngModel]="person.designation" (ngModelChange)="updatePerson('gpOfficeBearers', person.id, { designation: $event })" placeholder="—" /></label>
-            <label class="editor-field"><span>मोबाईल</span><input [ngModel]="person.mobile" (ngModelChange)="updatePerson('gpOfficeBearers', person.id, { mobile: $event })" placeholder="—" /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('name') }}</span
+              ><input
+                [ngModel]="person.name"
+                (ngModelChange)="updatePerson('gpOfficeBearers', person.id, { name: $event })"
+                placeholder="—"
+            /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('designation') }}</span
+              ><input
+                [ngModel]="person.designation"
+                (ngModelChange)="updatePerson('gpOfficeBearers', person.id, { designation: $event })"
+                placeholder="—"
+            /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('mobile') }}</span
+              ><input
+                [ngModel]="person.mobile"
+                (ngModelChange)="updatePerson('gpOfficeBearers', person.id, { mobile: $event })"
+                placeholder="—"
+            /></label>
             <label class="upload-button" [class.is-disabled]="uploadingPersonId() === person.id">
-              <input type="file" accept="image/*" [disabled]="uploadingPersonId() === person.id" (change)="uploadPersonPhoto($event, 'gpOfficeBearers', person.id)" />
-              {{ uploadingPersonId() === person.id ? 'अपलोड होत आहे…' : 'फोटो निवडा' }}
+              <input
+                type="file"
+                accept="image/*"
+                [disabled]="uploadingPersonId() === person.id"
+                (change)="uploadPersonPhoto($event, 'gpOfficeBearers', person.id)"
+              />
+              {{ uploadingPersonId() === person.id ? language.translate('uploading') : language.translate('selectPhoto')
+              }}
             </label>
           </div>
-          <label class="item-visibility">दिसेल <ion-toggle [checked]="person.visible" (ionChange)="updatePerson('gpOfficeBearers', person.id, { visible: $event.detail.checked })"></ion-toggle></label>
+          <label class="item-visibility"
+            >{{ language.translate('visible') }}
+            <ion-toggle
+              [checked]="person.visible"
+              (ionChange)="updatePerson('gpOfficeBearers', person.id, { visible: $event.detail.checked })"
+            ></ion-toggle
+          ></label>
           } @else {
-          <div class="item-summary"><strong>{{ person.name || '—' }}</strong><span>{{ person.designation || '—' }} · {{ person.mobile || '—' }}</span></div>
+          <div class="item-summary">
+            <strong>{{ person.name || '—' }}</strong
+            ><span>{{ person.designation || '—' }} · {{ person.mobile || '—' }}</span>
+          </div>
           }
           <div class="item-actions">
-            @if (isEditing(person.id)) {<ion-button size="small" (click)="finishEditing(person.id)">पूर्ण</ion-button>}
-            @else {<ion-button size="small" fill="outline" (click)="beginEditing(person.id)">एडिट</ion-button>}
-            <ion-button size="small" color="danger" fill="outline" (click)="removePerson('gpOfficeBearers', person.id)">हटवा</ion-button>
-            @if (isItemEdited(person, 'gpOfficeBearers')) {<span class="edited-badge">संपादित</span>}
+            @if (isEditing(person.id)) {<ion-button size="small" (click)="finishEditing(person.id)"
+              >{{ language.translate('done') }}</ion-button
+            >} @else {<ion-button size="small" fill="outline" (click)="beginEditing(person.id)"
+              >{{ language.translate('edit') }}</ion-button
+            >}
+            <ion-button size="small" color="danger" fill="outline" (click)="removePerson('gpOfficeBearers', person.id)"
+              >{{ language.translate('delete') }}</ion-button
+            >
+            @if (isItemEdited(person, 'gpOfficeBearers')) {<span class="edited-badge"
+              >{{ language.translate('edited') }}</span
+            >}
           </div>
         </article>
         }
@@ -265,32 +433,76 @@
 
     <section class="panel dynamic-panel">
       <header class="panel-heading">
-        <div><p class="eyebrow">सेवा कर्मचारी</p><h2>ग्राम पंचायत कर्मचारी</h2></div>
-        <ion-button fill="outline" (click)="addGpStaff()">+ कर्मचारी जोडा</ion-button>
+        <div>
+          <p class="eyebrow">{{ language.translate('staff') }}</p>
+          <h2>{{ language.translate('gramPanchayatStaff') }}</h2>
+        </div>
+        <ion-button fill="outline" (click)="addGpStaff()">{{ language.translate('addStaff') }}</ion-button>
       </header>
       <div class="dynamic-items">
         @for (person of gpStaff(); track person.id) {
         <article class="dynamic-item person-item">
-          @if (person.photoUrl) {<img class="person-preview" [src]="person.photoUrl" [alt]="person.name || 'कर्मचारी फोटो'" />}
-          @if (isEditing(person.id)) {
+          @if (person.photoUrl) {<img
+            class="person-preview"
+            [src]="person.photoUrl"
+            [alt]="person.name || language.translate('gramPanchayatStaff')"
+          />} @if (isEditing(person.id)) {
           <div class="dynamic-fields">
-            <label class="editor-field"><span>नाव</span><input [ngModel]="person.name" (ngModelChange)="updatePerson('gpStaff', person.id, { name: $event })" placeholder="—" /></label>
-            <label class="editor-field"><span>पद</span><input [ngModel]="person.designation" (ngModelChange)="updatePerson('gpStaff', person.id, { designation: $event })" placeholder="—" /></label>
-            <label class="editor-field"><span>मोबाईल</span><input [ngModel]="person.mobile" (ngModelChange)="updatePerson('gpStaff', person.id, { mobile: $event })" placeholder="—" /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('name') }}</span
+              ><input
+                [ngModel]="person.name"
+                (ngModelChange)="updatePerson('gpStaff', person.id, { name: $event })"
+                placeholder="—"
+            /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('designation') }}</span
+              ><input
+                [ngModel]="person.designation"
+                (ngModelChange)="updatePerson('gpStaff', person.id, { designation: $event })"
+                placeholder="—"
+            /></label>
+            <label class="editor-field"
+              ><span>{{ language.translate('mobile') }}</span
+              ><input
+                [ngModel]="person.mobile"
+                (ngModelChange)="updatePerson('gpStaff', person.id, { mobile: $event })"
+                placeholder="—"
+            /></label>
             <label class="upload-button" [class.is-disabled]="uploadingPersonId() === person.id">
-              <input type="file" accept="image/*" [disabled]="uploadingPersonId() === person.id" (change)="uploadPersonPhoto($event, 'gpStaff', person.id)" />
-              {{ uploadingPersonId() === person.id ? 'अपलोड होत आहे…' : 'फोटो निवडा' }}
+              <input
+                type="file"
+                accept="image/*"
+                [disabled]="uploadingPersonId() === person.id"
+                (change)="uploadPersonPhoto($event, 'gpStaff', person.id)"
+              />
+              {{ uploadingPersonId() === person.id ? language.translate('uploading') : language.translate('selectPhoto')
+              }}
             </label>
           </div>
-          <label class="item-visibility">दिसेल <ion-toggle [checked]="person.visible" (ionChange)="updatePerson('gpStaff', person.id, { visible: $event.detail.checked })"></ion-toggle></label>
+          <label class="item-visibility"
+            >{{ language.translate('visible') }}
+            <ion-toggle
+              [checked]="person.visible"
+              (ionChange)="updatePerson('gpStaff', person.id, { visible: $event.detail.checked })"
+            ></ion-toggle
+          ></label>
           } @else {
-          <div class="item-summary"><strong>{{ person.name || '—' }}</strong><span>{{ person.designation || '—' }} · {{ person.mobile || '—' }}</span></div>
+          <div class="item-summary">
+            <strong>{{ person.name || '—' }}</strong
+            ><span>{{ person.designation || '—' }} · {{ person.mobile || '—' }}</span>
+          </div>
           }
           <div class="item-actions">
-            @if (isEditing(person.id)) {<ion-button size="small" (click)="finishEditing(person.id)">पूर्ण</ion-button>}
-            @else {<ion-button size="small" fill="outline" (click)="beginEditing(person.id)">एडिट</ion-button>}
-            <ion-button size="small" color="danger" fill="outline" (click)="removePerson('gpStaff', person.id)">हटवा</ion-button>
-            @if (isItemEdited(person, 'gpStaff')) {<span class="edited-badge">संपादित</span>}
+            @if (isEditing(person.id)) {<ion-button size="small" (click)="finishEditing(person.id)"
+              >{{ language.translate('done') }}</ion-button
+            >} @else {<ion-button size="small" fill="outline" (click)="beginEditing(person.id)"
+              >{{ language.translate('edit') }}</ion-button
+            >}
+            <ion-button size="small" color="danger" fill="outline" (click)="removePerson('gpStaff', person.id)"
+              >{{ language.translate('delete') }}</ion-button
+            >
+            @if (isItemEdited(person, 'gpStaff')) {<span class="edited-badge">{{ language.translate('edited') }}</span>}
           </div>
         </article>
         }
@@ -300,19 +512,22 @@
     <section class="panel government-buildings-panel footer-settings-panel">
       <header class="panel-heading">
         <div>
-          <p class="eyebrow">सार्वजनिक पोर्टल</p>
-          <h2>फुटर व संपर्क व्यवस्थापन (Footer &amp; Bottom Settings)</h2>
+          <p class="eyebrow">{{ language.translate('publicPortal') }}</p>
+          <h2>{{ language.translate('footerBottomSettings') }}</h2>
         </div>
         <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
       </header>
 
       <div class="footer-toggle-row">
         <label class="item-visibility">
-          फुटर दिसेल
-          <ion-toggle [checked]="footer().visible" (ionChange)="updateFooter({ visible: $event.detail.checked })"></ion-toggle>
+          {{ language.translate('footerVisible') }}
+          <ion-toggle
+            [checked]="footer().visible"
+            (ionChange)="updateFooter({ visible: $event.detail.checked })"
+          ></ion-toggle>
         </label>
         <label class="item-visibility">
-          सूचना / Newsletter bar दिसेल
+          {{ language.translate('newsletterBarVisible') }}
           <ion-toggle
             [checked]="footer().showNewsletter"
             (ionChange)="updateFooter({ showNewsletter: $event.detail.checked })"
@@ -322,14 +537,14 @@
 
       <div class="section-fields">
         <label class="editor-field">
-          <span>Newsletter शीर्षक</span>
+          <span>{{ language.translate('newsletterTitleLabel') }}</span>
           <input
-            [ngModel]="footer().newsletterTitle"
+            [ngModel]="footerFieldDisplay('newsletterTitle', footer().newsletterTitle)"
             (ngModelChange)="updateFooter({ newsletterTitle: $event })"
           />
         </label>
         <label class="editor-field">
-          <span>हेल्पलाईन क्रमांक</span>
+          <span>{{ language.translate('helplineNumbers') }}</span>
           <input
             [ngModel]="footer().helplineNumbers"
             (ngModelChange)="updateFooter({ helplineNumbers: $event })"
@@ -337,15 +552,15 @@
           />
         </label>
         <label class="editor-field">
-          <span>कार्यालयीन वेळ</span>
+          <span>{{ language.translate('officeHours') }}</span>
           <input
-            [ngModel]="footer().officeHours"
+            [ngModel]="footerFieldDisplay('officeHours', footer().officeHours)"
             (ngModelChange)="updateFooter({ officeHours: $event })"
             placeholder="—"
           />
         </label>
         <label class="editor-field">
-          <span>अधिकृत ई-मेल</span>
+          <span>{{ language.translate('officialEmail') }}</span>
           <input
             type="email"
             [ngModel]="footer().email"
@@ -354,15 +569,15 @@
           />
         </label>
         <label class="editor-field field-wide">
-          <span>कार्यालयाचा पत्ता</span>
+          <span>{{ language.translate('officeAddress') }}</span>
           <input
-            [ngModel]="footer().officeAddress"
+            [ngModel]="footerFieldDisplay('officeAddress', footer().officeAddress)"
             (ngModelChange)="updateFooter({ officeAddress: $event })"
-            placeholder="ग्रामपंचायत कार्यालय, तालुका, जिल्हा"
+            [placeholder]="language.translate('panchayatOffice') + ', ' + language.translate('talukaAbbreviation') + ', ' + language.translate('districtAbbreviation')"
           />
         </label>
         <label class="editor-field">
-          <span>ग्रामपंचायत अधिकारी नाव</span>
+          <span>{{ language.translate('officerName') }}</span>
           <input
             [ngModel]="footer().officerName"
             (ngModelChange)="updateFooter({ officerName: $event })"
@@ -370,24 +585,24 @@
           />
         </label>
         <label class="editor-field">
-          <span>अधिकारी पदनाम</span>
+          <span>{{ language.translate('officerDesignation') }}</span>
           <input
-            [ngModel]="footer().officerDesignation"
+            [ngModel]="footerFieldDisplay('officerDesignation', footer().officerDesignation)"
             (ngModelChange)="updateFooter({ officerDesignation: $event })"
-            placeholder="ग्रामपंचायत अधिकारी"
+            [placeholder]="language.translate('officerPlaceholder')"
           />
         </label>
         <label class="editor-field field-wide">
-          <span>बॅज मजकूर</span>
+          <span>{{ language.translate('badgeText') }}</span>
           <input
-            [ngModel]="footer().taglineBadge"
+            [ngModel]="footerFieldDisplay('taglineBadge', footer().taglineBadge)"
             (ngModelChange)="updateFooter({ taglineBadge: $event })"
             placeholder="—"
           />
         </label>
       </div>
 
-      <h3 class="footer-editor-subheading">समाजमाध्यम दुवे</h3>
+      <h3 class="footer-editor-subheading">{{ language.translate('socialMediaLinks') }}</h3>
       <div class="section-fields social-editor-grid">
         <label class="editor-field">
           <span>Facebook</span>
@@ -399,7 +614,7 @@
           />
         </label>
         <label class="editor-field">
-          <span>X / Twitter</span>
+          <span>{{ language.translate('xTwitter') }}</span>
           <input
             type="url"
             [ngModel]="footer().socialLinks.twitter"
@@ -436,84 +651,156 @@
         </label>
       </div>
 
-      <section class="government-village-editor footer-link-editor" aria-label="महत्त्वाचे दुवे व्यवस्थापन">
+      <section
+        class="government-village-editor footer-link-editor"
+        [attr.aria-label]="language.translate('importantLinks')"
+      >
         <header class="section-heading">
-          <div><h3>महत्त्वाचे दुवे</h3><p>मुख्य पृष्ठ, कर, सूचना किंवा इतर संबंधित पृष्ठांचे दुवे.</p></div>
-          <ion-button fill="outline" (click)="addFooterLink('quickLinks')">+ दुवा जोडा</ion-button>
+          <div>
+            <h3>{{ language.translate('importantLinks') }}</h3>
+            <p>{{ language.translate('linksDescription') }}</p>
+          </div>
+          <ion-button fill="outline" (click)="addFooterLink('quickLinks')"
+            >{{ language.translate('addLink') }}</ion-button
+          >
         </header>
         <div class="government-building-list">
           @for (link of footer().quickLinks; track link.id; let index = $index) {
-            <article class="dynamic-item footer-link-editor-item">
-              <span class="footer-link-order">{{ index + 1 }}</span>
-              <label class="editor-field">
-                <span>दुव्याचे नाव</span>
-                <input [ngModel]="link.label" (ngModelChange)="updateFooterLink('quickLinks', link.id, { label: $event })" />
-              </label>
-              <label class="editor-field">
-                <span>URL / पृष्ठाचा दुवा</span>
-                <input [ngModel]="link.url" (ngModelChange)="updateFooterLink('quickLinks', link.id, { url: $event })" placeholder="#section किंवा https://..." />
-              </label>
-              <label class="item-visibility">
-                दिसेल
-                <ion-toggle [checked]="link.visible" (ionChange)="updateFooterLink('quickLinks', link.id, { visible: $event.detail.checked })"></ion-toggle>
-              </label>
-              <div class="item-actions footer-link-actions">
-                <button type="button" class="footer-move-button" aria-label="वर हलवा" [disabled]="index === 0" (click)="moveFooterLink('quickLinks', index, -1)">↑</button>
-                <button type="button" class="footer-move-button" aria-label="खाली हलवा" [disabled]="index === footer().quickLinks.length - 1" (click)="moveFooterLink('quickLinks', index, 1)">↓</button>
-                <button type="button" class="remove-button" (click)="removeFooterLink('quickLinks', link.id)">हटवा</button>
-              </div>
-            </article>
+          <article class="dynamic-item footer-link-editor-item">
+            <span class="footer-link-order">{{ index + 1 }}</span>
+            <label class="editor-field">
+              <span>{{ language.translate('linkName') }}</span>
+              <input
+                [ngModel]="footerLinkLabel('quickLinks', link)"
+                (ngModelChange)="updateFooterLink('quickLinks', link.id, { label: $event })"
+              />
+            </label>
+            <label class="editor-field">
+              <span>{{ language.translate('urlPageLink') }}</span>
+              <input
+                [ngModel]="link.url"
+                (ngModelChange)="updateFooterLink('quickLinks', link.id, { url: $event })"
+                placeholder="#section किंवा https://..."
+              />
+            </label>
+            <label class="item-visibility">
+              {{ language.translate('visible') }}
+              <ion-toggle
+                [checked]="link.visible"
+                (ionChange)="updateFooterLink('quickLinks', link.id, { visible: $event.detail.checked })"
+              ></ion-toggle>
+            </label>
+            <div class="item-actions footer-link-actions">
+              <button
+                type="button"
+                class="footer-move-button"
+                [attr.aria-label]="language.translate('moveUp')"
+                [disabled]="index === 0"
+                (click)="moveFooterLink('quickLinks', index, -1)"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                class="footer-move-button"
+                [attr.aria-label]="language.translate('moveDown')"
+                [disabled]="index === footer().quickLinks.length - 1"
+                (click)="moveFooterLink('quickLinks', index, 1)"
+              >
+                ↓
+              </button>
+              <button type="button" class="remove-button" (click)="removeFooterLink('quickLinks', link.id)">
+                {{ language.translate('delete') }}
+              </button>
+            </div>
+          </article>
           }
         </div>
       </section>
 
-      <section class="government-village-editor footer-link-editor" aria-label="शासकीय योजना व सेवा व्यवस्थापन">
+      <section
+        class="government-village-editor footer-link-editor"
+        [attr.aria-label]="language.translate('schemesAndServicesManagement')"
+      >
         <header class="section-heading">
-          <div><h3>शासकीय योजना व सेवा</h3><p>योजना पोर्टल किंवा ग्रामपंचायत सेवांचे दुवे.</p></div>
-          <ion-button fill="outline" (click)="addFooterLink('schemeLinks')">+ योजना / सेवा जोडा</ion-button>
+          <div>
+            <h3>{{ language.translate('governmentSchemesServices') }}</h3>
+            <p>{{ language.translate('schemesDescription') }}</p>
+          </div>
+          <ion-button fill="outline" (click)="addFooterLink('schemeLinks')"
+            >{{ language.translate('addScheme') }}</ion-button
+          >
         </header>
         <div class="government-building-list">
           @for (link of footer().schemeLinks; track link.id; let index = $index) {
-            <article class="dynamic-item footer-link-editor-item">
-              <span class="footer-link-order">{{ index + 1 }}</span>
-              <label class="editor-field">
-                <span>योजना / सेवेचे नाव</span>
-                <input [ngModel]="link.label" (ngModelChange)="updateFooterLink('schemeLinks', link.id, { label: $event })" />
-              </label>
-              <label class="editor-field">
-                <span>URL / पृष्ठाचा दुवा</span>
-                <input [ngModel]="link.url" (ngModelChange)="updateFooterLink('schemeLinks', link.id, { url: $event })" placeholder="#section किंवा https://..." />
-              </label>
-              <label class="item-visibility">
-                दिसेल
-                <ion-toggle [checked]="link.visible" (ionChange)="updateFooterLink('schemeLinks', link.id, { visible: $event.detail.checked })"></ion-toggle>
-              </label>
-              <div class="item-actions footer-link-actions">
-                <button type="button" class="footer-move-button" aria-label="वर हलवा" [disabled]="index === 0" (click)="moveFooterLink('schemeLinks', index, -1)">↑</button>
-                <button type="button" class="footer-move-button" aria-label="खाली हलवा" [disabled]="index === footer().schemeLinks.length - 1" (click)="moveFooterLink('schemeLinks', index, 1)">↓</button>
-                <button type="button" class="remove-button" (click)="removeFooterLink('schemeLinks', link.id)">हटवा</button>
-              </div>
-            </article>
+          <article class="dynamic-item footer-link-editor-item">
+            <span class="footer-link-order">{{ index + 1 }}</span>
+            <label class="editor-field">
+              <span>{{ language.translate('linkName') }}</span>
+              <input
+                [ngModel]="footerLinkLabel('schemeLinks', link)"
+                (ngModelChange)="updateFooterLink('schemeLinks', link.id, { label: $event })"
+              />
+            </label>
+            <label class="editor-field">
+              <span>{{ language.translate('urlPageLink') }}</span>
+              <input
+                [ngModel]="link.url"
+                (ngModelChange)="updateFooterLink('schemeLinks', link.id, { url: $event })"
+                placeholder="#section किंवा https://..."
+              />
+            </label>
+            <label class="item-visibility">
+              {{ language.translate('visible') }}
+              <ion-toggle
+                [checked]="link.visible"
+                (ionChange)="updateFooterLink('schemeLinks', link.id, { visible: $event.detail.checked })"
+              ></ion-toggle>
+            </label>
+            <div class="item-actions footer-link-actions">
+              <button
+                type="button"
+                class="footer-move-button"
+                [attr.aria-label]="language.translate('moveUp')"
+                [disabled]="index === 0"
+                (click)="moveFooterLink('schemeLinks', index, -1)"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                class="footer-move-button"
+                [attr.aria-label]="language.translate('moveDown')"
+                [disabled]="index === footer().schemeLinks.length - 1"
+                (click)="moveFooterLink('schemeLinks', index, 1)"
+              >
+                ↓
+              </button>
+              <button type="button" class="remove-button" (click)="removeFooterLink('schemeLinks', link.id)">
+                {{ language.translate('delete') }}
+              </button>
+            </div>
+          </article>
           }
         </div>
       </section>
 
-      <h3 class="footer-editor-subheading">कॉपीराइट व तांत्रिक श्रेय</h3>
+      <h3 class="footer-editor-subheading">{{ language.translate('copyrightAndCredits') }}</h3>
       <div class="section-fields">
         <label class="editor-field field-wide">
-          <span>कॉपीराइट मजकूर (रिकामा ठेवल्यास GP नाव वापरले जाईल)</span>
+          <span>{{ language.translate('copyrightText') }}</span>
           <input
             [ngModel]="footer().copyrightText"
             (ngModelChange)="updateFooter({ copyrightText: $event })"
-            placeholder="© वर्ष ग्रामपंचायत नाव"
+            [placeholder]="language.translate('copyrightText')"
           />
         </label>
         <label class="editor-field field-wide">
-          <span>Powered-by मजकूर</span>
+          <span>{{ language.translate('poweredByText') }}</span>
           <input
-            [ngModel]="footer().poweredByText"
+            [ngModel]="footerFieldDisplay('poweredByText', footer().poweredByText)"
             (ngModelChange)="updateFooter({ poweredByText: $event })"
-            placeholder="विकसित व तांत्रिक सहाय्य..."
+            [placeholder]="language.translate('poweredByText')"
           />
         </label>
       </div>
@@ -522,35 +809,36 @@
     <section class="panel government-buildings-panel">
       <header class="panel-heading">
         <div>
-          <p class="eyebrow">सार्वजनिक सुविधा</p>
-          <h2>शासकीय इमारती</h2>
+          <p class="eyebrow">{{ language.translate('publicFacilitiesEyebrow') }}</p>
+          <h2>{{ language.translate('governmentBuildings') }}</h2>
         </div>
-        <ion-button fill="outline" (click)="addGovernmentVillage()" [disabled]="buildingsLoading() || !buildingsConfig()">
-          + गाव / वाडी जोडा
+        <ion-button
+          fill="outline"
+          (click)="addGovernmentVillage()"
+          [disabled]="buildingsLoading() || !buildingsConfig()"
+        >
+          {{ language.translate('addVillageHamlet') }}
         </ion-button>
       </header>
-      <p class="helper-text">
-        गाव, वाडी किंवा वस्तीप्रमाणे इमारती जोडा. फोटो gp-media मध्ये अपलोड होतो; URL डेटाबेसमध्ये जतन होते.
-      </p>
+      <p class="helper-text">{{ language.translate('buildingsDescription') }}</p>
 
       @if (buildingsLoading()) {
-      <p class="buildings-state" role="status">शासकीय इमारती लोड होत आहेत…</p>
-      } @else if (buildingsConfig(); as buildings) {
-      @if (buildingsLoadMessage()) {
+      <p class="buildings-state" role="status">{{ language.translate('loadingBuildings') }}</p>
+      } @else if (buildingsConfig(); as buildings) { @if (buildingsLoadMessage()) {
       <p class="buildings-state" role="status">{{ buildingsLoadMessage() }}</p>
       }
       <div class="buildings-settings">
         <label class="editor-field">
-          <span>विभागाचे शीर्षक</span>
+          <span>{{ language.translate('departmentTitle') }}</span>
           <input
             type="text"
             [ngModel]="buildings.title"
             (ngModelChange)="updateBuildingsHeader({ title: $event })"
-            placeholder="शासकीय इमारती"
+            [placeholder]="language.translate('governmentBuildings')"
           />
         </label>
         <label class="editor-field">
-          <span>उपशीर्षक</span>
+          <span>{{ language.translate('subtitle') }}</span>
           <input
             type="text"
             [ngModel]="buildings.subtitle"
@@ -559,7 +847,10 @@
           />
         </label>
         <div class="visibility-control">
-          <span>{{ buildings.visible ? 'सार्वजनिक वेबसाइटवर दिसेल' : 'सार्वजनिक वेबसाइटवर लपवलेले' }}</span>
+          <span
+            >{{ buildings.visible ? language.translate('publicWebsiteVisible') :
+            language.translate('publicWebsiteHidden') }}</span
+          >
           <ion-toggle
             [checked]="buildings.visible"
             (ionChange)="updateBuildingsHeader({ visible: $event.detail.checked })"
@@ -568,40 +859,42 @@
       </div>
 
       @if (buildings.villages.length === 0) {
-      <div class="empty-banners">गाव / वाडी जोडून शासकीय इमारतींची नोंद सुरू करा.</div>
+      <div class="empty-banners">{{ language.translate('noVillageBuildings') }}</div>
       }
       <div class="government-village-list">
         @for (village of buildings.villages; track village.id) {
         <article class="government-village-editor">
           <header class="village-editor-heading">
             <div>
-              <p class="eyebrow">गाव / वाडी</p>
-              <h3>{{ village.villageName.trim() || 'नवीन गाव / वाडी' }}</h3>
+              <p class="eyebrow">{{ language.translate('villageHamlet') }}</p>
+              <h3>{{ village.villageName.trim() || language.translate('newVillageHamlet') }}</h3>
             </div>
             <div class="village-editor-actions">
               <div class="visibility-control">
-                <span>{{ village.visible ? 'दिसेल' : 'लपवलेले' }}</span>
+                <span>{{ village.visible ? language.translate('visible') : language.translate('hidden') }}</span>
                 <ion-toggle
                   [checked]="village.visible"
                   (ionChange)="updateGovernmentVillage(village.id, { visible: $event.detail.checked })"
                 ></ion-toggle>
               </div>
-              <button type="button" class="remove-button" (click)="removeGovernmentVillage(village.id)">हटवा</button>
+              <button type="button" class="remove-button" (click)="removeGovernmentVillage(village.id)">
+                {{ language.translate('delete') }}
+              </button>
             </div>
           </header>
 
           <div class="buildings-settings">
             <label class="editor-field">
-              <span>गावाचे नाव</span>
+              <span>{{ language.translate('villageNameLabel') }}</span>
               <input
                 type="text"
                 [ngModel]="village.villageName"
                 (ngModelChange)="updateGovernmentVillage(village.id, { villageName: $event })"
-                placeholder="उदा. बौधनगर"
+                [placeholder]="language.translate('exampleVillage')"
               />
             </label>
             <label class="editor-field">
-              <span>वाडी / वस्तीचे नाव</span>
+              <span>{{ language.translate('hamletName') }}</span>
               <input
                 type="text"
                 [ngModel]="village.settlementLabel ?? ''"
@@ -616,24 +909,29 @@
             <article class="government-building-editor">
               <div class="building-photo-preview">
                 @if (building.photoUrl.trim()) {
-                <img [src]="building.photoUrl" [alt]="building.buildingName || 'शासकीय इमारत'" />
+                <img
+                  [src]="building.photoUrl"
+                  [alt]="building.buildingName || language.translate('governmentBuildings')"
+                />
                 } @else {
-                <div class="building-photo-placeholder"><ion-icon name="business-outline"></ion-icon><span>फोटो उपलब्ध नाही</span></div>
+                <div class="building-photo-placeholder">
+                  <ion-icon name="business-outline"></ion-icon><span>{{ language.translate('photoUnavailable') }}</span>
+                </div>
                 }
               </div>
               <div class="building-editor-content">
                 <div class="building-fields">
                   <label class="editor-field">
-                    <span>प्रकार / बॅज</span>
+                    <span>{{ language.translate('buildingCategory') }}</span>
                     <input
                       type="text"
                       [ngModel]="building.categoryBadge"
                       (ngModelChange)="updateGovernmentBuilding(village.id, building.id, { categoryBadge: $event })"
-                      placeholder="उदा. शाळा"
+                      [placeholder]="language.translate('exampleSchool')"
                     />
                   </label>
                   <label class="editor-field">
-                    <span>इमारतीचे नाव</span>
+                    <span>{{ language.translate('buildingName') }}</span>
                     <input
                       type="text"
                       [ngModel]="building.buildingName"
@@ -642,7 +940,7 @@
                     />
                   </label>
                   <label class="editor-field">
-                    <span>वाडी / वस्ती</span>
+                    <span>{{ language.translate('settlement') }}</span>
                     <input
                       type="text"
                       [ngModel]="building.settlement ?? ''"
@@ -651,7 +949,7 @@
                     />
                   </label>
                   <label class="editor-field">
-                    <span>फोटो URL</span>
+                    <span>{{ language.translate('photoUrl') }}</span>
                     <input
                       type="url"
                       [ngModel]="building.photoUrl"
@@ -668,33 +966,42 @@
                       [disabled]="uploadingBuildingId() === building.id"
                       (change)="uploadGovernmentBuildingPhoto($event, village.id, building.id)"
                     />
-                    {{ uploadingBuildingId() === building.id ? 'अपलोड होत आहे…' : 'फोटो अपलोड करा' }}
+                    {{ uploadingBuildingId() === building.id ? language.translate('uploading') :
+                    language.translate('uploadPhoto') }}
                   </label>
                   <div class="visibility-control">
-                    <span>{{ building.visible ? 'दिसेल' : 'लपवलेले' }}</span>
+                    <span>{{ building.visible ? language.translate('visible') : language.translate('hidden') }}</span>
                     <ion-toggle
                       [checked]="building.visible"
                       (ionChange)="updateGovernmentBuilding(village.id, building.id, { visible: $event.detail.checked })"
                     ></ion-toggle>
                   </div>
-                  <button type="button" class="remove-button" (click)="removeGovernmentBuilding(village.id, building.id)">
-                    हटवा
+                  <button
+                    type="button"
+                    class="remove-button"
+                    (click)="removeGovernmentBuilding(village.id, building.id)"
+                  >
+                    {{ language.translate('delete') }}
                   </button>
                 </div>
               </div>
             </article>
             } @empty {
-            <div class="empty-banners">या गावासाठी अजून इमारती जोडलेल्या नाहीत.</div>
+            <div class="empty-banners">{{ language.translate('noBuildingsForVillage') }}</div>
             }
           </div>
-          <ion-button fill="outline" (click)="addGovernmentBuilding(village.id)">+ इमारत जोडा</ion-button>
+          <ion-button fill="outline" (click)="addGovernmentBuilding(village.id)"
+            >{{ language.translate('addBuilding') }}</ion-button
+          >
         </article>
         }
       </div>
       } @else {
       <div class="buildings-state" role="alert">
-        <span>{{ buildingsLoadMessage() || 'शासकीय इमारतींची माहिती लोड करता आली नाही.' }}</span>
-        <ion-button size="small" fill="outline" (click)="loadTenant(selectedSlug())">पुन्हा प्रयत्न करा</ion-button>
+        <span>{{ buildingsLoadMessage() || language.translate('governmentBuildingsUnavailable') }}</span>
+        <ion-button size="small" fill="outline" (click)="loadTenant(selectedSlug())"
+          >{{ language.translate('retry') }}</ion-button
+        >
       </div>
       }
     </section>
@@ -702,25 +1009,18 @@
     <section class="panel local-businesses-panel">
       <header class="panel-heading">
         <div>
-          <p class="eyebrow">सार्वजनिक निर्देशिका</p>
-          <h2>स्थानिक व्यवसाय / सेवा व्यवस्थापन</h2>
+          <p class="eyebrow">{{ language.translate('publicDirectory') }}</p>
+          <h2>{{ language.translate('localBusinessManagement') }}</h2>
         </div>
-        <ion-button
-          fill="outline"
-          (click)="addLocalBusiness()"
-          [disabled]="localBusinessesLoading() || !config()?.id"
-        >
-          + नवीन व्यवसाय जोडा
+        <ion-button fill="outline" (click)="addLocalBusiness()" [disabled]="localBusinessesLoading() || !config()?.id">
+          {{ language.translate('addBusiness') }}
         </ion-button>
       </header>
-      <p class="helper-text">
-        गावातील दुकाने व सेवा नोंदवा. फोटो निवडल्यानंतर त्याचा preview दिसेल; फोटो अपलोड व नोंद जतन करण्यासाठी त्या नोंदीचे जतन बटण दाबा.
-      </p>
+      <p class="helper-text">{{ language.translate('businessDescription') }}</p>
 
       @if (localBusinessesLoading()) {
-      <p class="local-business-state" role="status">स्थानिक व्यवसाय लोड होत आहेत…</p>
-      } @else {
-      @if (localBusinessesMessage()) {
+      <p class="local-business-state" role="status">{{ language.translate('loadingBusinesses') }}</p>
+      } @else { @if (localBusinessesMessage()) {
       <p class="local-business-state" role="status">{{ localBusinessesMessage() }}</p>
       }
       <datalist id="local-business-categories">
@@ -735,38 +1035,38 @@
             @if (business.photoPreviewUrl || (business.photo_url && business.photo_url !== '—')) {
             <img
               [src]="business.photoPreviewUrl || business.photo_url"
-              [alt]="business.business_name || 'स्थानिक व्यवसाय'"
+              [alt]="business.business_name || language.translate('localRegistration')"
             />
             } @else {
             <div class="local-business-photo-placeholder">
               <ion-icon name="business-outline"></ion-icon>
-              <span>{{ business.selectedPhoto?.name || 'फोटो उपलब्ध नाही' }}</span>
+              <span>{{ business.selectedPhoto?.name || language.translate('photoUnavailable') }}</span>
             </div>
             }
           </div>
           <div class="local-business-editor-fields">
             <div class="local-business-fields-grid">
               <label class="editor-field">
-                <span>व्यवसायाचे नाव</span>
+                <span>{{ language.translate('businessName') }}</span>
                 <input
                   type="text"
                   [ngModel]="business.business_name"
                   (ngModelChange)="updateLocalBusiness(business.id, { business_name: $event })"
-                  placeholder="उदा. जय किसान कृषी सेवा"
+                  [placeholder]="language.translate('exampleBusiness')"
                 />
               </label>
               <label class="editor-field">
-                <span>विभाग / प्रकार</span>
+                <span>{{ language.translate('category') }}</span>
                 <input
                   type="text"
                   list="local-business-categories"
                   [ngModel]="business.category"
                   (ngModelChange)="updateLocalBusiness(business.id, { category: $event })"
-                  placeholder="प्रकार निवडा किंवा लिहा"
+                  [placeholder]="language.translate('selectOrEnterCategory')"
                 />
               </label>
               <label class="editor-field">
-                <span>उपशीर्षक</span>
+                <span>{{ language.translate('subtitle') }}</span>
                 <input
                   type="text"
                   [ngModel]="business.subtitle"
@@ -775,7 +1075,7 @@
                 />
               </label>
               <label class="editor-field">
-                <span>संपर्क क्रमांक</span>
+                <span>{{ language.translate('businessContact') }}</span>
                 <input
                   type="tel"
                   [ngModel]="business.contact_number"
@@ -784,7 +1084,7 @@
                 />
               </label>
               <label class="editor-field">
-                <span>पत्ता / वार्ड</span>
+                <span>{{ language.translate('addressWard') }}</span>
                 <input
                   type="text"
                   [ngModel]="business.address_or_ward"
@@ -793,7 +1093,7 @@
                 />
               </label>
               <label class="editor-field">
-                <span>वैधता समाप्ती तारीख</span>
+                <span>{{ language.translate('expiryDate') }}</span>
                 <input
                   type="date"
                   [ngModel]="business.valid_until || ''"
@@ -808,10 +1108,10 @@
                   accept="image/jpeg,image/png,image/webp,image/avif"
                   (change)="selectLocalBusinessPhoto($event, business.id)"
                 />
-                {{ business.selectedPhoto?.name || 'दुकानाचा फोटो निवडा' }}
+                {{ business.selectedPhoto?.name || language.translate('selectShopPhoto') }}
               </label>
               <label class="item-visibility">
-                {{ business.visible ? 'सार्वजनिकरीत्या दिसेल' : 'लपवलेले' }}
+                {{ business.visible ? language.translate('publicVisible') : language.translate('hidden') }}
                 <ion-toggle
                   [checked]="business.visible"
                   (ionChange)="updateLocalBusiness(business.id, { visible: $event.detail.checked })"
@@ -822,20 +1122,17 @@
                 (click)="saveLocalBusiness(business)"
                 [disabled]="savingBusinessId() === business.id"
               >
-                {{
-                  savingBusinessId() === business.id
-                    ? 'अपलोड व जतन होत आहे…'
-                    : business.selectedPhoto
-                      ? 'फोटो अपलोड व जतन करा'
-                      : 'जतन करा'
-                }}
+                {{ savingBusinessId() === business.id ? language.translate('savingBusiness') : business.selectedPhoto ?
+                language.translate('uploadAndSave') : language.translate('saveBusiness') }}
               </ion-button>
-              <button type="button" class="remove-button" (click)="removeLocalBusiness(business.id)">हटवा</button>
+              <button type="button" class="remove-button" (click)="removeLocalBusiness(business.id)">
+                {{ language.translate('delete') }}
+              </button>
             </div>
           </div>
         </article>
         } @empty {
-        <div class="empty-banners">अजून स्थानिक व्यवसाय नोंदवलेले नाहीत.</div>
+        <div class="empty-banners">{{ language.translate('noBusinessesYet') }}</div>
         }
       </div>
       }
@@ -844,32 +1141,31 @@
     <section class="sections-panel">
       <header class="panel-heading section-list-heading">
         <div>
-          <p class="eyebrow">दृश्यमानता व मजकूर</p>
-          <h2>सार्वजनिक विभाग</h2>
+          <p class="eyebrow">{{ language.translate('visibilityAndText') }}</p>
+          <h2>{{ language.translate('publicSections') }}</h2>
         </div>
-        <span class="section-hint">बदलल्यावर “संपादित” दिसेल</span>
+        <span class="section-hint">{{ language.translate('editedHint') }}</span>
       </header>
 
-      @for (section of sections(); track section.key) {
-      @if (section.key !== 'onlineTax') {
+      @for (section of sections(); track section.key) { @if (section.key !== 'onlineTax') {
       <article class="panel section-card">
         <header class="section-heading">
           <div>
             <p class="section-label">{{ section.key }}</p>
             <label class="editor-field title-field">
-              <span>विभागाचे शीर्षक</span>
+              <span>{{ language.translate('departmentTitle') }}</span>
               <input type="text" [ngModel]="section.title" (ngModelChange)="updateSectionTitle(section.key, $event)" />
             </label>
           </div>
           <div class="visibility-control">
-            <span>{{ section.visible ? 'दिसेल' : 'लपवा' }}</span>
+            <span>{{ section.visible ? language.translate('visible') : language.translate('hidden') }}</span>
             <ion-toggle
               [checked]="section.visible"
               (ionChange)="setSectionVisibility(section.key, $event.detail.checked)"
-              [attr.aria-label]="section.title + ' दृश्यमानता'"
+              [attr.aria-label]="language.translate('sectionVisibility', { section: section.title })"
             ></ion-toggle>
             @if (isSectionEdited(section)) {
-            <span class="edited-badge">संपादित</span>
+            <span class="edited-badge">{{ language.translate('edited') }}</span>
             }
           </div>
         </header>
@@ -877,24 +1173,23 @@
         <div class="section-fields">
           @for (field of section.fields; track field.id) {
           <label class="editor-field">
-            <span>{{ field.label }} @if (field.optional) {<small>(ऐच्छिक)</small>}</span>
+            <span>{{ field.label }} @if (field.optional) {<small>{{ language.translate('optional') }}</small>}</span>
             <input
               [type]="field.type === 'text' ? 'text' : 'number'"
               [step]="field.type === 'percentage' ? '0.01' : '1'"
               [ngModel]="field.value"
               (ngModelChange)="updateSectionField(section.key, field.id, $event ?? '')"
-              [placeholder]="field.optional ? '—' : ''"
+              [placeholder]="field.optional ? language.translate('emptyValue') : ''"
             />
             <span class="field-preview">{{ displayValue(field) }}</span>
             @if (isFieldEdited(section, field)) {
-            <span class="edited-badge">संपादित</span>
+            <span class="edited-badge">{{ language.translate('edited') }}</span>
             }
           </label>
           }
         </div>
       </article>
-      }
-      }
+      } }
     </section>
     } @if (statusMessage()) {
     <p class="status-message" role="status">{{ statusMessage() }}</p>

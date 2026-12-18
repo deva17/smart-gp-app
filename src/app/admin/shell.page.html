@@ -2,16 +2,21 @@
   <ion-menu menuId="admin-menu" contentId="main-content" type="overlay" side="start">
     <ion-content>
       <aside class="sidebar">
-        <a class="brand" routerLink="/admin/website" aria-label="वेबसाइट व्यवस्थापन" (click)="closeMenuOnMobile()">
+        <a
+          class="brand"
+          routerLink="/admin/website"
+          [attr.aria-label]="language.translate('websiteManagement')"
+          (click)="closeMenuOnMobile()"
+        >
           <span class="brand-mark"><ion-icon name="home-outline" aria-hidden="true"></ion-icon></span>
           <span>
             <strong>ग्रामसेतू</strong>
-            <small>प्रशासन पोर्टल</small>
+            <small>{{ language.translate('administrationPortal') }}</small>
           </span>
         </a>
 
-        <div class="nav-caption">मुख्य मेनू</div>
-        <nav class="side-nav" aria-label="प्रशासन मेनू">
+        <div class="nav-caption">{{ language.translate('mainMenu') }}</div>
+        <nav class="side-nav" [attr.aria-label]="language.translate('administration')">
           @for (item of navItems(); track item.path) {
           <a
             class="nav-link"
@@ -22,14 +27,14 @@
             (click)="closeMenuOnMobile()"
           >
             <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
-            <span class="nav-label">{{ item.label }}</span>
+            <span class="nav-label">{{ language.translate(item.labelKey) }}</span>
             @if (item.inDevelopment) {
             <span class="nav-badge nav-badge-development">
               <ion-icon name="construct-outline" aria-hidden="true"></ion-icon>
-              लवकरच
+              {{ language.translate('comingSoon') }}
             </span>
             } @if (item.featured) {
-            <span class="nav-badge nav-badge-active">सक्रिय</span>
+            <span class="nav-badge nav-badge-active">{{ language.translate('active') }}</span>
             }
           </a>
           }
@@ -42,15 +47,15 @@
             <strong>{{ operator.name }}</strong>
             <small>{{ auth.activeGpSession()?.gram_panchayat_id || operator.email }}</small>
             } @else {
-            <strong>प्रशासक</strong>
-            <small>ग्रामपंचायत खाते</small>
+            <strong>{{ language.translate('administration') }}</strong>
+            <small>{{ language.translate('panchayat') }}</small>
             }
           </span>
-          <span class="online-dot" aria-label="सत्र सुरू"></span>
+          <span class="online-dot" [attr.aria-label]="language.translate('sessionActive')"></span>
         </div>
         <ion-button class="sidebar-logout" fill="outline" expand="block" (click)="logout()">
           <ion-icon slot="start" name="log-out-outline" aria-hidden="true"></ion-icon>
-          लॉगआउट
+          {{ language.translate('logout') }}
         </ion-button>
       </aside>
     </ion-content>
@@ -60,13 +65,13 @@
     <ion-header class="admin-header">
       <ion-toolbar>
         <ion-buttons slot="start" class="mobile-menu-button">
-          <ion-menu-button aria-label="मेनू उघडा"></ion-menu-button>
+          <ion-menu-button [attr.aria-label]="language.translate('openMenu')"></ion-menu-button>
         </ion-buttons>
-        <ion-title>ग्रामपंचायत व्यवस्थापन</ion-title>
+        <ion-title>{{ language.translate('panchayatManagement') }}</ion-title>
         <ion-buttons slot="end" class="header-actions">
           @if (availableTenants().length > 1) {
           <label class="tenant-switcher">
-            <span class="sr-only">ग्रामपंचायत निवडा</span>
+            <span class="sr-only">{{ language.translate('choosePanchayat') }}</span>
             <select [value]="scope()?.subdomain || ''" (change)="changeTenant($event)">
               @for (tenant of availableTenants(); track tenant.id) {
               <option [value]="tenant.slug">{{ tenant.slug }}</option>
@@ -74,14 +79,21 @@
             </select>
           </label>
           }
-          <span class="session-badge"><span></span> सत्र सुरू</span>
+          <span class="session-badge"><span></span> {{ language.translate('sessionActive') }}</span>
           @if (auth.hasFullAdminAccess()) {
-          <ion-button class="sync-button" fill="clear" (click)="syncNow()" aria-label="आता सिंक करा">
+          <ion-button
+            class="sync-button"
+            fill="clear"
+            (click)="syncNow()"
+            [attr.aria-label]="language.translate('syncNow')"
+          >
             <ion-icon slot="start" name="download-outline" aria-hidden="true"></ion-icon>
-            <span>आता सिंक करा</span>
+            <span>{{ language.translate('syncNow') }}</span>
           </ion-button>
           }
-          <span class="header-avatar">प्र</span>
+          <span class="header-avatar"
+            >{{ language.currentLanguage() === 'en' ? 'A' : language.currentLanguage() === 'hi' ? 'प्र' : 'प्र' }}</span
+          >
         </ion-buttons>
       </ion-toolbar>
       <div class="sync-status" [class.sync-error]="syncState() === 'error' || !scope()" role="status">
@@ -99,7 +111,7 @@
       @for (item of mobileTabs(); track item.path) {
       <ion-tab-button [routerLink]="item.path" routerLinkActive="tab-active">
         <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
-        <ion-label>{{ item.label }}</ion-label>
+        <ion-label>{{ language.translate(item.labelKey) }}</ion-label>
       </ion-tab-button>
       }
     </ion-tab-bar>
@@ -124,14 +136,14 @@
     <span class="under-development-icon" aria-hidden="true">
       <ion-icon name="construct-outline"></ion-icon>
     </span>
-    <h2 id="under-development-title">विभाग विकासाधीन आहे</h2>
-    <p id="under-development-message">हा विभाग सध्या विकासाधीन आहे, लवकरच उपलब्ध होईल.</p>
+    <h2 id="under-development-title">{{ language.translate('underDevelopmentTitle') }}</h2>
+    <p id="under-development-message">{{ language.translate('underDevelopmentMessage') }}</p>
     <div class="under-development-actions">
       <ion-button expand="block" class="under-development-primary" (click)="goToWebsiteManagement()">
-        वेबसाइट व्यवस्थापनावर जा
+        {{ language.translate('goToWebsiteManagement') }}
       </ion-button>
       <ion-button expand="block" fill="outline" class="under-development-secondary" (click)="dismissUnderDevelopment()">
-        विभाग पहा (बंद करा)
+        {{ language.translate('viewSectionClose') }}
       </ion-button>
     </div>
   </section>

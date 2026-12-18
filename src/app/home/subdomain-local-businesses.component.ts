@@ -6,6 +6,7 @@ import { businessOutline, callOutline, locationOutline } from 'ionicons/icons';
 
 import type { LocalBusinessRecord } from '../models/local-business';
 import { LocalBusinessesService } from '../services/local-businesses.service';
+import { LanguageService } from '../services/language.service';
 
 @Component({
   selector: 'app-subdomain-local-businesses',
@@ -16,6 +17,7 @@ import { LocalBusinessesService } from '../services/local-businesses.service';
 })
 export class SubdomainLocalBusinessesComponent implements OnChanges {
   private readonly businessesService = inject(LocalBusinessesService);
+  readonly language = inject(LanguageService);
 
   @Input() subdomain = '';
 
@@ -55,7 +57,7 @@ export class SubdomainLocalBusinessesComponent implements OnChanges {
     this.selectedCategory.set('');
     if (!subdomain) {
       this.businesses.set([]);
-      this.loadError.set('स्थानिक व्यवसायांची वेबसाइट ओळख उपलब्ध नाही.');
+      this.loadError.set(this.language.translate('businessListingsUnavailable'));
       return;
     }
 
@@ -70,7 +72,9 @@ export class SubdomainLocalBusinessesComponent implements OnChanges {
       (error: unknown) => {
         if (requestId !== this.requestId) return;
         this.businesses.set([]);
-        this.loadError.set(error instanceof Error ? error.message : 'स्थानिक व्यवसायांची माहिती सध्या उपलब्ध नाही.');
+        this.loadError.set(
+          error instanceof Error ? error.message : this.language.translate('businessListingsUnavailable'),
+        );
         this.loading.set(false);
       },
     );
