@@ -23,12 +23,14 @@ import {
   cardOutline,
   cashOutline,
   checkmarkCircleOutline,
+  documentOutline,
   documentTextOutline,
   downloadOutline,
   heartOutline,
   openOutline,
   personOutline,
   ribbonOutline,
+  receiptOutline,
   searchOutline,
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
@@ -91,6 +93,7 @@ export class CitizenPortalSectionsComponent {
   @Input() tenantName = '';
   @Input() taluka = '';
   @Input() district = '';
+  @Input() searchQuery = '';
 
   readonly language = inject(LanguageService);
   readonly placeholderAvatar = PLACEHOLDER_AVATAR;
@@ -112,12 +115,14 @@ export class CitizenPortalSectionsComponent {
       cardOutline,
       cashOutline,
       checkmarkCircleOutline,
+      documentOutline,
       documentTextOutline,
       downloadOutline,
       heartOutline,
       openOutline,
       personOutline,
       ribbonOutline,
+      receiptOutline,
       searchOutline,
       shieldCheckmarkOutline,
     });
@@ -125,6 +130,13 @@ export class CitizenPortalSectionsComponent {
 
   get visibleCertificateServices(): CertificateService[] {
     const services = this.content?.certificateServices ?? [];
+    const query = this.searchQuery.trim().toLocaleLowerCase();
+    if (query) {
+      return services.filter((service) =>
+        [service.title, service.description ?? ''].some((value) => value.toLocaleLowerCase().includes(query)),
+      );
+    }
+
     return this.showAllCertificates() ? services : services.slice(0, 8);
   }
 

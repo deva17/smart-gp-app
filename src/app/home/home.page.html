@@ -20,11 +20,10 @@
         </div>
         <div>
           <strong>{{ language.localize(config.name) }}</strong>
-          <span>{{ language.localize(config.subtitle) }}</span>
+          <span>{{ headerLocation }}</span>
         </div>
       </div>
 
-      @if (!tenantLanding) {
       <nav
         class="site-navigation"
         [class.mobile-open]="menuOpen"
@@ -35,7 +34,6 @@
         <a href="#announcements" (click)="closeMenu()">{{ language.translate('noticesNav') }}</a>
         <a href="#about" (click)="closeMenu()">{{ language.translate('aboutNav') }}</a>
       </nav>
-      }
 
       <div class="top-actions">
         @if (allowTenantSwitch) {
@@ -44,7 +42,7 @@
         </button>
         }
         <app-language-selector></app-language-selector>
-        @if (!tenantLanding) {
+        <a class="admin-login" href="/login">{{ language.translate('adminLogin') }}</a>
         <button
           type="button"
           class="menu-toggle"
@@ -54,7 +52,6 @@
         >
           <span aria-hidden="true">{{ menuOpen ? '×' : '☰' }}</span>
         </button>
-        }
       </div>
     </div>
   </header>
@@ -75,11 +72,48 @@
       [district]="language.localize(config.district)"
       [state]="language.localize(config.state)"
     ></app-tenant-banner-carousel>
-    } @if (isStatisticsVisible()) {
+    }
+    <section class="portal-search" [attr.aria-label]="language.translate('portalSearchPlaceholder')">
+      <label class="portal-search-field">
+        <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+        <input
+          type="search"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          (keydown.enter)="searchPublicPortal()"
+          [placeholder]="language.translate('portalSearchPlaceholder')"
+          [attr.aria-label]="language.translate('portalSearchPlaceholder')"
+        />
+        <button type="button" (click)="searchPublicPortal()">{{ language.translate('search') }}</button>
+      </label>
+      <div class="urgent-notice">
+        <span>{{ language.translate('latestAnnouncement') }}</span>
+        <strong>{{ language.localize(config.announcement.title) }}</strong>
+        <a href="#announcements" [attr.aria-label]="language.translate('viewAnnouncement')">→</a>
+      </div>
+    </section>
+    <nav class="quick-actions-dock" [attr.aria-label]="language.translate('quickActionsType')">
+      <a class="quick-action-featured" href="#citizen-services">
+        <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+        <span>{{ language.translate('servicesNav') }}</span>
+        <small>{{ language.translate('viewServices') }} →</small>
+      </a>
+      <a href="#announcements">
+        <ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>
+        <span>{{ language.translate('noticesNav') }}</span>
+        <small>{{ language.translate('latestAnnouncement') }} →</small>
+      </a>
+      <a href="#tax-section">
+        <ion-icon name="cash-outline" aria-hidden="true"></ion-icon>
+        <span>{{ language.translate('onlineTaxPayment') }}</span>
+        <small>{{ language.translate('taxDuesCheck') }} →</small>
+      </a>
+    </nav>
+    @if (isStatisticsVisible()) {
     <section
       #statisticsSection
       id="graminfo"
-      class="village-statistics"
+      class="village-statistics stats-bento"
       [class.is-visible]="statisticsVisible()"
       aria-labelledby="village-statistics-title"
     >
@@ -119,20 +153,6 @@
       </article>
       } } }
     </section>
-    } @if (hasPublicCitizenPortalSection()) {
-    <app-citizen-portal-sections
-      id="citizen-services"
-      [content]="config.citizenPortal"
-      [websiteSections]="tenantLanding ? publicWebsite?.sections : undefined"
-      [tenantName]="language.localize(config.name)"
-      [taluka]="language.localize(config.panchayatSamiti)"
-      [district]="language.localize(config.district)"
-    ></app-citizen-portal-sections>
-    } @if (tenantLanding && publicWebsite) {
-    <app-subdomain-buildings
-      id="development"
-      [subdomain]="publicWebsite.subdomain || tenantSlug"
-    ></app-subdomain-buildings>
     } @if (publicSection('announcements'); as notices) {
     <section class="notice-card managed-announcement" id="announcements">
       <div class="notice-icon"><ion-icon name="megaphone-outline"></ion-icon></div>
@@ -143,6 +163,21 @@
         }
       </div>
     </section>
+    } @if (hasPublicCitizenPortalSection()) {
+    <app-citizen-portal-sections
+      id="citizen-services"
+      [content]="config.citizenPortal"
+      [websiteSections]="tenantLanding ? publicWebsite?.sections : undefined"
+      [tenantName]="language.localize(config.name)"
+      [taluka]="language.localize(config.panchayatSamiti)"
+      [district]="language.localize(config.district)"
+      [searchQuery]="searchQuery()"
+    ></app-citizen-portal-sections>
+    } @if (tenantLanding && publicWebsite) {
+    <app-subdomain-buildings
+      id="development"
+      [subdomain]="publicWebsite.subdomain || tenantSlug"
+    ></app-subdomain-buildings>
     } @if (tenantLanding && publicWebsite) {
     <app-subdomain-local-businesses
       [subdomain]="publicWebsite.subdomain || tenantSlug"
@@ -201,20 +236,35 @@
 
   @if (tenantLanding && publicWebsite && publicWebsite.footer.visible) {
   <app-gp-portal-footer [website]="publicWebsite"></app-gp-portal-footer>
-  } @if (!tenantLanding) {
+  }
   <nav class="bottom-nav" [attr.aria-label]="language.translate('home')">
-    <button type="button" class="active">
+    <a class="active" href="#site-home">
       <ion-icon name="grid-outline"></ion-icon><span>{{ language.translate('home') }}</span>
-    </button>
-    <button type="button">
+    </a>
+    <button
+      type="button"
+      disabled
+      [attr.aria-label]="language.translate('comingSoonAction', { action: language.translate('grievance') })"
+    >
       <ion-icon name="megaphone-outline"></ion-icon><span>{{ language.translate('grievance') }}</span>
+      <small>Coming soon (लवकरच)</small>
     </button>
-    <button type="button">
+    <button
+      type="button"
+      disabled
+      [attr.aria-label]="language.translate('comingSoonAction', { action: language.translate('chat') })"
+    >
       <ion-icon name="chatbubble-ellipses-outline"></ion-icon><span>{{ language.translate('chat') }}</span>
+      <small>Coming soon (लवकरच)</small>
     </button>
-    <button type="button">
+    <button
+      type="button"
+      disabled
+      [attr.aria-label]="language.translate('comingSoonAction', { action: language.translate('profile') })"
+    >
       <ion-icon name="person-circle-outline"></ion-icon><span>{{ language.translate('profile') }}</span>
+      <small>Coming soon (लवकरच)</small>
     </button>
   </nav>
-  } }
+  }
 </ion-content>

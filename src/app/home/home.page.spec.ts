@@ -38,7 +38,7 @@ describe('CitizenDashboardPage', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows statistics below the banner while hiding other tenant landing sections', () => {
+  it('shows the public navigation and disabled tabs on tenant landing pages', () => {
     fixture.componentRef.setInput('tenantLanding', true);
     fixture.detectChanges();
 
@@ -46,8 +46,10 @@ describe('CitizenDashboardPage', () => {
     expect(fixture.nativeElement.querySelector('.village-statistics')).not.toBeNull();
     expect(fixture.nativeElement.querySelectorAll('.village-statistic-card')).toHaveLength(4);
     expect(fixture.nativeElement.querySelector('.dashboard-content')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.bottom-nav')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.site-navigation')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.bottom-nav')).not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.bottom-nav button:disabled')).toHaveLength(3);
+    expect(fixture.nativeElement.querySelector('.site-navigation')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.admin-login')).not.toBeNull();
   });
 
   it('shows dashboard sections by default', () => {
