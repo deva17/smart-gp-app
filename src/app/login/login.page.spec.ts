@@ -86,6 +86,32 @@ describe('LoginPage', () => {
     await page.onSubmit(new SubmitEvent('submit'));
 
     expect(router.navigate).not.toHaveBeenCalled();
-    expect(page.errorMessage()).toBe('Invalid credentials');
+    expect(page.errorMessage()).toBe('लॉगिन अयशस्वी झाले. कृपया ईमेल आणि पासवर्ड तपासून पुन्हा प्रयत्न करा.');
+  });
+
+  it('rejects numeric IDs because login requires an email address', async () => {
+    const signIn = vi.fn();
+    const router = {
+      url: '/login',
+      parseUrl: vi.fn(),
+      navigate: vi.fn(),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { signIn } },
+        { provide: LanguageService, useValue: { translate: (key: string) => key } },
+        { provide: Router, useValue: router },
+      ],
+    });
+
+    const page = TestBed.runInInjectionContext(() => new LoginPage());
+    page.email.set('26818');
+    page.password.set('password');
+
+    await page.onSubmit(new SubmitEvent('submit'));
+
+    expect(signIn).not.toHaveBeenCalled();
+    expect(page.errorMessage()).toBe('कृपया वैध ईमेल आणि पासवर्ड भरा.');
   });
 });

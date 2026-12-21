@@ -74,7 +74,7 @@ export class LoginPage {
     const email = this.email().trim();
     const password = this.password();
     if (!email || !email.includes('@') || !password) {
-      this.errorMessage.set('कृपया वैध Email आणि पासवर्ड भरा.');
+      this.errorMessage.set('कृपया वैध ईमेल आणि पासवर्ड भरा.');
       return;
     }
 
@@ -90,7 +90,11 @@ export class LoginPage {
         }
       }
     } catch (err) {
-      this.errorMessage.set(err instanceof Error ? err.message : 'लॉगिन करता आले नाही. पुन्हा प्रयत्न करा.');
+      this.errorMessage.set(
+        err instanceof Error && err.message === 'वेबसाइट व्यवस्थापन उघडता आले नाही.'
+          ? err.message
+          : 'लॉगिन अयशस्वी झाले. कृपया ईमेल आणि पासवर्ड तपासून पुन्हा प्रयत्न करा.',
+      );
     } finally {
       this.isLoading.set(false);
     }
