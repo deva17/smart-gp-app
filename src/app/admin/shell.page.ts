@@ -29,6 +29,7 @@ import {
   constructOutline,
   documentTextOutline,
   downloadOutline,
+  folderOpenOutline,
   homeOutline,
   layersOutline,
   logOutOutline,
@@ -39,14 +40,15 @@ import {
   receiptOutline,
   settingsOutline,
   sparklesOutline,
+  trophyOutline,
   walletOutline,
 } from 'ionicons/icons';
 import { filter } from 'rxjs';
 
-import type { TranslationKey } from '../i18n/translations';
 import { AuthService } from '../core/auth.service';
 import { GpStoreService } from '../core/gp-store.service';
 import { LogoutFlowService } from '../core/logout-flow.service';
+import type { TranslationKey } from '../i18n/translations';
 import { LanguageService } from '../services/language.service';
 import { TenDayCashbookService } from '../services/ten-day-cashbook.service';
 import { TenantContentService } from '../services/tenant-content.service';
@@ -93,6 +95,8 @@ export class AdminShellPage {
     { labelKey: 'namuna8', path: '/admin/namuna-8', icon: 'receipt-outline', inDevelopment: true },
     { labelKey: 'allFundsCashbook', path: '/admin/funds', icon: 'wallet-outline', inDevelopment: true },
     { labelKey: 'websiteManagement', path: '/admin/website', icon: 'settings-outline', featured: true },
+    { labelKey: 'namunaRecords', path: '/admin/namuna-records', icon: 'folder-open-outline', featured: true },
+    { labelKey: 'msprCampaign', path: '/admin/mspr', icon: 'trophy-outline', featured: true },
     { labelKey: 'monthlyTourReport', path: '/admin/tour-reports', icon: 'analytics-outline', inDevelopment: true },
     { labelKey: 'annualReport', path: '/admin/annual-reports', icon: 'document-text-outline', inDevelopment: true },
     { labelKey: 'schedule', path: '/admin/schedule', icon: 'calendar-outline', inDevelopment: true },
@@ -185,6 +189,7 @@ export class AdminShellPage {
       constructOutline,
       documentTextOutline,
       downloadOutline,
+      folderOpenOutline,
       homeOutline,
       layersOutline,
       logOutOutline,
@@ -195,6 +200,7 @@ export class AdminShellPage {
       receiptOutline,
       settingsOutline,
       sparklesOutline,
+      trophyOutline,
       walletOutline,
     });
 

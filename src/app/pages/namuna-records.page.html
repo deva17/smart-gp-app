@@ -1,0 +1,119 @@
+<ion-content class="page-content">
+  <main class="assessment-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">ग्रामपंचायत दप्तर</p>
+        <h1>१ ते ३३ नमुने (दप्तर)</h1>
+        <p>नमुना नोंदी, स्थिती, शेरा आणि कागदपत्रे व्यवस्थापित करा.</p>
+      </div>
+      <div class="summary-badge">
+        <ion-icon name="folder-open-outline"></ion-icon>{{ completedCount() }} / {{ totalNamunaNumbers }} पूर्ण
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <label class="search-field">
+        <ion-icon name="search-outline"></ion-icon>
+        <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="नमुना शोधा" />
+      </label>
+      <div class="category-chips" aria-label="विभाग निवडा">
+        @for (item of categoryOptions; track item) {
+        <button type="button" [class.selected]="category() === item" (click)="selectCategory(item)">{{ item }}</button>
+        }
+      </div>
+    </section>
+
+    @if (loading()) {
+    <p class="status-message" role="status">नोंदी लोड होत आहेत…</p>
+    } @else if (!records().length && !message()) {
+    <p class="status-message" role="status">नोंदी उपलब्ध नाहीत.</p>
+    } @else {
+    <section class="record-list">
+      @for (record of filteredRecords(); track record.namuna_code) {
+      <article class="record-card">
+        <div class="record-heading">
+          <span class="record-code">नमुना {{ record.namuna_code }}</span>
+          <span class="category-label">{{ record.category }}</span>
+          <label class="enable-toggle">
+            <span>{{ record.is_enabled ? 'सक्रिय' : 'बंद' }}</span>
+            <ion-toggle
+              [checked]="record.is_enabled"
+              [disabled]="savingToggleCodes().includes(record.namuna_code)"
+              (ionChange)="toggleEnabled(record, $event.detail.checked)"
+              [attr.aria-label]="'नमुना ' + record.namuna_code + ' सक्रिय किंवा बंद करा'"
+            ></ion-toggle>
+          </label>
+        </div>
+        <h2>{{ record.title_mr || record.title }}</h2>
+        <div class="record-fields">
+          <label class="field">
+            <span>स्थिती</span>
+            <select [ngModel]="record.status" (ngModelChange)="updateStatus(record, $event)">
+              <option value="pending">Pending</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+          </label>
+          <label class="field remarks-field">
+            <span>शेरा</span>
+            <input [(ngModel)]="record.remarks" (blur)="save(record)" placeholder="नोंदीसाठी शेरा" />
+          </label>
+          <label class="upload-control">
+            <input
+              type="file"
+              accept="application/pdf,image/jpeg,image/png,image/webp,image/avif"
+              (change)="uploadEvidence($event, record)"
+            />
+            <ion-icon name="cloud-upload-outline"></ion-icon>
+            {{ record.evidence_url ? 'फाईल बदला' : 'PDF / फोटो जोडा' }}
+          </label>
+          <button type="button" class="pdf-button" (click)="openPdfViewer(record)">
+            <ion-icon name="document-text-outline"></ion-icon> PDF पहा
+          </button>
+        </div>
+        @if (record.evidence_url && !hasUploadedPdf(record)) {
+        <a class="evidence-link" [href]="record.evidence_url" target="_blank" rel="noopener noreferrer"
+          >जोडलेला फोटो पहा</a
+        >
+        }
+      </article>
+      } @empty {
+      <p class="status-message">या शोधासाठी नोंदी सापडल्या नाहीत.</p>
+      }
+    </section>
+    } @if (message() && !loading()) {
+    <p class="status-message" role="status">{{ message() }}</p>
+    }
+  </main>
+  <ion-toast
+    [isOpen]="toastOpen()"
+    [message]="toastMessage()"
+    [color]="toastColor()"
+    [duration]="3200"
+    (didDismiss)="toastOpen.set(false)"
+  ></ion-toast>
+</ion-content>
+
+@if (pdfRecord(); as activeRecord) {
+<div class="pdf-backdrop" role="presentation" (click)="closePdfViewer()" (keydown.escape)="closePdfViewer()">
+  <section
+    class="pdf-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="namuna-pdf-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="pdf-modal-header">
+      <h2 id="namuna-pdf-title">नमुना {{ activeRecord.namuna_code }} — PDF</h2>
+      <button type="button" class="modal-close" (click)="closePdfViewer()">बंद करा</button>
+    </header>
+    @if (pdfViewerSrc(); as viewerSrc) {
+    <iframe class="pdf-frame" [src]="viewerSrc" [title]="'नमुना ' + activeRecord.namuna_code + ' PDF दर्शक'"></iframe>
+    }
+    <footer class="pdf-modal-footer">
+      <a [href]="pdfViewerHref()" target="_blank" rel="noopener noreferrer">नवीन टॅबमध्ये उघडा</a>
+      <button type="button" class="modal-close" (click)="closePdfViewer()">बंद करा</button>
+    </footer>
+  </section>
+</div>
+}

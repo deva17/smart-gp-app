@@ -1,0 +1,118 @@
+<ion-content class="page-content">
+  <main class="assessment-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">महाराष्ट्र MSPR अभियान · २०२६-२७</p>
+        <h1>ग्रामपंचायत स्वमूल्यांकन</h1>
+      </div>
+      <button class="print-button" type="button" (click)="print()">
+        <ion-icon name="print-outline"></ion-icon> Print / Export PDF
+      </button>
+    </header>
+
+    <section class="readiness-bar">
+      <label class="field population-field">
+        <span>लोकसंख्या गट</span>
+        <select [ngModel]="populationGroup()" (ngModelChange)="updatePopulationGroup($event)">
+          @for (group of populationGroups; track group) {
+          <option [value]="group">{{ group }}</option>
+          }
+        </select>
+      </label>
+      <div class="readiness-stat"><strong>{{ score() | number: '1.0-1' }} / 100</strong><span>स्वयं गुण</span></div>
+      <div class="readiness-stat">
+        <strong>{{ completedCount() }} / {{ rows().length }}</strong><span>पूर्ण निकष</span>
+      </div>
+      <div class="readiness-stat"><strong>{{ pendingEvidenceCount() }}</strong><span>प्रलंबित पुरावे</span></div>
+      <div class="deadline"><span>अभियान अंतिम दिनांक</span><strong>३१ मार्च २०२७</strong></div>
+    </section>
+
+    <nav class="pillar-tabs" aria-label="अभियान स्तंभ">
+      @for (pillar of pillars; track pillar.code) {
+      <button
+        type="button"
+        [class.selected]="selectedPillar() === pillar.code"
+        (click)="selectedPillar.set(pillar.code)"
+      >
+        <span>स्तंभ {{ pillar.code }}</span><strong>{{ pillar.title }}</strong><small>{{ pillar.points }} गुण</small>
+      </button>
+      }
+    </nav>
+
+    @if (loading()) {
+    <p class="status-message" role="status">मूल्यांकन लोड होत आहे…</p>
+    } @else {
+    <section class="pillar-panel">
+      <header class="pillar-heading">
+        <div>
+          <p class="eyebrow">स्तंभ {{ activePillar().code }} · {{ activePillar().points }} गुण</p>
+          <h2>{{ activePillar().title }}</h2>
+        </div>
+      </header>
+      <p class="catalog-note">परिशिष्ट अ मधील निकष-स्तर तपशील उपलब्ध नसल्याने येथे दिलेल्या गुणभारानुसार स्तंभ-स्तर स्वयं गुण नोंदवा.</p>
+
+      <div class="item-list">
+        @for (row of pillarItems(); track row.item_code) {
+        <details class="item-card" [open]="row.item_code === '1.6'">
+          <summary>
+            <span class="item-code">{{ row.item_code }}</span>
+            <span class="item-title">{{ row.title_mr }}</span>
+            <span class="points-pill">{{ row.self_points }} / {{ row.max_points }}</span>
+          </summary>
+          <div class="item-fields">
+            <label class="field"><span>लक्ष्य</span><input [(ngModel)]="row.target_val" (blur)="save(row)" /></label>
+            <label class="field"><span>साध्य</span><input [(ngModel)]="row.achieved_val" (blur)="save(row)" /></label>
+            <label class="field"><span>कमाल गुण</span><input type="number" [value]="row.max_points" readonly /></label>
+            <label class="field">
+              <span>स्वयं गुण</span>
+              <input
+                type="number"
+                min="0"
+                [max]="row.max_points"
+                step="0.5"
+                [ngModel]="row.self_points"
+                (ngModelChange)="updateSelfPoints(row, $event)"
+                (blur)="save(row)"
+              />
+            </label>
+            <label class="field">
+              <span>स्थिती</span>
+              <select [ngModel]="row.status" (ngModelChange)="updateStatus(row, $event)">
+                <option value="pending">प्रलंबित</option>
+                <option value="submitted">सादर</option>
+                <option value="verified">पडताळले</option>
+              </select>
+            </label>
+            <label class="field"
+              ><span>ठराव क्रमांक</span><input [(ngModel)]="row.resolution_no" (blur)="save(row)"
+            /></label>
+            <label class="field remarks-field"
+              ><span>शेरा</span><input [(ngModel)]="row.remarks" (blur)="save(row)"
+            /></label>
+            <label class="upload-control">
+              <input
+                type="file"
+                accept="application/pdf,image/jpeg,image/png,image/webp,image/avif"
+                (change)="uploadEvidence($event, row)"
+              />
+              <ion-icon name="cloud-upload-outline"></ion-icon>{{ row.evidence_url ? 'पुरावा बदला' : 'पुरावा अपलोड' }}
+            </label>
+          </div>
+          @if (row.evidence_url) {
+          <a class="evidence-link" [href]="row.evidence_url" target="_blank" rel="noopener noreferrer"
+            >जोडलेला पुरावा पहा</a
+          >
+          } @if (row.item_code === '1') {
+          <a class="namuna-link" routerLink="/admin/namuna-records">
+            <ion-icon name="document-text-outline"></ion-icon> निकष १.६ — दप्तर १ ते ३३ नमुने उघडा
+          </a>
+          }
+        </details>
+        }
+      </div>
+    </section>
+    } @if (message()) {
+    <p class="status-message" role="status">{{ message() }}</p>
+    }
+  </main>
+</ion-content>

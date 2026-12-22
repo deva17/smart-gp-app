@@ -72,6 +72,14 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/website-manager.page').then((m) => m.WebsiteManagerPage),
       },
       {
+        path: 'namuna-records',
+        loadComponent: () => import('./pages/namuna-records.page').then((m) => m.NamunaRecordsPage),
+      },
+      {
+        path: 'mspr',
+        loadComponent: () => import('./pages/mspr.page').then((m) => m.MsprPage),
+      },
+      {
         path: 'tour-reports',
         loadComponent: () => import('./pages/tour-annual-schedule.pages').then((m) => m.TourAnnualSchedulePage),
         data: { pageTitle: 'मासिक दौरा अहवाल', pageKind: 'tour' },

@@ -60,6 +60,30 @@ describe('AdminShellPage menu', () => {
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
+  it('places active Namuna and MSPR links directly after Website Management', () => {
+    const close = vi.fn().mockResolvedValue(true);
+    const matchMedia = vi.fn().mockReturnValue({ matches: false });
+    createShell({ close, matchMedia });
+    const page = TestBed.runInInjectionContext(() => new AdminShellPage());
+    const paths = page.navItems().map((item) => item.path);
+    const websiteIndex = paths.indexOf('/admin/website');
+    const namuna = page.navItems()[websiteIndex + 1];
+    const mspr = page.navItems()[websiteIndex + 2];
+
+    expect(namuna).toMatchObject({
+      labelKey: 'namunaRecords',
+      path: '/admin/namuna-records',
+      icon: 'folder-open-outline',
+      featured: true,
+    });
+    expect(mspr).toMatchObject({
+      labelKey: 'msprCampaign',
+      path: '/admin/mspr',
+      icon: 'trophy-outline',
+      featured: true,
+    });
+  });
+
   it('navigates to Website Management only when the popup primary action is selected', async () => {
     const close = vi.fn().mockResolvedValue(true);
     const matchMedia = vi.fn().mockReturnValue({ matches: false });
