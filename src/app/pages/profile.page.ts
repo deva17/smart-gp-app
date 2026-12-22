@@ -94,14 +94,22 @@ export class ProfilePage implements OnInit, OnDestroy {
     }
 
     if (!this.auth.isSuperAdmin()) {
-      const assignedTenants = this.auth.assignedTenants().map((tenant) => ({
-        id: tenant.id,
-        slug: tenant.slug,
-        domain: tenant.domain,
-        name: tenant.name,
-        villageName: tenant.village_name,
-      }));
-      this.setAvailableTenants(assignedTenants);
+      const assignedTenantOptions = new Map<string, TenantSummary>();
+      for (const assignment of this.auth.assignments()) {
+        if (!assignment.is_active || !assignment.tenant || assignment.tenant.id !== assignment.tenant_id) {
+          continue;
+        }
+
+        const tenant = assignment.tenant;
+        assignedTenantOptions.set(assignment.tenant_id, {
+          id: tenant.id,
+          slug: tenant.slug,
+          domain: tenant.domain,
+          name: tenant.name,
+          villageName: tenant.village_name,
+        });
+      }
+      this.setAvailableTenants([...assignedTenantOptions.values()]);
       return;
     }
 
