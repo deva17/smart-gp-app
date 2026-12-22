@@ -20,11 +20,13 @@
         <form (ngSubmit)="saveProfile($event)">
           <div class="photo-row">
             <div class="photo-avatar">
-              @if (profile().photo) { <img [src]="profile().photo" alt="ऑपरेटरचा फोटो" /> } @else {
+              @if (photoPreviewUrl() || profile().photo) {
+              <img [src]="photoPreviewUrl() || profile().photo" alt="ऑपरेटरचा फोटो" />
+              } @else {
               <span>{{ profile().name ? profile().name.slice(0, 1) : '—' }}</span> }
             </div>
             <label class="photo-upload">
-              <input type="file" accept="image/*" (change)="uploadPhoto($event)" />
+              <input type="file" accept="image/jpeg,image/png" [disabled]="isSaving()" (change)="uploadPhoto($event)" />
               <ion-icon name="camera-outline"></ion-icon> फोटो निवडा
             </label>
             <small>JPG/PNG · १ MB पर्यंत</small>
@@ -48,7 +50,12 @@
           </label>
           <label class="field">
             <span>ग्रामपंचायत निवडा</span>
-            <select [ngModel]="selectedSlug()" (ngModelChange)="loadTenant($event)" name="tenant">
+            <select
+              [ngModel]="selectedSlug()"
+              (ngModelChange)="loadTenant($event)"
+              name="tenant"
+              [disabled]="tenants().length <= 1"
+            >
               @for (tenant of tenants(); track tenant.slug) {
               <option [value]="tenant.slug">{{ tenant.name.mr }}</option>
               }
@@ -74,26 +81,98 @@
           </div>
           <ion-icon name="shield-checkmark-outline"></ion-icon>
         </div>
-        <p class="panel-copy">नवीन पासवर्ड किमान ८ अक्षरांचा असावा. बदलासाठी खाते authentication session आवश्यक आहे.</p>
+        <p class="panel-copy">
+          नवीन पासवर्ड किमान ८ अक्षरांचा असावा. बदलासाठी खाते authentication session आवश्यक आहे. Supabase Auth जुना पासवर्ड
+          साठवत किंवा परत देत नाही, त्यामुळे जुना पासवर्ड आधी भरता येत नाही.
+        </p>
         <form class="password-form" (ngSubmit)="changePassword($event)">
           <label class="field">
             <span>नवीन पासवर्ड</span>
-            <input type="password" [(ngModel)]="newPassword" name="newPassword" autocomplete="new-password" required />
+            <div class="password-input-wrap">
+              <input
+                [type]="showNewPassword() ? 'text' : 'password'"
+                [(ngModel)]="newPassword"
+                name="newPassword"
+                autocomplete="new-password"
+                minlength="8"
+                [disabled]="isChangingPassword()"
+                required
+              />
+              <button
+                type="button"
+                class="password-visibility-toggle"
+                [attr.aria-label]="showNewPassword() ? 'पासवर्ड लपवा' : 'पासवर्ड दाखवा'"
+                [attr.aria-pressed]="showNewPassword()"
+                (click)="toggleNewPasswordVisibility()"
+              >
+                <ion-icon [name]="showNewPassword() ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+              </button>
+            </div>
           </label>
           <label class="field">
             <span>नवीन पासवर्ड पुन्हा लिहा</span>
-            <input
-              type="password"
-              [(ngModel)]="confirmPassword"
-              name="confirmPassword"
-              autocomplete="new-password"
-              required
-            />
+            <div class="password-input-wrap">
+              <input
+                [type]="showConfirmPassword() ? 'text' : 'password'"
+                [(ngModel)]="confirmPassword"
+                name="confirmPassword"
+                autocomplete="new-password"
+                [disabled]="isChangingPassword()"
+                required
+              />
+              <button
+                type="button"
+                class="password-visibility-toggle"
+                [attr.aria-label]="showConfirmPassword() ? 'पासवर्ड लपवा' : 'पासवर्ड दाखवा'"
+                [attr.aria-pressed]="showConfirmPassword()"
+                (click)="toggleConfirmPasswordVisibility()"
+              >
+                <ion-icon
+                  [name]="showConfirmPassword() ? 'eye-off-outline' : 'eye-outline'"
+                  aria-hidden="true"
+                ></ion-icon>
+              </button>
+            </div>
           </label>
-          <ion-button type="submit">पासवर्ड अपडेट करा</ion-button>
+          <ion-button type="submit" [disabled]="isChangingPassword()">
+            {{ isChangingPassword() ? 'पासवर्ड बदलत आहे…' : 'पासवर्ड अपडेट करा' }}
+          </ion-button>
         </form>
         @if (passwordMessage()) {
         <p class="status-message" role="status">{{ passwordMessage() }}</p>
+        } @if (recentlySetPassword()) {
+        <div class="recent-password-summary">
+          <strong>नुकताच सेट केलेला पासवर्ड</strong>
+          <div class="password-input-wrap">
+            <input
+              [type]="showRecentlySetPassword() ? 'text' : 'password'"
+              [value]="recentlySetPassword()"
+              aria-label="नुकताच सेट केलेला पासवर्ड"
+              readonly
+            />
+            <button
+              type="button"
+              class="password-visibility-toggle"
+              [attr.aria-label]="showRecentlySetPassword() ? 'पासवर्ड लपवा' : 'पासवर्ड दाखवा'"
+              [attr.aria-pressed]="showRecentlySetPassword()"
+              (click)="toggleRecentlySetPasswordVisibility()"
+            >
+              <ion-icon
+                [name]="showRecentlySetPassword() ? 'eye-off-outline' : 'eye-outline'"
+                aria-hidden="true"
+              ></ion-icon>
+            </button>
+          </div>
+          <div class="recent-password-actions">
+            <ion-button type="button" fill="outline" (click)="copyRecentlySetPassword()">
+              <ion-icon slot="start" name="copy-outline" aria-hidden="true"></ion-icon>
+              प्रतिलिपी करा
+            </ion-button>
+            <ion-button type="button" fill="clear" aria-label="पासवर्ड सारांश हटवा" (click)="clearRecentlySetPassword()">
+              <ion-icon slot="icon-only" name="close-outline" aria-hidden="true"></ion-icon>
+            </ion-button>
+          </div>
+        </div>
         }
         <div class="security-note">
           <ion-icon name="shield-checkmark-outline"></ion-icon

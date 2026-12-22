@@ -18,6 +18,14 @@ export const routes: Routes = [
     canActivate: [adminLoginGuard],
   },
   {
+    path: 'forgot-password',
+    loadComponent: () => import('./login/forgot-password.page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./login/reset-password.page').then((m) => m.ResetPasswordPage),
+  },
+  {
     path: 'role-selection',
     loadComponent: () => import('./role-selection/role-selection.page').then((m) => m.RoleSelectionPage),
   },

@@ -75,6 +75,7 @@ export class AuthService {
       id: user.id,
       email: user.email ?? '',
       name: this.profile()?.full_name?.trim() || user.email || 'ऑपरेटर',
+      avatarUrl: this.profile()?.avatar_url ?? '',
     };
   });
   readonly activeGpSession = computed(() => this.gpStore.scope());
@@ -129,7 +130,7 @@ export class AuthService {
     const [profileResult, operatorResult] = await Promise.all([
       this.supabase
         .from('user_profiles')
-        .select('id, email, full_name, mobile_number, global_role, is_active')
+        .select('id, email, full_name, mobile_number, avatar_url, global_role, is_active')
         .eq('id', userId)
         .maybeSingle(),
       this.supabase

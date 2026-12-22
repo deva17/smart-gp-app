@@ -161,6 +161,34 @@ h1 {
   font: inherit;
   font-size: 11px;
 }
+.password-input-wrap {
+  position: relative;
+}
+.password-input-wrap input {
+  padding-right: 42px;
+}
+.password-visibility-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  transform: translateY(-50%);
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+.password-visibility-toggle ion-icon {
+  font-size: 17px;
+}
+.password-visibility-toggle:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
 .field input:focus,
 .field select:focus {
   border-color: #2563eb;
@@ -201,6 +229,38 @@ h1 {
 .password-form ion-button {
   justify-self: start;
   margin: 0;
+}
+.recent-password-summary {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #bbf7d0;
+  border-radius: 11px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 10px;
+}
+.recent-password-summary input {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 42px 9px 10px;
+  border: 1px solid #bbf7d0;
+  border-radius: 9px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 11px;
+}
+.recent-password-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.recent-password-actions ion-button {
+  min-height: 30px;
+  margin: 0;
+  font-size: 10px;
 }
 .status-message {
   margin: 12px 0 0;

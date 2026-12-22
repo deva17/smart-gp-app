@@ -51,6 +51,7 @@ describe('AuthService', () => {
       email: 'operator@example.com',
       full_name: 'Operator',
       mobile_number: null,
+      avatar_url: null,
       global_role: 'operator',
       is_active: true,
     });
@@ -66,8 +67,8 @@ describe('AuthService', () => {
           id: 'tenant-1',
           slug: 'baudhnagar',
           domain: 'baudhnagar.smartgpo.in',
-          name: {},
-          village_name: {},
+          name: { mr: 'गाव', hi: 'गाँव', en: 'Village' },
+          village_name: { mr: 'गाव', hi: 'गाँव', en: 'Village' },
         },
       },
     ]);
@@ -84,6 +85,7 @@ describe('AuthService', () => {
       email: 'operator@example.com',
       full_name: 'Operator',
       mobile_number: null,
+      avatar_url: null,
       global_role: 'operator',
       is_active: true,
     });
@@ -120,6 +122,7 @@ describe('AuthService', () => {
       email: 'operator@example.com',
       full_name: 'Operator',
       mobile_number: null,
+      avatar_url: null,
       global_role: 'operator',
       is_active: true,
     });

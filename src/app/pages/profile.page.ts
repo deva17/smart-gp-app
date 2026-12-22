@@ -1,14 +1,24 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import type { OnInit } from '@angular/core';
+import type { OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonButton, IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { cameraOutline, logOutOutline, saveOutline, shieldCheckmarkOutline } from 'ionicons/icons';
+import {
+  cameraOutline,
+  closeOutline,
+  copyOutline,
+  eyeOffOutline,
+  eyeOutline,
+  logOutOutline,
+  saveOutline,
+  shieldCheckmarkOutline,
+} from 'ionicons/icons';
 
 import { GpStoreService } from '../core/gp-store.service';
 import { LogoutFlowService } from '../core/logout-flow.service';
 import type { TenantSiteConfig } from '../models/tenant-site-config';
+import { AuthService } from '../services/auth.service';
 import { SupabaseService } from '../services/supabase.service';
 import { TenantContentService } from '../services/tenant-content.service';
 import type { TenantSummary } from '../services/tenant-content.service';
@@ -29,9 +39,10 @@ const PROFILE_STORAGE_KEY = 'smart-gp-operator-profile';
   styleUrl: './profile.page.scss',
   imports: [FormsModule, IonButton, IonContent, IonIcon],
 })
-export class ProfilePage implements OnInit {
+export class ProfilePage implements OnInit, OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly browserWindow = this.document.defaultView;
+  private readonly auth = inject(AuthService);
   private readonly tenantContent = inject(TenantContentService);
   private readonly store = inject(GpStoreService);
   private readonly supabase = inject(SupabaseService);
@@ -48,32 +59,67 @@ export class ProfilePage implements OnInit {
   });
   readonly tenantName = computed(() => this.config()?.villageName.mr || this.config()?.name.mr || '—');
   readonly isSaving = signal(false);
+  readonly isChangingPassword = signal(false);
   readonly statusMessage = signal('');
   readonly passwordMessage = signal('');
+  readonly photoPreviewUrl = signal('');
+  readonly showNewPassword = signal(false);
+  readonly showConfirmPassword = signal(false);
+  readonly recentlySetPassword = signal('');
+  readonly showRecentlySetPassword = signal(false);
 
   newPassword = '';
   confirmPassword = '';
+  private selectedPhoto: File | null = null;
+  private photoPreviewObjectUrl = '';
 
   constructor() {
-    addIcons({ cameraOutline, logOutOutline, saveOutline, shieldCheckmarkOutline });
+    addIcons({
+      cameraOutline,
+      closeOutline,
+      copyOutline,
+      eyeOffOutline,
+      eyeOutline,
+      logOutOutline,
+      saveOutline,
+      shieldCheckmarkOutline,
+    });
   }
 
   ngOnInit(): void {
     this.readProfile();
+    const avatarUrl = this.auth.profile()?.avatar_url;
+    if (avatarUrl) {
+      this.profile.update((profile) => ({ ...profile, photo: avatarUrl }));
+    }
+
+    if (!this.auth.isSuperAdmin()) {
+      const assignedTenants = this.auth.assignedTenants().map((tenant) => ({
+        id: tenant.id,
+        slug: tenant.slug,
+        domain: tenant.domain,
+        name: tenant.name,
+        villageName: tenant.village_name,
+      }));
+      this.setAvailableTenants(assignedTenants);
+      return;
+    }
+
     this.tenantContent.listTenants().subscribe({
-      next: (tenants) => {
-        this.tenants.set(tenants);
-        const savedSlug = this.profile().tenantSlug;
-        const initialSlug = tenants.some((tenant) => tenant.slug === savedSlug) ? savedSlug : tenants[0]?.slug;
-        if (initialSlug) {
-          this.loadTenant(initialSlug);
-        }
-      },
+      next: (tenants) => this.setAvailableTenants(tenants),
       error: () => this.statusMessage.set('ग्रामपंचायत माहिती लोड करता आली नाही.'),
     });
   }
 
+  ngOnDestroy(): void {
+    this.releasePhotoPreview();
+  }
+
   loadTenant(slug: string): void {
+    if (!this.tenants().some((tenant) => tenant.slug === slug)) {
+      return;
+    }
+
     this.selectedSlug.set(slug);
     this.tenantContent.getTenantConfig(slug).subscribe({
       next: (config) => {
@@ -99,11 +145,32 @@ export class ProfilePage implements OnInit {
 
     this.isSaving.set(true);
     try {
+      let photoWasSaved = false;
+      if (this.selectedPhoto) {
+        const userId = this.auth.user()?.id;
+        if (!userId) {
+          throw new Error('फोटो जतन करण्यासाठी सक्रिय खाते सत्र आवश्यक आहे.');
+        }
+
+        const photoUrl = await this.saveProfilePhoto(userId, this.selectedPhoto);
+        this.profile.update((currentProfile) => ({ ...currentProfile, photo: photoUrl }));
+        this.auth.profile.update((authProfile) =>
+          authProfile ? { ...authProfile, avatar_url: photoUrl } : authProfile,
+        );
+        this.selectedPhoto = null;
+        this.releasePhotoPreview();
+        photoWasSaved = true;
+      }
+
+      const savedProfile = this.profile();
       this.browserWindow?.localStorage.setItem(
         PROFILE_STORAGE_KEY,
-        JSON.stringify({ ...profile, name: profile.name.trim() }),
+        JSON.stringify({ ...savedProfile, name: savedProfile.name.trim() }),
       );
-      this.statusMessage.set('प्रोफाईल या डिव्हाइसवर जतन झाले.');
+      this.profile.update((currentProfile) => ({ ...currentProfile, name: currentProfile.name.trim() }));
+      this.statusMessage.set(
+        photoWasSaved ? 'फोटो Supabase मध्ये आणि प्रोफाईल या डिव्हाइसवर जतन झाले.' : 'प्रोफाईल या डिव्हाइसवर जतन झाले.',
+      );
     } catch (error) {
       this.statusMessage.set(error instanceof Error ? error.message : 'प्रोफाईल जतन करता आले नाही.');
     } finally {
@@ -113,6 +180,10 @@ export class ProfilePage implements OnInit {
 
   async changePassword(event: SubmitEvent): Promise<void> {
     event.preventDefault();
+    if (this.isChangingPassword()) {
+      return;
+    }
+
     this.passwordMessage.set('');
     if (this.newPassword.length < 8) {
       this.passwordMessage.set('नवीन पासवर्ड किमान ८ अक्षरांचा असावा.');
@@ -123,20 +194,39 @@ export class ProfilePage implements OnInit {
       return;
     }
 
+    const newPassword = this.newPassword;
+    this.isChangingPassword.set(true);
     try {
-      const { error } = await this.supabase.client.auth.updateUser({ password: this.newPassword });
+      const { data, error: sessionError } = await this.supabase.client.auth.getSession();
+      if (sessionError) {
+        console.error('Supabase session check failed:', sessionError.message);
+        this.passwordMessage.set('सक्रिय खाते सत्र तपासता आले नाही. कृपया पुन्हा लॉगिन करून प्रयत्न करा.');
+        return;
+      }
+      if (!data.session) {
+        this.passwordMessage.set('सक्रिय खाते सत्र उपलब्ध नाही. कृपया पुन्हा लॉगिन करून प्रयत्न करा.');
+        return;
+      }
+
+      const { error } = await this.supabase.client.auth.updateUser({ password: newPassword });
       if (error) {
-        this.passwordMessage.set(`पासवर्ड बदलता आला नाही: ${error.message}`);
+        console.error('Supabase password update failed:', error.message);
+        this.passwordMessage.set('पासवर्ड बदलता आला नाही. कृपया पुन्हा प्रयत्न करा.');
         return;
       }
 
       this.newPassword = '';
       this.confirmPassword = '';
-      this.passwordMessage.set('पासवर्ड बदलला.');
+      this.showNewPassword.set(false);
+      this.showConfirmPassword.set(false);
+      this.recentlySetPassword.set(newPassword);
+      this.showRecentlySetPassword.set(false);
+      this.passwordMessage.set('पासवर्ड यशस्वीपणे बदलला.');
     } catch (error) {
-      this.passwordMessage.set(
-        error instanceof Error ? `पासवर्ड बदलता आला नाही: ${error.message}` : 'पासवर्ड बदलताना त्रुटी आली.',
-      );
+      console.error('Supabase password update failed:', error instanceof Error ? error.message : String(error));
+      this.passwordMessage.set('पासवर्ड बदलता आला नाही. कृपया पुन्हा प्रयत्न करा.');
+    } finally {
+      this.isChangingPassword.set(false);
     }
   }
 
@@ -155,22 +245,136 @@ export class ProfilePage implements OnInit {
   }
 
   async uploadPhoto(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) {
       return;
     }
-    if (!file.type.startsWith('image/') || file.size > 1024 * 1024) {
-      this.statusMessage.set('१ MB पेक्षा कमी आकाराचा फोटो निवडा.');
+    if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+      this.statusMessage.set('फक्त JPEG किंवा PNG फोटो निवडा.');
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      this.statusMessage.set('फोटोचा आकार १ MB किंवा त्यापेक्षा कमी असावा.');
+      return;
+    }
+
+    const urlApi = this.browserWindow?.URL;
+    if (!urlApi) {
+      this.statusMessage.set('या ब्राउझरमध्ये फोटो पूर्वदृश्य दाखवता येत नाही.');
       return;
     }
 
     try {
-      const photo = await this.readFile(file);
-      this.profile.update((profile) => ({ ...profile, photo }));
-      this.statusMessage.set('फोटो निवडला. प्रोफाईल जतन करा.');
+      const previewUrl = urlApi.createObjectURL(file);
+      this.releasePhotoPreview();
+      this.selectedPhoto = file;
+      this.photoPreviewObjectUrl = previewUrl;
+      this.photoPreviewUrl.set(previewUrl);
+      this.statusMessage.set('फोटो निवडला. Supabase मध्ये जतन करण्यासाठी प्रोफाईल जतन करा.');
     } catch (error) {
-      this.statusMessage.set(error instanceof Error ? error.message : 'फोटो वाचता आला नाही.');
+      this.statusMessage.set(error instanceof Error ? error.message : 'फोटो पूर्वदृश्य तयार करता आला नाही.');
     }
+  }
+
+  toggleNewPasswordVisibility(): void {
+    this.showNewPassword.update((visible) => !visible);
+  }
+
+  toggleConfirmPasswordVisibility(): void {
+    this.showConfirmPassword.update((visible) => !visible);
+  }
+
+  toggleRecentlySetPasswordVisibility(): void {
+    this.showRecentlySetPassword.update((visible) => !visible);
+  }
+
+  async copyRecentlySetPassword(): Promise<void> {
+    const password = this.recentlySetPassword();
+    const clipboard = this.browserWindow?.navigator.clipboard;
+    if (!password) {
+      return;
+    }
+    if (!clipboard) {
+      this.passwordMessage.set('या ब्राउझरमध्ये क्लिपबोर्ड सुविधा उपलब्ध नाही.');
+      return;
+    }
+
+    try {
+      await clipboard.writeText(password);
+      this.passwordMessage.set('नुकताच सेट केलेला पासवर्ड क्लिपबोर्डवर प्रतिलिपी केला.');
+    } catch {
+      this.passwordMessage.set('पासवर्ड प्रतिलिपी करता आला नाही. ब्राउझरची क्लिपबोर्ड परवानगी तपासा.');
+    }
+  }
+
+  clearRecentlySetPassword(): void {
+    this.recentlySetPassword.set('');
+    this.showRecentlySetPassword.set(false);
+    this.passwordMessage.set('पासवर्ड सारांश हटवला.');
+  }
+
+  private setAvailableTenants(tenants: TenantSummary[]): void {
+    this.tenants.set(tenants);
+    const savedSlug = this.profile().tenantSlug;
+    const initialSlug =
+      tenants.length === 1
+        ? tenants[0].slug
+        : tenants.some((tenant) => tenant.slug === savedSlug)
+          ? savedSlug
+          : tenants[0]?.slug;
+    if (initialSlug) {
+      this.loadTenant(initialSlug);
+      return;
+    }
+
+    this.selectedSlug.set('');
+    this.config.set(null);
+    this.profile.update((profile) => ({ ...profile, tenantSlug: '' }));
+    this.statusMessage.set('तुमच्यासाठी कोणतीही सक्रिय ग्रामपंचायत उपलब्ध नाही.');
+  }
+
+  private async saveProfilePhoto(userId: string, file: File): Promise<string> {
+    const extension = file.type === 'image/jpeg' ? 'jpg' : 'png';
+    const storagePath = `user_profiles/${userId}/avatar.${extension}`;
+    const storage = this.supabase.client.storage.from('avatars');
+    const { error: uploadError } = await storage.upload(storagePath, file, {
+      cacheControl: '0',
+      contentType: file.type,
+      upsert: true,
+    });
+    if (uploadError) {
+      throw new Error(`फोटो अपलोड करता आला नाही. avatars bucket/RLS तपासा: ${uploadError.message}`);
+    }
+
+    const { data } = storage.getPublicUrl(storagePath);
+    if (!data.publicUrl) {
+      throw new Error('अपलोड झालेल्या फोटोसाठी सार्वजनिक URL मिळाला नाही.');
+    }
+
+    const { data: updatedProfile, error: profileError } = await this.supabase.client
+      .from('user_profiles')
+      .update({ avatar_url: data.publicUrl })
+      .eq('id', userId)
+      .select('avatar_url')
+      .maybeSingle();
+    if (profileError) {
+      throw new Error(`फोटो URL user_profiles मध्ये जतन करता आला नाही: ${profileError.message}`);
+    }
+    if (!updatedProfile?.avatar_url) {
+      throw new Error('वापरकर्ता प्रोफाईलमध्ये फोटो URL जतन झाला नाही.');
+    }
+
+    return updatedProfile.avatar_url;
+  }
+
+  private releasePhotoPreview(): void {
+    if (this.photoPreviewObjectUrl) {
+      this.browserWindow?.URL.revokeObjectURL(this.photoPreviewObjectUrl);
+      this.photoPreviewObjectUrl = '';
+    }
+    this.photoPreviewUrl.set('');
   }
 
   private readProfile(): void {
@@ -196,21 +400,12 @@ export class ProfilePage implements OnInit {
         this.profile.set({
           name: value.name,
           role: value.role,
-          photo: value.photo,
+          photo: value.photo.startsWith('data:image/') ? '' : value.photo,
           tenantSlug: value.tenantSlug,
         });
       }
     } catch {
       this.browserWindow?.localStorage.removeItem(PROFILE_STORAGE_KEY);
     }
-  }
-
-  private readFile(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(reader.error ?? new Error('फोटो वाचता आला नाही.'));
-      reader.readAsDataURL(file);
-    });
   }
 }

@@ -188,6 +188,13 @@ ion-menu ion-content {
   color: #cbd5e1;
   font-size: 23px;
 }
+.footer-avatar img,
+.header-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
 
 .footer-user {
   flex: 1;

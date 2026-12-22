@@ -109,7 +109,7 @@
               <input type="checkbox" [checked]="rememberMe()" (change)="updateRememberMe($event)" />
               <span>लक्षात ठेवा</span>
             </label>
-            <button class="forgot-password" type="button">पासवर्ड विसरलात?</button>
+            <a class="forgot-password" routerLink="/forgot-password">पासवर्ड विसरलात?</a>
           </div>
 
           @if (errorMessage()) {
