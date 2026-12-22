@@ -139,6 +139,7 @@ export interface UserProfile {
   email: string | null;
   full_name: string;
   mobile_number: string | null;
+  avatar_url: string | null;
   global_role: GlobalRole;
   is_active: boolean;
 }

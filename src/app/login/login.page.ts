@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -18,7 +18,7 @@ import { LanguageSelectorComponent } from '../shared/components/language-selecto
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [IonContent, IonIcon, LanguageSelectorComponent],
+  imports: [IonContent, IonIcon, LanguageSelectorComponent, RouterLink],
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
 })

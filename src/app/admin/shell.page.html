@@ -41,7 +41,13 @@
         </nav>
 
         <div class="sidebar-footer">
-          <span class="footer-avatar"><ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon></span>
+          <span class="footer-avatar">
+            @if (auth.activeOperator()?.avatarUrl; as avatarUrl) {
+            <img [src]="avatarUrl" alt="" />
+            } @else {
+            <ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
+            }
+          </span>
           <span class="footer-user">
             @if (auth.activeOperator(); as operator) {
             <strong>{{ operator.name }}</strong>
@@ -91,9 +97,12 @@
             <span>{{ language.translate('syncNow') }}</span>
           </ion-button>
           }
-          <span class="header-avatar"
-            >{{ language.currentLanguage() === 'en' ? 'A' : language.currentLanguage() === 'hi' ? 'प्र' : 'प्र' }}</span
-          >
+          <span class="header-avatar">
+            @if (auth.activeOperator()?.avatarUrl; as avatarUrl) {
+            <img [src]="avatarUrl" alt="" />
+            } @else { {{ language.currentLanguage() === 'en' ? 'A' : language.currentLanguage() === 'hi' ? 'प्र' : 'प्र'
+            }} }
+          </span>
         </ion-buttons>
       </ion-toolbar>
       <div class="sync-status" [class.sync-error]="syncState() === 'error' || !scope()" role="status">
